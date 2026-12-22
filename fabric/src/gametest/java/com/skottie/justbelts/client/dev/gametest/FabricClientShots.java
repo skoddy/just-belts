@@ -51,7 +51,7 @@ public final class FabricClientShots implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
-            world.getClientLevel().waitForChunksRender();
+            world.getConnection().waitForChunksRender();
             BlockPos line = world.getServer().computeOnServer(server -> {
                 ServerPlayer player = player(server);
                 BlockPos start = player.blockPosition().east(LINE_X);
@@ -64,7 +64,7 @@ public final class FabricClientShots implements FabricClientGameTest {
             // before the player starts falling
             world.getServer().runCommand(String.format("tp @a %d %d %d 180 35", look.getX(), look.getY() + 5, look.getZ() + 8));
             context.waitTicks(2);
-            world.getClientLevel().waitForChunksRender();
+            world.getConnection().waitForChunksRender();
             FrameShot.take(context, "justbelts_belt_line");
 
             BlockPos jam = line.south(20);

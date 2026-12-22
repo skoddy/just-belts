@@ -41,7 +41,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -1211,7 +1211,7 @@ final class ConveyorTests {
     /** Entities on a belt settle within a few ticks and then move at belt speed. */
     private static void ride(GameTestHelper helper) {
         straight(helper, START, Direction.EAST, 7);
-        ArmorStand rider = helper.spawn(EntityType.ARMOR_STAND, Vec3.atLowerCornerOf(START).add(0.5, BeltBlock.SURFACE, 0.5));
+        ArmorStand rider = helper.spawn(EntityTypes.ARMOR_STAND, Vec3.atLowerCornerOf(START).add(0.5, BeltBlock.SURFACE, 0.5));
         int settle = 15;
         int measured = TICKS_PER_BLOCK * 3;
         double[] from = new double[1];

@@ -34,13 +34,13 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -353,7 +353,7 @@ public final class BeltRenderer {
         float z = 0.5F + front.getStepZ() * SHAFT_OFFSET * (1 - toPort) + port.getStepZ() * 0.5F * toPort;
         float y = BeltBlock.SURFACE + (LiftLinks.down(lift) ? -rise : rise);
         parcels.add(new Parcel((float) (pos.getX() + x - camera.x), (float) (pos.getY() + y - camera.y), (float) (pos.getZ() + z - camera.z),
-                liftedYaw(lift, along), 0, cargo, LevelRenderer.getLightCoords(level, pos)));
+                liftedYaw(lift, along), 0, cargo, LightCoordsUtil.getLightCoords(level, pos)));
     }
 
     /**
@@ -394,7 +394,7 @@ public final class BeltRenderer {
         float past = (drawn % TransportLine.ITEM_SPACING + TransportLine.ITEM_SPACING) % TransportLine.ITEM_SPACING / TransportLine.ITEM_SPACING;
         for (int tray = 0; tray + past < blocks - 1; tray++) {
             float y = (float) (pos.getY() + BeltBlock.SURFACE + along.getStepY() * (tray + past) - camera.y);
-            trays.add(new Tray(x, y, z, -front.toYRot() + 180, LevelRenderer.getLightCoords(level, pos.relative(along, Math.round(tray + past)))));
+            trays.add(new Tray(x, y, z, -front.toYRot() + 180, LightCoordsUtil.getLightCoords(level, pos.relative(along, Math.round(tray + past)))));
         }
     }
 
@@ -456,7 +456,7 @@ public final class BeltRenderer {
             }
         }
         return new Parcel((float) (pos.getX() + 0.5 + worldX - camera.x), (float) (pos.getY() + y - camera.y),
-                (float) (pos.getZ() + 0.5 + worldZ - camera.z), -facing.toYRot() + 180 + turn, pitch, cargo, LevelRenderer.getLightCoords(level, pos));
+                (float) (pos.getZ() + 0.5 + worldZ - camera.z), -facing.toYRot() + 180 + turn, pitch, cargo, LightCoordsUtil.getLightCoords(level, pos));
     }
 
     /**

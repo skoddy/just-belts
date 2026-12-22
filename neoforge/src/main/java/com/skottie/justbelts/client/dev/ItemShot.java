@@ -76,10 +76,10 @@ public final class ItemShot {
         }
         int end = tick - ITEMS.size() * STEP;
         if (end == 0) {
-            minecraft.setScreen(new InventoryScreen(minecraft.player));
+            minecraft.gui.setScreen(new InventoryScreen(minecraft.player));
         } else if (end == 20) {
             shot(minecraft, "item_inventory.png");
-            minecraft.setScreen(null);
+            minecraft.gui.setScreen(null);
             for (int slot = 0; slot < kept.length; slot++) {
                 ItemStack stack = kept[slot];
                 int at = slot;
@@ -104,7 +104,7 @@ public final class ItemShot {
     }
 
     private static void shot(Minecraft minecraft, String name) {
-        Screenshot.grab(minecraft.gameDirectory, name, minecraft.getMainRenderTarget(), 1,
+        Screenshot.grab(minecraft.gameDirectory, name, minecraft.gameRenderer.mainRenderTarget(), 1,
                 message -> JustBelts.LOGGER.info("[item shot] {}", message.getString()));
     }
 }

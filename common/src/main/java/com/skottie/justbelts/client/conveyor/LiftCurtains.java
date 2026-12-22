@@ -17,7 +17,6 @@ import com.skottie.justbelts.conveyor.LiftPart;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -26,6 +25,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.sprite.SpriteId;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.block.state.BlockState;
@@ -185,7 +185,7 @@ final class LiftCurtains {
             float yaw = -side.toYRot() + 180;
             float foot = linked(level, pos) ? BOTTOM : BOTTOM_FREE;
             curtains.add(new Curtain((float) (pos.getX() - camera.x), (float) (pos.getY() - camera.y), (float) (pos.getZ() - camera.z),
-                    yaw, stopped(sway.angle, inwards, foot, ENTRANCE_WALL), inwards, LevelRenderer.getLightCoords(level, pos.relative(side)),
+                    yaw, stopped(sway.angle, inwards, foot, ENTRANCE_WALL), inwards, LightCoordsUtil.getLightCoords(level, pos.relative(side)),
                     shade(level, yaw), foot));
             // the hatch is at the top of the lower housing and at the bottom of the upper one
             boolean upwards = !LiftLinks.down(lift);
@@ -197,7 +197,7 @@ final class LiftCurtains {
             hatchSway(hatch, pos, shaft, flaps, upwards, camera, near, elapsed, time);
             float hatchYaw = -side.toYRot() + 90;
             hatches.add(new Hatch((float) (pos.getX() - camera.x), (float) (pos.getY() - camera.y), (float) (pos.getZ() - camera.z),
-                    hatchYaw, flaps, hatch.angle.clone(), upwards, LevelRenderer.getLightCoords(level, pos.relative(shaft)),
+                    hatchYaw, flaps, hatch.angle.clone(), upwards, LightCoordsUtil.getLightCoords(level, pos.relative(shaft)),
                     shade(level, hatchYaw)));
         }
         for (Hood hood : hoods) {
@@ -212,7 +212,7 @@ final class LiftCurtains {
             sway(sway, pos, hood.side(), hood.inwards(), camera, near, elapsed, time);
             float yaw = -hood.side().toYRot() + 180;
             curtains.add(new Curtain((float) (pos.getX() - camera.x), (float) (pos.getY() - camera.y), (float) (pos.getZ() - camera.z),
-                    yaw, stopped(sway.angle, hood.inwards(), BOTTOM, hood.wall()), hood.inwards(), LevelRenderer.getLightCoords(level, hood.lit()),
+                    yaw, stopped(sway.angle, hood.inwards(), BOTTOM, hood.wall()), hood.inwards(), LightCoordsUtil.getLightCoords(level, hood.lit()),
                     shade(level, yaw), BOTTOM));
         }
         SWAYS.values().removeIf(sway -> sway.seen != frame);

@@ -9,7 +9,6 @@ import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.skottie.justbelts.client.render.OutlineDrawer;
 import com.skottie.justbelts.conveyor.BeltEnds;
@@ -18,7 +17,6 @@ import com.skottie.justbelts.conveyor.BeltBlock;
 import com.skottie.justbelts.conveyor.RampPath;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -67,9 +65,9 @@ public final class BeltOutline {
         }
         float[] lines = lines(state, BeltEnds.of(level, pos, state));
         Direction turn = turn(state);
-        return (outline, buffers, pose, levelState) -> {
+        return (outline, collector, pose, levelState) -> {
             begin(outline, turn, pose, levelState);
-            draw(outline, lines, buffers, pose);
+            draw(outline, lines, collector, pose);
             pose.popPose();
         };
     }
@@ -184,7 +182,7 @@ public final class BeltOutline {
         pose.pushPose();
         pose.translate(pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z);
         if (state.getValue(BeltBlock.SHAPE) == BeltShape.STRAIGHT) {
-            submit(lines(state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)), collector, pose, type, color, width);
+            collector.submitShapeOutline(pose, state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO), type, color, width, false);
         } else {
             pose.rotateAround(Axis.YP.rotationDegrees(180 - turn(state).toYRot()), MIDDLE, 0, MIDDLE);
             submit(lines(state, ends), collector, pose, type, color, width);
@@ -201,44 +199,37 @@ public final class BeltOutline {
         pose.rotateAround(Axis.YP.rotationDegrees(180 - facing.toYRot()), MIDDLE, 0, MIDDLE);
     }
 
-    public static void draw(BlockOutlineRenderState outline, VoxelShape shape, MultiBufferSource.BufferSource buffers, PoseStack pose) {
-        draw(outline, lines(shape), buffers, pose);
-    }
-
-    static void draw(BlockOutlineRenderState outline, float[] lines, MultiBufferSource.BufferSource buffers, PoseStack pose) {
+    public static void draw(BlockOutlineRenderState outline, VoxelShape shape, SubmitNodeCollector collector, PoseStack pose) {
         boolean highContrast = outline.highContrast();
         if (highContrast) {
-            vertices(lines, pose.last(), buffers.getBuffer(RenderTypes.secondaryBlockOutline()), ARGB.black(255), HIGH_CONTRAST_BACK_WIDTH);
+            collector.submitShapeOutline(pose, shape, RenderTypes.secondaryBlockOutline(), ARGB.black(255), HIGH_CONTRAST_BACK_WIDTH, outline.isTranslucent());
         }
-        vertices(lines, pose.last(), buffers.getBuffer(RenderTypes.lines()), highContrast ? HIGH_CONTRAST_COLOR : ARGB.black(102), lineWidth());
-        buffers.endLastBatch();
+        collector.submitShapeOutline(pose, shape, RenderTypes.lines(), highContrast ? HIGH_CONTRAST_COLOR : ARGB.black(102), lineWidth(),
+                outline.isTranslucent());
+    }
+
+    /** {@code lines} contains x, y, z of both ends of each line. */
+    static void draw(BlockOutlineRenderState outline, float[] lines, SubmitNodeCollector collector, PoseStack pose) {
+        boolean highContrast = outline.highContrast();
+        if (highContrast) {
+            submit(lines, collector, pose, RenderTypes.secondaryBlockOutline(), ARGB.black(255), HIGH_CONTRAST_BACK_WIDTH);
+        }
+        submit(lines, collector, pose, RenderTypes.lines(), highContrast ? HIGH_CONTRAST_COLOR : ARGB.black(102), lineWidth());
     }
 
     /** Same line width as vanilla block outlines. */
     private static float lineWidth() {
-        return Minecraft.getInstance().gameRenderer.getGameRenderState().windowRenderState.appropriateLineWidth;
-    }
-
-    private static float[] lines(VoxelShape shape) {
-        List<Float> lines = new ArrayList<>();
-        shape.forAllEdges((x1, y1, z1, x2, y2, z2) -> {
-            for (double part : new double[] {x1, y1, z1, x2, y2, z2}) {
-                lines.add((float) part);
-            }
-        });
-        return array(lines);
+        return Minecraft.getInstance().gameRenderer.gameRenderState().windowRenderState.appropriateLineWidth;
     }
 
     private static void submit(float[] lines, SubmitNodeCollector collector, PoseStack pose, RenderType type, int color, float width) {
-        collector.submitCustomGeometry(pose, type, (frame, buffer) -> vertices(lines, frame, buffer, color, width));
-    }
-
-    private static void vertices(float[] lines, PoseStack.Pose frame, VertexConsumer buffer, int color, float width) {
-        Vector3f along = new Vector3f();
-        for (int at = 0; at < lines.length; at += 6) {
-            along.set(lines[at + 3] - lines[at], lines[at + 4] - lines[at + 1], lines[at + 5] - lines[at + 2]).normalize();
-            buffer.addVertex(frame, lines[at], lines[at + 1], lines[at + 2]).setColor(color).setNormal(frame, along).setLineWidth(width);
-            buffer.addVertex(frame, lines[at + 3], lines[at + 4], lines[at + 5]).setColor(color).setNormal(frame, along).setLineWidth(width);
-        }
+        collector.submitCustomGeometry(pose, type, (frame, buffer) -> {
+            Vector3f along = new Vector3f();
+            for (int at = 0; at < lines.length; at += 6) {
+                along.set(lines[at + 3] - lines[at], lines[at + 4] - lines[at + 1], lines[at + 5] - lines[at + 2]).normalize();
+                buffer.addVertex(frame, lines[at], lines[at + 1], lines[at + 2]).setColor(color).setNormal(frame, along).setLineWidth(width);
+                buffer.addVertex(frame, lines[at + 3], lines[at + 4], lines[at + 5]).setColor(color).setNormal(frame, along).setLineWidth(width);
+            }
+        });
     }
 }

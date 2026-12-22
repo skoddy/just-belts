@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "B": "justbelts:swift_belt",
     "X": "#c:gems/diamond"

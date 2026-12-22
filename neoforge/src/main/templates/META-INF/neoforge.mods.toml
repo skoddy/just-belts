@@ -30,13 +30,13 @@ config="${mod_id}.mixins.json"
 [[dependencies.${mod_id}]]
     modId="jade"
     type="optional"
-    versionRange="[26.1,)"
+    versionRange="[26.2,)"
     ordering="NONE"
     side="BOTH"
 
 [[dependencies.${mod_id}]]
     modId="jei"
     type="optional"
-    versionRange="[29.54,)"
+    versionRange="[30.48,)"
     ordering="NONE"
     side="CLIENT"

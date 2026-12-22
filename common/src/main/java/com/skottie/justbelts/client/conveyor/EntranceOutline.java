@@ -50,11 +50,11 @@ public final class EntranceOutline {
                 ? Shapes.join(state.getShape(level, pos), CargoPortBlock.SLABS.get(state.getValue(BeltBlock.PORT).store()),
                         BooleanOp.ONLY_FIRST)
                 : Shapes.empty();
-        return (outline, buffers, pose, levelState) -> {
+        return (outline, collector, pose, levelState) -> {
             BeltOutline.begin(outline, Direction.NORTH, pose, levelState);
-            BeltOutline.draw(outline, lines, buffers, pose);
+            BeltOutline.draw(outline, lines, collector, pose);
             if (!belt.isEmpty()) {
-                BeltOutline.draw(outline, belt, buffers, pose);
+                BeltOutline.draw(outline, belt, collector, pose);
             }
             pose.popPose();
         };

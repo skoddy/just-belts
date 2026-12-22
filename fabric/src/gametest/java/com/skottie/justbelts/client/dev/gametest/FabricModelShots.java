@@ -60,7 +60,7 @@ public final class FabricModelShots implements FabricClientGameTest {
                 minecraft.options.maxAnisotropyBit().set(2);
                 minecraft.options.chatVisibility().set(ChatVisiblity.HIDDEN);
             });
-            world.getClientLevel().waitForChunksRender();
+            world.getConnection().waitForChunksRender();
             BlockPos stand = world.getServer().computeOnServer(server -> {
                 ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
                 ServerLevel level = player.level();
@@ -83,7 +83,7 @@ public final class FabricModelShots implements FabricClientGameTest {
                     int at = time + (view.name().equals("overview") ? OVERVIEW_TICKS : VIEW_TICKS);
                     world.getServer().runCommand("time set " + (at - SETTLE_TICKS));
                     context.waitTicks(SETTLE_TICKS);
-                    world.getClientLevel().waitForChunksRender();
+                    world.getConnection().waitForChunksRender();
                     FrameShot.take(context, "justbelts_model_" + (time == NOON ? "noon" : "midnight") + "_" + view.name());
                 }
             }

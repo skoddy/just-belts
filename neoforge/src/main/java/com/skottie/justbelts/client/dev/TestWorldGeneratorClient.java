@@ -28,7 +28,7 @@ public final class TestWorldGeneratorClient {
         Minecraft minecraft = Minecraft.getInstance();
         switch (stage) {
             case WAITING_FOR_RESOURCES -> {
-                if (minecraft.getOverlay() != null || minecraft.level != null) {
+                if (minecraft.gui.overlay() != null || minecraft.level != null) {
                     return;
                 }
                 if (minecraft.getLevelSource().levelExists(worldName)) {

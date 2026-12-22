@@ -29,6 +29,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
@@ -58,7 +59,7 @@ public final class JustBeltsFabricClient implements ClientModInitializer {
         MenuScreens.register(ModMenuTypes.FILTER_SPLITTER.get(), SplitterScreen::new);
         MenuScreens.register(ModMenuTypes.CARGO_PORT.get(), CargoPortScreen::new);
         ClientPayloads.ALL.forEach(JustBeltsFabricClient::receive);
-        PictureInPictureRendererRegistry.register(context -> new StoreBlockRenderer(context.bufferSource()));
+        PictureInPictureRendererRegistry.register(context -> new StoreBlockRenderer());
         RenderPipelines.register(StoreBlockRenderer.SOLID_PIPELINE);
         NeoForgeModels.register();
         FabricBeltModel.register();
@@ -77,10 +78,10 @@ public final class JustBeltsFabricClient implements ClientModInitializer {
         BeltTint.register(BlockColorRegistry::register);
         ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> ItemTooltips.addLines(stack, lines));
         ClientTickEvents.END_CLIENT_TICK.register(minecraft -> ClientHooks.onClientTick());
-        LevelRenderEvents.END_EXTRACTION.register(context -> ClientHooks.onExtract(context.levelState(), context.deltaTracker()));
+        LevelExtractionEvents.END_EXTRACTION.register(context -> ClientHooks.onExtract(context.levelState(), context.deltaTracker()));
         LevelRenderEvents.COLLECT_SUBMITS.register(
                 context -> ClientHooks.onSubmit(context.levelState(), context.poseStack(), context.submitNodeCollector()));
-        LevelRenderEvents.AFTER_BLOCK_OUTLINE_EXTRACTION.register(JustBeltsFabricClient::extractOutlines);
+        LevelExtractionEvents.AFTER_BLOCK_OUTLINE_EXTRACTION.register(JustBeltsFabricClient::extractOutlines);
         LevelRenderEvents.BEFORE_BLOCK_OUTLINE.register(JustBeltsFabricClient::drawOutlines);
         ResourceLoader resources = ResourceLoader.get(PackType.CLIENT_RESOURCES);
         resources.registerReloadListener(MODELS_BAKED, new ModelsBaked());
@@ -104,14 +105,14 @@ public final class JustBeltsFabricClient implements ClientModInitializer {
         }
     }
 
-    /** Replaces the vanilla outline. Only called in the render pass matching the block. */
+    /** Draws our outlines instead of the vanilla one. Called once per frame. */
     private static boolean drawOutlines(LevelRenderContext context, BlockOutlineRenderState outline) {
         List<OutlineDrawer> drawers = outline.getData(OUTLINES);
         if (drawers == null) {
             return true;
         }
         for (OutlineDrawer drawer : drawers) {
-            drawer.draw(outline, context.bufferSource(), context.poseStack(), context.levelState());
+            drawer.draw(outline, context.submitNodeCollector(), context.poseStack(), context.levelState());
         }
         return false;
     }
