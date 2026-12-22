@@ -1,0 +1,44 @@
+package com.skottie.justbelts.registry;
+
+import java.util.function.Function;
+
+import com.skottie.justbelts.conveyor.BeltItem;
+import com.skottie.justbelts.conveyor.CargoLiftItem;
+import com.skottie.justbelts.conveyor.SplitterItem;
+import com.skottie.justbelts.port.CargoPortItem;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.Item;
+
+public final class ModItems {
+    public static final Registrar<Item> ITEMS = Registrar.of(Registries.ITEM);
+
+    public static final RegistryEntry<Item, BeltItem> SIMPLE_BELT = registerItem("simple_belt",
+            properties -> new BeltItem(ModBlocks.SIMPLE_BELT.get(), properties.useBlockDescriptionPrefix()));
+    public static final RegistryEntry<Item, BeltItem> SWIFT_BELT = registerItem("swift_belt",
+            properties -> new BeltItem(ModBlocks.SWIFT_BELT.get(), properties.useBlockDescriptionPrefix()));
+    public static final RegistryEntry<Item, BeltItem> RAPID_BELT = registerItem("rapid_belt",
+            properties -> new BeltItem(ModBlocks.RAPID_BELT.get(), properties.useBlockDescriptionPrefix()));
+    public static final RegistryEntry<Item, BeltItem> LIGHTSPEED_BELT = registerItem("lightspeed_belt",
+            properties -> new BeltItem(ModBlocks.LIGHTSPEED_BELT.get(), properties.useBlockDescriptionPrefix()));
+    public static final RegistryEntry<Item, CargoLiftItem> CARGO_LIFT = registerItem("cargo_lift",
+            properties -> new CargoLiftItem(ModBlocks.CARGO_LIFT.get(), properties.useBlockDescriptionPrefix()));
+    public static final RegistryEntry<Item, SplitterItem> SPLITTER = registerItem("splitter",
+            properties -> new SplitterItem(ModBlocks.SPLITTER.get(), properties.useBlockDescriptionPrefix(), false));
+    public static final RegistryEntry<Item, SplitterItem> FILTER_SPLITTER = registerItem("filter_splitter",
+            properties -> new SplitterItem(ModBlocks.FILTER_SPLITTER.get(), properties.useBlockDescriptionPrefix(), false));
+    public static final RegistryEntry<Item, SplitterItem> MERGER = registerItem("merger",
+            properties -> new SplitterItem(ModBlocks.MERGER.get(), properties.useBlockDescriptionPrefix(), true));
+
+    public static final RegistryEntry<Item, CargoPortItem> CARGO_PORT = registerItem("cargo_port",
+            properties -> new CargoPortItem(ModBlocks.CARGO_PORT.get(), properties.useBlockDescriptionPrefix()));
+
+    private ModItems() {
+    }
+
+    /** The id has to be in the properties before the item is created, it defines the description key and model. */
+    private static <I extends Item> RegistryEntry<Item, I> registerItem(String name, Function<Item.Properties, ? extends I> factory) {
+        return ITEMS.register(name, id -> factory.apply(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));
+    }
+}

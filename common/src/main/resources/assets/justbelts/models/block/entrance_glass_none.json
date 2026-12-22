@@ -1,0 +1,12 @@
+{
+  "loader": "neoforge:obj",
+  "parent": "minecraft:block/block",
+  "model": "justbelts:models/block/entrance_glass_none.obj",
+  "automatic_culling": true,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "justbelts:block/entrance_glass_none",
+    "glass_none": "justbelts:block/entrance_glass_none"
+  }
+}

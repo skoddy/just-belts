@@ -1,0 +1,13 @@
+{
+  "values": [
+    "justbelts:simple_belt",
+    "justbelts:swift_belt",
+    "justbelts:rapid_belt",
+    "justbelts:lightspeed_belt",
+    "justbelts:splitter",
+    "justbelts:filter_splitter",
+    "justbelts:merger",
+    "justbelts:cargo_lift",
+    "justbelts:cargo_port"
+  ]
+}

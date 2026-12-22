@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": "justbelts:swift_belt",
+    "X": "#c:gems/diamond"
+  },
+  "pattern": [
+    "BBB",
+    "BXB",
+    "BBB"
+  ],
+  "result": {
+    "count": 8,
+    "id": "justbelts:rapid_belt"
+  }
+}

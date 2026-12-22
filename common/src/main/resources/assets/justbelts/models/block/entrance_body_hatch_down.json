@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:obj",
+  "parent": "minecraft:block/block",
+  "model": "justbelts:models/block/entrance_body_hatch_down.obj",
+  "automatic_culling": true,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "justbelts:block/entrance_hull",
+    "chamfer": "justbelts:block/entrance_chamfer",
+    "dark": "justbelts:block/entrance_dark",
+    "frame": "justbelts:block/entrance_frame",
+    "hull": "justbelts:block/entrance_hull"
+  }
+}

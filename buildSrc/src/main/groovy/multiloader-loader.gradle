@@ -1,0 +1,106 @@
+// Shared build setup of the loader projects.
+plugins {
+    id 'java-library'
+}
+
+sourceSets.main.resources {
+    exclude(".cache/**") // datagen cache files; the pattern is relative to the source directory
+}
+
+// The common sources are compiled into each loader's jar.
+configurations {
+    commonJava {
+        canBeResolved = true
+        canBeConsumed = false
+    }
+    commonResources {
+        canBeResolved = true
+        canBeConsumed = false
+    }
+}
+
+dependencies {
+    compileOnly project(':common')
+    commonJava project(path: ':common', configuration: 'commonJava')
+    commonResources project(path: ':common', configuration: 'commonResources')
+}
+
+tasks.named('compileJava', JavaCompile).configure {
+    dependsOn configurations.commonJava
+    source configurations.commonJava
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    dependsOn configurations.commonResources
+    from(configurations.commonResources) {
+        exclude '.cache/**'
+    }
+}
+
+// Jar name: justbelts-<loader>-<version>+mc<minecraft>.jar
+base {
+    archivesName = "${project.mod_id}-${project.name}"
+}
+
+// Dev tools are not part of the release jar.
+tasks.named('jar', Jar).configure {
+    // The mod version itself does not contain the Minecraft version
+    archiveVersion = "${project.mod_version}+mc${project.minecraft_version}"
+    exclude 'com/skottie/justbelts/datagen/**'
+    exclude 'com/skottie/justbelts/dev/**'
+    exclude 'com/skottie/justbelts/client/dev/**'
+    exclude 'data/justbelts/structure/**'
+    // Creative blocks are only for dev runs
+    exclude '**/creative_item_*'
+    from(rootProject.file('LICENSE')) { into 'META-INF' }
+    includeEmptyDirs = false
+}
+
+// Checks that the release jar contains no dev files.
+var releaseJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
+tasks.register('checkReleaseJar') {
+    group = 'verification'
+    description = 'Checks that the release jar holds only the mod.'
+    inputs.file(releaseJar)
+    doLast {
+        var forbiddenPaths = [
+                ~/(?i).*\.(md|txt)$/,
+                ~/^com\/skottie\/justbelts\/datagen\/.*/,
+                ~/^com\/skottie\/justbelts\/dev\/.*/,
+                ~/^com\/skottie\/justbelts\/client\/dev\/.*/,
+                ~/^data\/justbelts\/structure\/.*/,
+                ~/.*creative_item_.*/,
+                ~/(^|.*\/)\.cache\/.*/,
+        ]
+        var devReference = ~/com[\/.]skottie[\/.]justbelts[\/.](client[\/.])?dev[\/.]|justbelts\.dev\.|devtest/
+        var problems = []
+        Closure scan
+        scan = { String origin, InputStream input ->
+            var zip = new java.util.zip.ZipInputStream(input)
+            java.util.zip.ZipEntry entry
+            while ((entry = zip.nextEntry) != null) {
+                if (entry.directory) continue
+                String name = entry.name
+                byte[] bytes = zip.readAllBytes()
+                if (forbiddenPaths.any { name ==~ it }) problems << "${origin}${name}: not part of the mod"
+                String text = new String(bytes, 'ISO-8859-1')
+                if (text =~ devReference) problems << "${origin}${name}: refers to the dev tools"
+                if (name.endsWith('.jar')) scan("${origin}${name}!/", new ByteArrayInputStream(bytes))
+            }
+        }
+        var jarFile = releaseJar.get().asFile
+        jarFile.withInputStream { scan('', it) }
+        if (problems) {
+            throw new GradleException("Release jar ${jarFile.name} holds more than the mod:\n  " + problems.join('\n  '))
+        }
+    }
+}
+tasks.named('check') { dependsOn 'checkReleaseJar' }
+
+// Only one game instance at a time, even with parallel builds.
+var gameRunLimit = gradle.sharedServices.registerIfAbsent('gameRunLimit', GameRunLimit) {
+    it.maxParallelUsages.set(1)
+}
+tasks.withType(JavaExec).configureEach {
+    usesService(gameRunLimit)
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "justbelts:block/belt_curve_right_flat_down",
+  "textures": {
+    "belt": "justbelts:block/rapid_belt"
+  }
+}

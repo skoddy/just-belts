@@ -1,0 +1,12 @@
+{
+  "loader": "neoforge:obj",
+  "parent": "minecraft:block/block",
+  "model": "justbelts:models/block/cargo_port_glass_in.obj",
+  "automatic_culling": true,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "justbelts:block/entrance_glass_in",
+    "glass_in": "justbelts:block/entrance_glass_in"
+  }
+}

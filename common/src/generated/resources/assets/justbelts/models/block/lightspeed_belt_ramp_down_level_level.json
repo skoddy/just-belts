@@ -1,0 +1,6 @@
+{
+  "parent": "justbelts:block/belt_ramp_down_level_level",
+  "textures": {
+    "belt": "justbelts:block/lightspeed_belt_reverse"
+  }
+}

@@ -1,0 +1,117 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"parent": "block/block",
+	"textures": {
+		"particle": "justbelts:block/belt_rail_end",
+		"end": "justbelts:block/belt_rail_end",
+		"side": "justbelts:block/belt_rail_side",
+		"top": "justbelts:block/belt_rail_top",
+		"under": "justbelts:block/belt_underside",
+		"belt": "justbelts:block/simple_belt",
+		"marks": "justbelts:block/belt_rail_marks",
+		"glow": "justbelts:block/belt_rail_glow"
+	},
+	"elements": [
+		{
+			"name": "sheet",
+			"from": [
+				4,
+				19.4,
+				-3
+			],
+			"to": [
+				12,
+				20,
+				0
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					8,
+					8,
+					8
+				]
+			},
+			"faces": {
+				"up": {
+					"uv": [
+						4,
+						13,
+						12,
+						16
+					],
+					"texture": "#belt"
+				}
+			}
+		},
+		{
+			"name": "rail",
+			"from": [
+				3,
+				18.8,
+				-1.1999999999999993
+			],
+			"to": [
+				4,
+				20.5,
+				0
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					8,
+					8,
+					8
+				]
+			},
+			"faces": {
+				"up": {
+					"uv": [
+						3,
+						14.8,
+						4,
+						16
+					],
+					"texture": "#top"
+				}
+			}
+		},
+		{
+			"name": "rail",
+			"from": [
+				12,
+				18.8,
+				-1.1999999999999993
+			],
+			"to": [
+				13,
+				20.5,
+				0
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					8,
+					8,
+					8
+				]
+			},
+			"faces": {
+				"up": {
+					"uv": [
+						12,
+						14.8,
+						13,
+						16
+					],
+					"texture": "#top"
+				}
+			}
+		}
+	],
+	"ambientocclusion": true
+}

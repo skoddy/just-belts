@@ -1,0 +1,12 @@
+{
+  "loader": "neoforge:obj",
+  "parent": "minecraft:block/block",
+  "model": "justbelts:models/block/cargo_port_lamp_none.obj",
+  "automatic_culling": true,
+  "shade_quads": false,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "justbelts:block/entrance_lamp_none",
+    "lamp_none": "justbelts:block/entrance_lamp_none"
+  }
+}

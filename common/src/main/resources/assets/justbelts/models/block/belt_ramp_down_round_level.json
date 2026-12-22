@@ -1,0 +1,12 @@
+{
+  "loader": "neoforge:obj",
+  "model": "justbelts:models/block/belt_ramp_round_level.obj",
+  "automatic_culling": false,
+  "shade_quads": true,
+  "ambientocclusion": true,
+  "textures": {
+    "particle": "justbelts:block/belt_rail_end",
+    "belt": "justbelts:block/simple_belt_reverse",
+    "top": "justbelts:block/belt_rail_top"
+  }
+}

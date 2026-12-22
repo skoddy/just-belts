@@ -1,0 +1,257 @@
+plugins {
+    id 'multiloader-loader'
+    id 'net.fabricmc.fabric-loom'
+}
+
+version = mod_version
+group = mod_group_id
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+repositories {
+    // Forge Config API Port
+    exclusiveContent {
+        forRepository { maven { url = 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven/' } }
+        filter { includeGroup 'fuzs.forgeconfigapiport' }
+    }
+    // Jade, JEI, Mod Menu
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+    // Common Protection API
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.nucleoid.xyz/' } }
+        filter { includeGroup 'eu.pb4' }
+    }
+}
+
+// GameTests are a separate mod and not part of the release jar. The full suite runs on NeoForge.
+sourceSets {
+    gametest {
+        compileClasspath += main.output
+        runtimeClasspath += main.output
+    }
+}
+configurations {
+    gametestCompileClasspath.extendsFrom compileClasspath
+    gametestRuntimeClasspath.extendsFrom runtimeClasspath
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    // Required dependency, players install it separately
+    implementation "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${forge_config_api_port_version}"
+    // Included in the jar. Fabric loads the highest version if several mods contain it.
+    implementation project(':linecore')
+    include project(':linecore')
+    // Support for claim mods, included in the jar as recommended by its authors
+    implementation "eu.pb4:common-protection-api:${common_protection_api_version}"
+    include "eu.pb4:common-protection-api:${common_protection_api_version}"
+
+    // Optional integrations
+    compileOnly "maven.modrinth:jade:${jade_fabric_version}"
+    localRuntime "maven.modrinth:jade:${jade_fabric_version}"
+    compileOnly "maven.modrinth:jei:${jei_fabric_version}"
+    localRuntime "maven.modrinth:jei:${jei_fabric_version}"
+    localRuntime "maven.modrinth:mezzconfig:${mezz_config_fabric_version}"
+    localRuntime "maven.modrinth:modmenu:${modmenu_version}"
+
+    testImplementation "org.junit.jupiter:junit-jupiter:${junit_version}"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+}
+
+loom {
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+        "${mod_id}_gametest" {
+            sourceSet sourceSets.gametest
+        }
+    }
+
+    runs {
+        client {
+            client()
+            runDir = '../run/fabric'
+        }
+        server {
+            server()
+            runDir = '../run/fabric'
+        }
+        // ./gradlew :fabric:runGameTestServer
+        gameTestServer {
+            server()
+            source sourceSets.gametest
+            runDir = 'build/gametest'
+            property 'fabric-api.gametest'
+            property 'fabric-api.gametest.report-file', project.file('build/gametest/report.xml').absolutePath
+        }
+        // ./gradlew :fabric:runClientGameTest, screenshots are saved in build/client-gametest/screenshots
+        clientGameTest {
+            client()
+            source sourceSets.gametest
+            runDir = 'build/client-gametest'
+            property 'fabric.client.gametest'
+        }
+    }
+}
+
+// Fills in the placeholders in fabric.mod.json.
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    var replaceProperties = [
+            mod_id                     : mod_id,
+            mod_name                   : mod_name,
+            mod_license                : mod_license,
+            mod_version                : mod_version,
+            fabric_loader_version      : fabric_loader_version,
+            // Fabric ignores the build part (+26.1.2) when comparing versions
+            fabric_api_version         : fabric_api_version.tokenize('+')[0],
+            forge_config_api_port_version: forge_config_api_port_version,
+            fabric_minecraft_dependency: fabric_minecraft_dependency,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+sourceSets.main.resources.srcDir generateModMetadata
+
+// The GameTest server exits with code 0 even if tests fail, so check the report.
+var checkSmokeReport = { Task task, File report ->
+    if (!report.exists()) {
+        throw new GradleException("The GameTest server wrote no report (${report}); see its log above.")
+    }
+    var cases = new groovy.xml.XmlSlurper().parse(report).'**'.findAll { it.name() == 'testcase' }
+    var failures = cases.findAll { it.failure.size() > 0 || it.error.size() > 0 }
+    if (!failures.isEmpty()) {
+        throw new GradleException("GameTests failed: " + failures.collect { it.@name.text() }.join(', '))
+    }
+    // The report also contains a vanilla test
+    var smoke = cases.findAll { it.@name.text().startsWith('justbelts_gametest:') }
+    if (smoke.isEmpty()) {
+        throw new GradleException("The GameTest report lists none of the mod's tests (${report}).")
+    }
+    task.logger.lifecycle("All ${smoke.size()} Just Belts smoke tests passed (${cases.size()} tests in the report).")
+}
+
+var gameTestReport = project.file('build/gametest/report.xml')
+tasks.named('runGameTestServer') {
+    group = 'verification'
+    doFirst {
+        gameTestReport.delete()
+    }
+    doLast { task -> checkSmokeReport(task, gameTestReport) }
+}
+
+// Runs the GameTests with the release jar on a real Fabric server: ./gradlew :fabric:prodGameTest
+configurations {
+    prodMods {
+        canBeConsumed = false
+        transitive = false
+    }
+    prodClientMods {
+        canBeConsumed = false
+        transitive = false
+    }
+}
+boolean irisRun = providers.gradleProperty('iris').orElse('false').get() == 'true'
+dependencies {
+    prodMods "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    prodMods "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${forge_config_api_port_version}"
+    // Not included in the regular Fabric API jar
+    prodMods fabricApi.module('fabric-gametest-api-v1', fabric_api_version)
+    prodClientMods fabricApi.module('fabric-client-gametest-api-v1', fabric_api_version)
+    if (irisRun || providers.gradleProperty('sodium').orElse('false').get() == 'true') {
+        prodClientMods "maven.modrinth:sodium:${sodium_fabric_version}"
+    }
+    if (irisRun) {
+        prodClientMods "maven.modrinth:iris:${iris_fabric_version}"
+    }
+}
+var smokeJar = tasks.register('smokeJar', Jar) {
+    archiveFileName = 'justbelts-smoke-tests.jar'
+    destinationDirectory = layout.buildDirectory.dir('prodtest')
+    from sourceSets.gametest.output
+    // Dev class that is not part of the release jar
+    from(sourceSets.main.output) {
+        include 'com/skottie/justbelts/dev/ModelShowcase*.class'
+    }
+    from(project(':common').file('src/generated/resources')) {
+        include 'data/justbelts/structure/empty_9.nbt'
+    }
+}
+var prodReport = project.file('build/prodtest/server/report.xml')
+var prodModsDir = project.file('build/prodtest/server/mods')
+tasks.register('prodGameTest', net.fabricmc.loom.task.prod.ServerProductionRunTask) {
+    group = 'verification'
+    description = 'Runs the smoke suite on a Fabric server with the release jar.'
+    usesService(gradle.sharedServices.registrations.getByName('gameRunLimit').service)
+    mods.from(tasks.named('jar'))
+    mods.from(smokeJar)
+    mods.from(configurations.prodMods)
+    runDir = project.layout.projectDirectory.dir('build/prodtest/server')
+    jvmArgs.addAll('-Dfabric-api.gametest', "-Dfabric-api.gametest.report-file=${prodReport.absolutePath}")
+    doFirst {
+        prodReport.delete()
+        prodModsDir.deleteDir()
+    }
+    doLast { task -> checkSmokeReport(task, prodReport) }
+}
+
+// Takes screenshots with the release jar on a real Fabric client: ./gradlew :fabric:prodClientGameTest
+// Options: -Psodium=true, or -Piris=true for Sodium and Iris. Screenshots are saved in
+// build/prodtest/client/screenshots. Dev runs do not work with Iris because of their stricter render checks.
+var prodClientDir = project.file('build/prodtest/client')
+tasks.register('prodClientGameTest', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    group = 'verification'
+    description = 'Takes the client screenshots on a Fabric client with the release jar, on request with Sodium and Iris.'
+    usesService(gradle.sharedServices.registrations.getByName('gameRunLimit').service)
+    mods.from(tasks.named('jar'))
+    mods.from(smokeJar)
+    mods.from(configurations.prodMods)
+    mods.from(configurations.prodClientMods)
+    runDir = project.layout.projectDirectory.dir('build/prodtest/client')
+    jvmArgs.add('-Dfabric.client.gametest')
+    // Always run when requested
+    outputs.upToDateWhen { false }
+    var shaderFiles = rootProject.file('run')
+    doFirst {
+        ['mods', 'screenshots', 'config', 'shaderpacks'].each { new File(prodClientDir, it).deleteDir() }
+        if (irisRun) {
+            ant.copy(todir: prodClientDir) {
+                fileset(dir: shaderFiles) {
+                    include(name: 'shaderpacks/**')
+                    include(name: 'config/iris.properties')
+                }
+            }
+        }
+    }
+}
+
+// Compile the GameTests as part of the build
+tasks.named('check') { dependsOn 'gametestClasses' }
+
+// Used by ArchitectureTest in the neoforge project.
+configurations {
+    architectureClasses {
+        canBeConsumed = true
+        canBeResolved = false
+    }
+}
+artifacts {
+    architectureClasses(sourceSets.main.java.destinationDirectory) { builtBy tasks.named('compileJava') }
+    architectureClasses(sourceSets.gametest.java.destinationDirectory) { builtBy tasks.named('compileGametestJava') }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xlint:deprecation'
+}

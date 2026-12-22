@@ -1,0 +1,6 @@
+{
+  "parent": "justbelts:block/belt_ramp_down_turn_turn",
+  "textures": {
+    "belt": "justbelts:block/rapid_belt_reverse"
+  }
+}

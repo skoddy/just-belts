@@ -1,0 +1,316 @@
+plugins {
+    id 'multiloader-loader'
+    id 'net.neoforged.moddev'
+    id 'idea'
+}
+
+version = mod_version
+group = mod_group_id
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+neoForge {
+    version = project.neo_version
+
+    runs {
+        client {
+            client()
+            gameDirectory = rootProject.file('run')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        server {
+            server()
+            gameDirectory = rootProject.file('run')
+            programArgument '--nogui'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        // Runs all GameTests and exits
+        gameTestServer {
+            type = "gameTestServer"
+            gameDirectory = rootProject.file('run')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            // -PmemoryProbe=true logs the memory usage of the block states
+            systemProperty 'justbelts.dev.memoryProbe', providers.gradleProperty('memoryProbe').orElse('false').get()
+        }
+
+        // ./gradlew runBench runs the belt benchmark, -Pbench=<count>:<mix> changes its size. Results are saved in
+        // build/bench/bench-results.txt.
+        bench {
+            type = "gameTestServer"
+            gameDirectory = rootProject.file('build/bench')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            systemProperty 'justbelts.dev.bench', providers.gradleProperty('bench').orElse('2500:logistics').get()
+            systemProperty 'justbelts.dev.memoryProbe', providers.gradleProperty('memoryProbe').orElse('false').get()
+            // -PbenchProfile=true records a Java Flight Recorder profile
+            if (providers.gradleProperty('benchProfile').orElse('false').get() == 'true') {
+                jvmArgument '-XX:StartFlightRecording=filename=bench.jfr,settings=profile,dumponexit=true'
+            }
+            ideName = 'Belt Benchmark (internal)'
+        }
+
+        // ./gradlew runTest joins the test world
+        test {
+            client()
+            gameDirectory = rootProject.file('run')
+            programArguments.addAll '--quickPlaySingleplayer', testWorldName
+            // -Pwindow=<width>x<height> sets the window size
+            def window = providers.gradleProperty('window').orElse('').get()
+            if (window) {
+                def (width, height) = window.tokenize('x')
+                programArguments.addAll '--width', width, '--height', height
+            }
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            systemProperty 'justbelts.dev.beltTrace', providers.gradleProperty('beltTrace').orElse('0').get()
+            systemProperty 'justbelts.dev.beltTraceOf', providers.gradleProperty('beltTraceOf').orElse('belt_loop').get()
+            systemProperty 'justbelts.dev.beltTraceAfter', providers.gradleProperty('beltTraceAfter').orElse('400').get()
+            systemProperty 'justbelts.dev.beltTraceRide', providers.gradleProperty('beltTraceRide').orElse('false').get()
+            systemProperty 'justbelts.dev.beltTraceRejoin', providers.gradleProperty('beltTraceRejoin').orElse('false').get()
+            systemProperty 'justbelts.dev.aoCheck', providers.gradleProperty('aoCheck').orElse('false').get()
+            systemProperty 'justbelts.dev.viewShot', providers.gradleProperty('viewShot').orElse('').get()
+            systemProperty 'justbelts.dev.viewShotBurst', providers.gradleProperty('viewShotBurst').orElse('0').get()
+            systemProperty 'justbelts.dev.itemShot', providers.gradleProperty('itemShot').orElse('false').get()
+            systemProperty 'justbelts.dev.breakShot', providers.gradleProperty('breakShot').orElse('false').get()
+            systemProperty 'justbelts.dev.jadeShot', providers.gradleProperty('jadeShot').orElse('false').get()
+            systemProperty 'justbelts.dev.structureTour', providers.gradleProperty('structureTour').orElse('').get()
+            systemProperty 'justbelts.dev.structureTourView', providers.gradleProperty('structureTourView').orElse('').get()
+            systemProperty 'justbelts.dev.structureTourBurst', providers.gradleProperty('structureTourBurst').orElse('0').get()
+            systemProperty 'justbelts.dev.structureTourTime', providers.gradleProperty('structureTourTime').orElse('noon').get()
+            systemProperty 'justbelts.dev.structureTourMode', providers.gradleProperty('structureTourMode').orElse('spectator').get()
+        }
+
+        // Creates the test world, started by ./gradlew generateTestWorld
+        testWorldGen {
+            client()
+            gameDirectory = project.file('build/testworld-gen')
+            systemProperty 'justbelts.dev.generateTestWorld', testWorldName
+            ideName = 'Generate Test World (internal)'
+        }
+
+        data {
+            clientData()
+            gameDirectory = rootProject.file('run')
+            // The generated files are used by both loaders
+            programArguments.addAll '--mod', project.mod_id, '--all', '--output', rootProject.file('common/src/generated/resources/').getAbsolutePath(), '--existing', rootProject.file('common/src/main/resources/').getAbsolutePath()
+        }
+
+        configureEach {
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            // Iris does not pass the stricter render checks of dev runs
+            systemProperty 'neoforge.disableGlValidation', providers.gradleProperty('iris').orElse('false').get()
+            // Used by SaveTests
+            systemProperty 'justbelts.dev.testWorldTemplate', rootProject.file('dev/testworld').absolutePath
+            logLevel = org.slf4j.event.Level.DEBUG
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+    jarJar.resolutionStrategy.dependencySubstitution {
+        substitute module('com.skottie:linecore') using project(':linecore')
+    }
+}
+
+repositories {
+    // Jade, JEI, Sodium, Iris
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+
+dependencies {
+    implementation project(':linecore')
+    // Included in the jar with a version range up to the next major version
+    jarJar("com.skottie:linecore") {
+        version {
+            strictly "[${linecore_version},${(linecore_version.tokenize('.')[0] as int) + 1}.0)"
+            prefer linecore_version
+        }
+    }
+
+    // Optional integrations
+    compileOnly "maven.modrinth:jade:${jade_version}"
+    localRuntime "maven.modrinth:jade:${jade_version}"
+    compileOnly "maven.modrinth:jei:${jei_version}"
+    localRuntime "maven.modrinth:jei:${jei_version}"
+    localRuntime "maven.modrinth:mezzconfig:${mezz_config_version}"
+    // Only for testing: -Psodium=true, or -Piris=true for both
+    boolean iris = providers.gradleProperty('iris').orElse('false').get() == 'true'
+    if (iris || providers.gradleProperty('sodium').orElse('false').get() == 'true') {
+        localRuntime "maven.modrinth:sodium:${sodium_version}"
+    }
+    if (iris) {
+        localRuntime "maven.modrinth:iris:${iris_version}"
+    }
+
+    testImplementation "org.junit.jupiter:junit-jupiter:${junit_version}"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+    // Reads the class files without loading them, so Minecraft is not needed on the test classpath
+    testImplementation "com.tngtech.archunit:archunit:${archunit_version}"
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+}
+
+// ArchitectureTest checks the classes of both loaders.
+configurations {
+    fabricArchitectureClasses {
+        canBeConsumed = false
+        canBeResolved = true
+    }
+    commonArchitectureClasses {
+        canBeConsumed = false
+        canBeResolved = true
+    }
+}
+dependencies {
+    fabricArchitectureClasses project(path: ':fabric', configuration: 'architectureClasses')
+    commonArchitectureClasses project(path: ':common', configuration: 'architectureClasses')
+}
+
+abstract class ArchitectureClasses implements CommandLineArgumentProvider {
+    @InputFiles
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract ConfigurableFileCollection getFabric()
+
+    @InputFiles
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract ConfigurableFileCollection getCommon()
+
+    @Override
+    Iterable<String> asArguments() {
+        return ["-Djustbelts.architecture.fabric=${fabric.asPath}".toString(),
+                "-Djustbelts.architecture.common=${common.asPath}".toString()]
+    }
+}
+
+tasks.named('test', Test).configure {
+    var architectureClasses = objects.newInstance(ArchitectureClasses)
+    architectureClasses.fabric.from(configurations.fabricArchitectureClasses)
+    architectureClasses.common.from(configurations.commonArchitectureClasses)
+    jvmArgumentProviders.add(architectureClasses)
+}
+
+// Fills in the placeholders in neoforge.mods.toml.
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/generated/sources/modMetadata"
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+// The template in dev/testworld is copied to run/saves for test runs.
+var testWorldTemplate = rootProject.file('dev/testworld')
+var testWorldSave = rootProject.file("run/saves/${testWorldName}")
+var testWorldGenDir = file('build/testworld-gen')
+
+tasks.register('prepareTestWorld', Copy) {
+    group = 'justbelts'
+    description = 'Copies the test world template to run/saves if no working copy exists yet.'
+    onlyIf('test world working copy does not exist yet') { !testWorldSave.exists() }
+    from testWorldTemplate
+    into testWorldSave
+}
+
+tasks.register('resetTestWorld', Sync) {
+    group = 'justbelts'
+    description = 'Replaces run/saves/devtest with a fresh copy of the test world template.'
+    from testWorldTemplate
+    into testWorldSave
+}
+
+tasks.named('runTest') {
+    group = 'justbelts'
+    description = 'Starts the client directly in the test world "devtest".'
+    dependsOn 'prepareTestWorld'
+}
+
+tasks.register('cleanTestWorldGen', Delete) {
+    delete testWorldGenDir
+}
+
+tasks.named('runTestWorldGen') {
+    dependsOn 'cleanTestWorldGen'
+}
+
+tasks.register('generateTestWorld', Sync) {
+    group = 'justbelts'
+    description = 'Regenerates the test world template in dev/testworld from code. Overwrites the template.'
+    dependsOn 'runTestWorldGen'
+    from("${testWorldGenDir}/saves/${testWorldName}") {
+        // Chunks and player data are not needed, the superflat world is generated again
+        exclude 'session.lock', 'icon.png', '**/*.dat_old', 'serverconfig/**'
+        exclude '**/region/**', '**/entities/**', '**/poi/**'
+        exclude 'playerdata/**', 'players/**', 'stats/**', 'advancements/**'
+        exclude 'data/mezz_config/**'
+    }
+    into testWorldTemplate
+}
+
+// ./gradlew extractSources unpacks the Minecraft and NeoForge sources to build/sources.
+configurations {
+    neoForgeSources {
+        canBeConsumed = false
+        transitive = false
+    }
+}
+
+dependencies {
+    neoForgeSources "net.neoforged:neoforge:${neo_version}:sources"
+}
+
+interface InjectedArchiveOps {
+    @javax.inject.Inject
+    ArchiveOperations getArchiveOperations()
+}
+var archiveOps = objects.newInstance(InjectedArchiveOps).archiveOperations
+
+tasks.register('extractSources', Sync) {
+    group = 'mod development'
+    description = 'Unpacks decompiled Minecraft and NeoForge sources to build/sources for API lookups.'
+    var minecraftSources = tasks.named('createMinecraftArtifacts', net.neoforged.nfrtgradle.CreateMinecraftArtifacts)
+            .flatMap { it.gameSourcesArtifact }
+    var neoForgeSourceJars = configurations.neoForgeSources
+    into rootProject.file('build/sources')
+    from(minecraftSources.map { archiveOps.zipTree(it) }) {
+        include '**/*.java'
+        into 'minecraft'
+    }
+    from(neoForgeSourceJars.elements.map { jars -> jars.collect { archiveOps.zipTree(it) } }) {
+        include '**/*.java'
+        into 'neoforge'
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xlint:deprecation'
+}
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
+}

@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:obj",
+  "model": "justbelts:models/block/belt_curve_left_up_down_body.obj",
+  "automatic_culling": true,
+  "shade_quads": false,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "justbelts:block/belt_rail_end",
+    "end": "justbelts:block/belt_rail_end",
+    "glow": "justbelts:block/belt_rail_glow",
+    "marks": "justbelts:block/belt_rail_marks",
+    "side": "justbelts:block/belt_rail_side",
+    "under": "justbelts:block/belt_underside"
+  }
+}

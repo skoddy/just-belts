@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": "justbelts:simple_belt",
+    "X": "#c:ingots/gold"
+  },
+  "pattern": [
+    "BBB",
+    "BXB",
+    "BBB"
+  ],
+  "result": {
+    "count": 8,
+    "id": "justbelts:swift_belt"
+  }
+}

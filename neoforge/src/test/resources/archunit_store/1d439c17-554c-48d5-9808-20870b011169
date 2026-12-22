@@ -1,0 +1,111 @@
+Cycle detected: Slice client -> \
+                Slice compat -> \
+                Slice client\
+  1. Dependencies of Slice client\
+    - Method <com.skottie.justbelts.client.compat.jade.JadeLines$Port.getUid()> gets field <com.skottie.justbelts.compat.jade.JadeData.PORT> in (JadeLines.java:73)\
+    - Method <com.skottie.justbelts.client.compat.jade.JadeLines$PortOnBelt.getUid()> gets field <com.skottie.justbelts.compat.jade.JadeData.PORT_ON_BELT> in (JadeLines.java:108)\
+    - Method <com.skottie.justbelts.client.compat.jade.JadeLines$Junction.appendTooltip(snownee.jade.api.ITooltip, snownee.jade.api.BlockAccessor, snownee.jade.api.config.IPluginConfig)> calls method <com.skottie.justbelts.compat.jade.JadeData$JunctionProvider.decodeFromData(snownee.jade.api.Accessor)> in (JadeLines.java:117)\
+    - Method <com.skottie.justbelts.client.compat.jade.JadeLines$Junction.appendTooltip(snownee.jade.api.ITooltip, snownee.jade.api.BlockAccessor, snownee.jade.api.config.IPluginConfig)> gets field <com.skottie.justbelts.compat.jade.JadeData$JunctionProvider.INSTANCE> in (JadeLines.java:117)\
+    - Method <com.skottie.justbelts.client.compat.jade.JadeLines$Junction.appendTooltip(snownee.jade.api.ITooltip, snownee.jade.api.BlockAccessor, snownee.jade.api.config.IPluginConfig)> calls method <com.skottie.justbelts.compat.jade.JadeData$Junction.buffered()> in (JadeLines.java:118)\
+    - Method <com.skottie.justbelts.client.compat.jade.JadeLines$Junction.appendTooltip(snownee.jade.api.ITooltip, snownee.jade.api.BlockAccessor, snownee.jade.api.config.IPluginConfig)> calls method <com.skottie.justbelts.compat.jade.JadeData$Junction.buffered()> in (JadeLines.java:119)\
+    - Method <com.skottie.justbelts.client.compat.jade.JadeLines$Junction.getUid()> gets field <com.skottie.justbelts.compat.jade.JadeData.JUNCTION> in (JadeLines.java:126)\
+    - Method <com.skottie.justbelts.client.compat.jade.JadeLines$Belt.appendTooltip(snownee.jade.api.ITooltip, snownee.jade.api.BlockAccessor, snownee.jade.api.config.IPluginConfig)> calls method <com.skottie.justbelts.compat.jade.JadeData$BeltProvider.decodeFromData(snownee.jade.api.Accessor)> in (JadeLines.java:159)\
+    - Method <com.skottie.justbelts.client.compat.jade.JadeLines$Belt.appendTooltip(snownee.jade.api.ITooltip, snownee.jade.api.BlockAccessor, snownee.jade.api.config.IPluginConfig)> gets field <com.skottie.justbelts.compat.jade.JadeData$BeltProvider.INSTANCE> in (JadeLines.java:159)\
+    - Method <com.skottie.justbelts.client.compat.jade.JadeLines$Belt.appendTooltip(snownee.jade.api.ITooltip, snownee.jade.api.BlockAccessor, snownee.jade.api.config.IPluginConfig)> calls method <com.skottie.justbelts.compat.jade.JadeData$Belt.cargo()> in (JadeLines.java:160)\
+    - Method <com.skottie.justbelts.client.compat.jade.JadeLines$Belt.getUid()> gets field <com.skottie.justbelts.compat.jade.JadeData.BELT> in (JadeLines.java:169)\
+  2. Dependencies of Slice compat\
+    - Method <com.skottie.justbelts.compat.jade.JustBeltsJadePlugin.registerClient(snownee.jade.api.IWailaClientRegistration)> calls method <com.skottie.justbelts.client.compat.jade.JadeLines.register(snownee.jade.api.IWailaClientRegistration)> in (JustBeltsJadePlugin.java:31)
+Cycle detected: Slice client -> \
+                Slice dev -> \
+                Slice compat -> \
+                Slice client\
+  1. Dependencies of Slice client\
+    - Static Initializer <com.skottie.justbelts.client.dev.CreativeSearchCheck.<clinit>()> calls method <com.skottie.justbelts.dev.DevEnvironment.isActive()> in (CreativeSearchCheck.java:17)\
+    - Static Initializer <com.skottie.justbelts.client.dev.BeltGhostShot.<clinit>()> calls method <com.skottie.justbelts.dev.DevEnvironment.isActive()> in (BeltGhostShot.java:19)\
+    - Static Initializer <com.skottie.justbelts.client.dev.BreakShot.<clinit>()> calls method <com.skottie.justbelts.dev.DevEnvironment.isActive()> in (BreakShot.java:22)\
+    - Method <com.skottie.justbelts.client.dev.TestWorldGeneratorClient.onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent$Post)> calls method <com.skottie.justbelts.dev.TestWorldGenerator.requestedWorldName()> in (TestWorldGeneratorClient.java:25)\
+    - Static Initializer <com.skottie.justbelts.client.dev.JadeShot.<clinit>()> calls method <com.skottie.justbelts.dev.DevEnvironment.isActive()> in (JadeShot.java:25)\
+    - Static Initializer <com.skottie.justbelts.client.dev.ItemShot.<clinit>()> calls method <com.skottie.justbelts.dev.DevEnvironment.isActive()> in (ItemShot.java:26)\
+    - Static Initializer <com.skottie.justbelts.client.dev.ViewShot.<clinit>()> calls method <com.skottie.justbelts.dev.DevEnvironment.isActive()> in (ViewShot.java:26)\
+    - Static Initializer <com.skottie.justbelts.client.dev.StoreBlockShot.<clinit>()> calls method <com.skottie.justbelts.dev.DevEnvironment.isActive()> in (StoreBlockShot.java:29)\
+    - Static Initializer <com.skottie.justbelts.client.conveyor.BeltPauseCheck.<clinit>()> calls method <com.skottie.justbelts.dev.DevEnvironment.isActive()> in (BeltPauseCheck.java:33)\
+    - Static Initializer <com.skottie.justbelts.client.conveyor.BeltShade.<clinit>()> calls method <com.skottie.justbelts.dev.DevEnvironment.isActive()> in (BeltShade.java:33)\
+    - Static Initializer <com.skottie.justbelts.client.dev.FrameBench.<clinit>()> calls method <com.skottie.justbelts.dev.DevEnvironment.isActive()> in (FrameBench.java:38)\
+    - Static Initializer <com.skottie.justbelts.client.dev.AoCacheCheck.<clinit>()> calls method <com.skottie.justbelts.dev.DevEnvironment.isActive()> in (AoCacheCheck.java:40)\
+    - Static Initializer <com.skottie.justbelts.client.dev.FilterScreenShot.<clinit>()> calls method <com.skottie.justbelts.dev.DevEnvironment.isActive()> in (FilterScreenShot.java:41)\
+    - Method <com.skottie.justbelts.client.dev.TestWorldGeneratorClient.onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent$Post)> calls method <com.skottie.justbelts.dev.TestWorldGenerator.levelSettings(java.lang.String)> in (TestWorldGeneratorClient.java:45)\
+    - Method <com.skottie.justbelts.client.dev.TestWorldGeneratorClient.onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent$Post)> calls method <com.skottie.justbelts.dev.TestWorldGenerator.worldOptions()> in (TestWorldGeneratorClient.java:46)\
+    - Method <com.skottie.justbelts.client.dev.TestWorldGeneratorClient.onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent$Post)> references method <com.skottie.justbelts.dev.TestWorldGenerator.dimensions(net.minecraft.core.HolderLookup$Provider)> in (TestWorldGeneratorClient.java:46)\
+    - Static Initializer <com.skottie.justbelts.client.conveyor.BeltTrace.<clinit>()> calls method <com.skottie.justbelts.dev.DevEnvironment.isActive()> in (BeltTrace.java:46)\
+    - Static Initializer <com.skottie.justbelts.client.dev.CurtainTrace.<clinit>()> calls method <com.skottie.justbelts.dev.DevEnvironment.isActive()> in (CurtainTrace.java:46)\
+    (7 further dependencies have been omitted...)\
+  2. Dependencies of Slice dev\
+    - Method <com.skottie.justbelts.dev.gametest.JadeTests.splitter(net.minecraft.gametest.framework.GameTestHelper)> calls method <com.skottie.justbelts.compat.jade.JadeData$Junction.buffered()> in (JadeTests.java:46)\
+    - Method <com.skottie.justbelts.dev.gametest.JadeTests.splitter(net.minecraft.gametest.framework.GameTestHelper)> calls method <com.skottie.justbelts.compat.jade.JadeData.junction(net.minecraft.server.level.ServerLevel, net.minecraft.core.BlockPos)> in (JadeTests.java:46)\
+    - Method <com.skottie.justbelts.dev.gametest.JadeTests.belt(net.minecraft.gametest.framework.GameTestHelper)> calls method <com.skottie.justbelts.compat.jade.JadeData.belt(net.minecraft.server.level.ServerLevel, net.minecraft.core.BlockPos)> in (JadeTests.java:59)\
+    - Method <com.skottie.justbelts.dev.gametest.JadeTests.belt(net.minecraft.gametest.framework.GameTestHelper)> calls method <com.skottie.justbelts.compat.jade.JadeData$Belt.cargo()> in (JadeTests.java:60)\
+    - Method <com.skottie.justbelts.dev.gametest.JadeTests.belt(net.minecraft.gametest.framework.GameTestHelper)> calls method <com.skottie.justbelts.compat.jade.JadeData$Belt.cargo()> in (JadeTests.java:61)\
+    - Method <com.skottie.justbelts.dev.gametest.JadeTests.belt(net.minecraft.gametest.framework.GameTestHelper)> calls method <com.skottie.justbelts.compat.jade.JadeData$Belt.cargo()> in (JadeTests.java:62)\
+    - Method <com.skottie.justbelts.dev.gametest.JadeTests.belt(net.minecraft.gametest.framework.GameTestHelper)> calls method <com.skottie.justbelts.compat.jade.JadeData.belt(net.minecraft.server.level.ServerLevel, net.minecraft.core.BlockPos)> in (JadeTests.java:62)\
+  3. Dependencies of Slice compat\
+    - Method <com.skottie.justbelts.compat.jade.JustBeltsJadePlugin.registerClient(snownee.jade.api.IWailaClientRegistration)> calls method <com.skottie.justbelts.client.compat.jade.JadeLines.register(snownee.jade.api.IWailaClientRegistration)> in (JustBeltsJadePlugin.java:31)
+Cycle detected: Slice client -> \
+                Slice mixin -> \
+                Slice client\
+  1. Dependencies of Slice client\
+    - Method <com.skottie.justbelts.client.conveyor.BeltSurface.onExtract(net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent)> calls method <com.skottie.justbelts.mixin.client.TextureAtlasAccessor.justbelts$animationStates()> in (BeltSurface.java:135)\
+    - Method <com.skottie.justbelts.client.conveyor.BeltSurface.onExtract(net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent)> calls method <com.skottie.justbelts.mixin.client.TextureAtlasAccessor.justbelts$uploadAnimationFrames()> in (BeltSurface.java:142)\
+  2. Dependencies of Slice mixin\
+    - Class <com.skottie.justbelts.mixin.client.SpriteAnimationMixin> implements interface <com.skottie.justbelts.client.conveyor.BeltSurface$Scrolling> in (SpriteAnimationMixin.java:0)\
+    - Field <com.skottie.justbelts.mixin.client.SpriteAnimationMixin.justbelts$glide> has type <com.skottie.justbelts.client.conveyor.BeltSurface$Glide> in (SpriteAnimationMixin.java:0)\
+    - Method <com.skottie.justbelts.mixin.client.SpriteAnimationMixin.justbelts$glide()> has return type <com.skottie.justbelts.client.conveyor.BeltSurface$Glide> in (SpriteAnimationMixin.java:0)\
+    - Method <com.skottie.justbelts.mixin.client.SpriteAnimationMixin.justbelts$markGlide(com.skottie.justbelts.client.conveyor.BeltSurface$Glide)> has parameter of type <com.skottie.justbelts.client.conveyor.BeltSurface$Glide> in (SpriteAnimationMixin.java:0)\
+    - Method <com.skottie.justbelts.mixin.client.SpriteAnimatedTextureMixin.justbelts$markBeltSurface(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable)> calls method <com.skottie.justbelts.client.conveyor.BeltSurface.glideOf(java.lang.String)> in (SpriteAnimatedTextureMixin.java:26)\
+    - Method <com.skottie.justbelts.mixin.client.SpriteAnimatedTextureMixin.justbelts$markBeltSurface(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable)> calls method <com.skottie.justbelts.client.conveyor.BeltSurface$Scrolling.justbelts$markGlide(com.skottie.justbelts.client.conveyor.BeltSurface$Glide)> in (SpriteAnimatedTextureMixin.java:28)
+Cycle detected: Slice conveyor -> \
+                Slice port -> \
+                Slice conveyor\
+  1. Dependencies of Slice conveyor\
+    - Field <com.skottie.justbelts.conveyor.BeltBlock.PORT> has generic type <net.minecraft.world.level.block.state.properties.EnumProperty<com.skottie.justbelts.port.CargoPortSide>> with type argument depending on <com.skottie.justbelts.port.CargoPortSide> in (BeltBlock.java:0)\
+    - Method <com.skottie.justbelts.conveyor.BeltBlock.portRole(net.minecraft.world.level.block.state.BlockState)> has return type <com.skottie.justbelts.port.PortRole> in (BeltBlock.java:0)\
+    - Static Initializer <com.skottie.justbelts.conveyor.BeltBlock.<clinit>()> references class object <com.skottie.justbelts.port.CargoPortSide> in (BeltBlock.java:64)\
+    - Method <com.skottie.justbelts.conveyor.BeltStore$1.portAt(long, net.minecraft.core.Direction)> calls method <com.skottie.justbelts.port.PortStore.idAt(long)> in (BeltStore.java:70)\
+    - Method <com.skottie.justbelts.conveyor.BeltStore$1.portAt(long, net.minecraft.core.Direction)> calls method <com.skottie.justbelts.port.PortStore.gate(int)> in (BeltStore.java:71)\
+    - Constructor <com.skottie.justbelts.conveyor.BeltBlock.<init>(net.minecraft.world.level.block.state.BlockBehaviour$Properties, com.skottie.justbelts.conveyor.BeltTier)> gets field <com.skottie.justbelts.port.CargoPortSide.NONE> in (BeltBlock.java:104)\
+    - Method <com.skottie.justbelts.conveyor.BeltBlock.withPort(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.phys.shapes.VoxelShape)> calls method <com.skottie.justbelts.port.CargoPortSide.store()> in (BeltBlock.java:128)\
+    - Method <com.skottie.justbelts.conveyor.BeltBlock.withPort(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.phys.shapes.VoxelShape)> gets field <com.skottie.justbelts.port.CargoPortBlock.SLABS> in (BeltBlock.java:129)\
+    - Method <com.skottie.justbelts.conveyor.BeltStore.placed(net.minecraft.core.BlockPos, int)> calls method <com.skottie.justbelts.port.PortStore.beltChanged(long)> in (BeltStore.java:138)\
+    - Method <com.skottie.justbelts.conveyor.BeltRoute$1.portAt(long, net.minecraft.core.Direction)> calls method <com.skottie.justbelts.port.CargoPortBlock.portAt(net.minecraft.world.level.block.state.BlockState)> in (BeltRoute.java:140)\
+    - Method <com.skottie.justbelts.conveyor.BeltRoute.lonePortAt(net.minecraft.world.level.BlockGetter, net.minecraft.core.BlockPos)> checks instanceof <com.skottie.justbelts.port.CargoPortBlock> in (BeltRoute.java:148)\
+    - Method <com.skottie.justbelts.conveyor.BeltRoute.lonePortAt(net.minecraft.world.level.BlockGetter, net.minecraft.core.BlockPos)> gets field <com.skottie.justbelts.port.CargoPortBlock.FACING> in (BeltRoute.java:148)\
+    - Method <com.skottie.justbelts.conveyor.BeltStore.remove(int)> calls method <com.skottie.justbelts.port.PortStore.beltChanged(long)> in (BeltStore.java:149)\
+    - Method <com.skottie.justbelts.conveyor.BeltStore.junctionChanged(long)> calls method <com.skottie.justbelts.port.PortStore.beltChanged(long)> in (BeltStore.java:163)\
+    - Method <com.skottie.justbelts.conveyor.BeltBlock.rotate(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.Rotation)> calls method <com.skottie.justbelts.port.CargoPortSide.store()> in (BeltBlock.java:166)\
+    - Method <com.skottie.justbelts.conveyor.BeltBlock.rotate(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.Rotation)> calls method <com.skottie.justbelts.port.CargoPortSide.towards(net.minecraft.core.Direction)> in (BeltBlock.java:168)\
+    - Method <com.skottie.justbelts.conveyor.BeltBlock.mirror(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.Mirror)> calls method <com.skottie.justbelts.port.CargoPortSide.store()> in (BeltBlock.java:173)\
+    - Method <com.skottie.justbelts.conveyor.BeltBlock.mirror(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.Mirror)> calls method <com.skottie.justbelts.port.CargoPortSide.towards(net.minecraft.core.Direction)> in (BeltBlock.java:175)\
+    - Method <com.skottie.justbelts.conveyor.BeltItem.lay(net.minecraft.server.level.ServerLevel, net.minecraft.world.entity.player.Player, com.skottie.justbelts.conveyor.BeltRoute$Route, net.minecraft.core.Direction)> calls method <com.skottie.justbelts.port.CargoPortSide.towards(net.minecraft.core.Direction)> in (BeltItem.java:182)\
+    - Method <com.skottie.justbelts.conveyor.BeltBlock.useItemOn(net.minecraft.world.item.ItemStack, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.entity.player.Player, net.minecraft.world.InteractionHand, net.minecraft.world.phys.BlockHitResult)> calls method <com.skottie.justbelts.port.CargoPortSide.store()> in (BeltBlock.java:186)\
+    (28 further dependencies have been omitted...)\
+  2. Dependencies of Slice port\
+    - Method <com.skottie.justbelts.port.CargoPortItem.useOn(net.minecraft.world.item.context.UseOnContext)> checks instanceof <com.skottie.justbelts.conveyor.BeltBlock> in (CargoPortItem.java:36)\
+    - Method <com.skottie.justbelts.port.CargoPortItem.useOn(net.minecraft.world.item.context.UseOnContext)> gets field <com.skottie.justbelts.conveyor.BeltBlock.PORT> in (CargoPortItem.java:36)\
+    - Method <com.skottie.justbelts.port.CargoPortItem.useOn(net.minecraft.world.item.context.UseOnContext)> calls method <com.skottie.justbelts.conveyor.BeltShape.isRamp()> in (CargoPortItem.java:37)\
+    - Method <com.skottie.justbelts.port.CargoPortItem.useOn(net.minecraft.world.item.context.UseOnContext)> gets field <com.skottie.justbelts.conveyor.BeltBlock.SHAPE> in (CargoPortItem.java:37)\
+    - Method <com.skottie.justbelts.port.CargoPortItem.useOn(net.minecraft.world.item.context.UseOnContext)> gets field <com.skottie.justbelts.conveyor.BeltBlock.PORT> in (CargoPortItem.java:41)\
+    - Method <com.skottie.justbelts.port.CargoPortBlock.portAt(net.minecraft.world.level.block.state.BlockState)> checks instanceof <com.skottie.justbelts.conveyor.BeltBlock> in (CargoPortBlock.java:59)\
+    - Method <com.skottie.justbelts.port.CargoPortBlock.portAt(net.minecraft.world.level.block.state.BlockState)> gets field <com.skottie.justbelts.conveyor.BeltBlock.PORT> in (CargoPortBlock.java:60)\
+    - Constructor <com.skottie.justbelts.port.CargoPortMenu.<init>(int, net.minecraft.world.entity.player.Inventory, net.minecraft.core.BlockPos)> calls method <com.skottie.justbelts.conveyor.BeltBlock.feedsStore(net.minecraft.world.level.block.state.BlockState)> in (CargoPortMenu.java:77)\
+    - Method <com.skottie.justbelts.port.CargoPortBlock.useItemOn(net.minecraft.world.item.ItemStack, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.entity.player.Player, net.minecraft.world.InteractionHand, net.minecraft.world.phys.BlockHitResult)> checks instanceof <com.skottie.justbelts.conveyor.BeltItem> in (CargoPortBlock.java:82)\
+    - Method <com.skottie.justbelts.port.CargoPortMenu.wanted()> calls method <com.skottie.justbelts.conveyor.BeltBlock.portRole(net.minecraft.world.level.block.state.BlockState)> in (CargoPortMenu.java:121)\
+    - Method <com.skottie.justbelts.port.PortStore.add(net.minecraft.core.BlockPos, net.minecraft.core.Direction)> calls method <com.skottie.justbelts.conveyor.BeltStore.showAt(long)> in (PortStore.java:128)\
+    - Method <com.skottie.justbelts.port.PortStore.setAgain(net.minecraft.core.BlockPos, net.minecraft.core.Direction)> calls method <com.skottie.justbelts.conveyor.BeltStore.showAt(long)> in (PortStore.java:153)\
+    - Method <com.skottie.justbelts.port.PortStore.remove(int)> calls method <com.skottie.justbelts.conveyor.BeltStore.showAt(long)> in (PortStore.java:170)\
+    - Method <com.skottie.justbelts.port.CargoPortMenu.stillValid(net.minecraft.world.entity.player.Player)> calls method <com.skottie.justbelts.conveyor.BeltBlock.feedsStore(net.minecraft.world.level.block.state.BlockState)> in (CargoPortMenu.java:203)\
+    - Method <com.skottie.justbelts.port.CargoPortMenu.isOwn(net.minecraft.world.level.block.Block)> checks instanceof <com.skottie.justbelts.conveyor.BeltBlock> in (CargoPortMenu.java:209)\
+    - Method <com.skottie.justbelts.port.PortStore.byBelt(int)> calls method <com.skottie.justbelts.conveyor.BeltStore.beltAt(long)> in (PortStore.java:387)\
+    - Method <com.skottie.justbelts.port.PortStore.byBelt(int, net.minecraft.core.Direction)> calls method <com.skottie.justbelts.conveyor.BeltLinks.shape(int)> in (PortStore.java:395)\
+    - Method <com.skottie.justbelts.port.PortStore.byBelt(int, net.minecraft.core.Direction)> calls method <com.skottie.justbelts.conveyor.BeltShape.isRamp()> in (PortStore.java:395)\
+    - Method <com.skottie.justbelts.port.PortStore.byBelt(int, net.minecraft.core.Direction)> calls method <com.skottie.justbelts.conveyor.BeltLinks.facing(int)> in (PortStore.java:398)\
+    - Method <com.skottie.justbelts.port.PortStore.byBelt(int, net.minecraft.core.Direction)> calls method <com.skottie.justbelts.conveyor.BeltLinks.from(long, int)> in (PortStore.java:402)\
+    (2 further dependencies have been omitted...)

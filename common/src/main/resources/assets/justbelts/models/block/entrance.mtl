@@ -1,0 +1,99 @@
+newmtl hull
+map_Kd #hull
+Kd 1 1 1
+newmtl frame
+map_Kd #frame
+Kd 1 1 1
+newmtl chamfer
+map_Kd #chamfer
+Kd 1 1 1
+newmtl dark
+map_Kd #dark
+Kd 1 1 1
+newmtl strip
+map_Kd #strip
+Kd 1 1 1
+newmtl flap
+map_Kd #flap
+Kd 1 1 1
+newmtl belt
+map_Kd #belt
+Kd 1 1 1
+newmtl rail_top
+map_Kd #rail_top
+Kd 1 1 1
+newmtl rail_side
+map_Kd #rail_side
+Kd 1 1 1
+newmtl rail_end
+map_Kd #rail_end
+Kd 1 1 1
+newmtl under
+map_Kd #under
+Kd 1 1 1
+newmtl lamp_in
+map_Kd #lamp_in
+Kd 1 1 1
+Ka 1 1 1
+newmtl lamp_out
+map_Kd #lamp_out
+Kd 1 1 1
+Ka 1 1 1
+newmtl lamp_wrong
+map_Kd #lamp_wrong
+Kd 1 1 1
+Ka 1 1 1
+newmtl lamp_in_dim
+map_Kd #lamp_in_dim
+Kd 1 1 1
+Ka 1 1 1
+newmtl lamp_out_dim
+map_Kd #lamp_out_dim
+Kd 1 1 1
+Ka 1 1 1
+newmtl lamp_none
+map_Kd #lamp_none
+Kd 1 1 1
+Ka 1 1 1
+newmtl glass_in
+map_Kd #glass_in
+Kd 1 1 1
+newmtl glass_out
+map_Kd #glass_out
+Kd 1 1 1
+newmtl glass_wrong
+map_Kd #glass_wrong
+Kd 1 1 1
+newmtl glass_in_dim
+map_Kd #glass_in_dim
+Kd 1 1 1
+newmtl glass_out_dim
+map_Kd #glass_out_dim
+Kd 1 1 1
+newmtl glass_none
+map_Kd #glass_none
+Kd 1 1 1
+newmtl lamp_jam
+map_Kd #lamp_jam
+Kd 1 1 1
+Ka 1 1 1
+newmtl marks_0
+map_Kd #marks_0
+Kd 1 1 1
+Ka 1 1 1
+neoforge_TintIndex 0
+newmtl marks_1
+map_Kd #marks_1
+Kd 1 1 1
+Ka 1 1 1
+neoforge_TintIndex 1
+newmtl marks_2
+map_Kd #marks_2
+Kd 1 1 1
+Ka 1 1 1
+neoforge_TintIndex 2
+newmtl marks_3
+map_Kd #marks_3
+Kd 1 1 1
+Ka 1 1 1
+neoforge_TintIndex 3

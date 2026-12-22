@@ -1,0 +1,12 @@
+{
+  "loader": "neoforge:obj",
+  "parent": "minecraft:block/block",
+  "model": "justbelts:models/block/cargo_port_curtain.obj",
+  "automatic_culling": true,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "justbelts:block/gate_strip",
+    "strip": "justbelts:block/gate_strip"
+  }
+}

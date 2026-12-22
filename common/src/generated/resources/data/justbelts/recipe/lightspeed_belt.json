@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": "justbelts:rapid_belt",
+    "X": "#c:ender_pearls"
+  },
+  "pattern": [
+    "BBB",
+    "BXB",
+    "BBB"
+  ],
+  "result": {
+    "count": 8,
+    "id": "justbelts:lightspeed_belt"
+  }
+}

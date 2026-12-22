@@ -1,0 +1,6 @@
+{
+  "parent": "justbelts:block/belt_reach_back_high",
+  "textures": {
+    "belt": "justbelts:block/rapid_belt"
+  }
+}

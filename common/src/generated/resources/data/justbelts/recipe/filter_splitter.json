@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "justbelts:splitter",
+    "minecraft:comparator"
+  ],
+  "result": {
+    "id": "justbelts:filter_splitter"
+  }
+}

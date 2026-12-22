@@ -1,0 +1,6 @@
+{
+  "parent": "justbelts:block/belt_reach_back",
+  "textures": {
+    "belt": "justbelts:block/lightspeed_belt"
+  }
+}

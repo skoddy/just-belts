@@ -1,0 +1,19 @@
+plugins {
+    id 'groovy-gradle-plugin'
+}
+
+repositories {
+    gradlePluginPortal()
+    // Fabric Loom
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.fabricmc.net/' } }
+        filter { includeGroupAndSubgroups 'net.fabricmc' }
+    }
+}
+
+dependencies {
+    // Declared here so that all projects share the same plugin classes and build services
+    implementation 'net.neoforged:moddev-gradle:2.0.149'
+    // No remapping needed, Minecraft is not obfuscated
+    implementation 'net.fabricmc:fabric-loom:1.20.2'
+}

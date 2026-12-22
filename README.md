@@ -1,0 +1,48 @@
+# Just Belts
+
+Conveyor belts for Minecraft that move items between chests, furnaces and other blocks with an inventory. For NeoForge
+and Fabric.
+
+![A line with a filter splitter, two lifts and a splitter](.github/overview.png)
+
+- **Belts** in four tiers move 75 to 600 packages per minute. A package holds up to one item stack.
+- **Two clicks** place a route, with curves, ramps and bridges over other belts.
+- **Cargo Ports** connect belts to any block with an item inventory.
+- **Cargo Lifts** move packages up or down.
+- **Splitters** divide a belt, **Filter Splitters** sort by item, **Mergers** join belts.
+- Belts keep moving in unloaded chunks.
+
+Jade, JEI, Sodium and Iris are supported and optional. The Fabric version needs Fabric API and Forge Config API Port.
+
+## Issues
+
+Please report bugs and suggestions in the [issues](../../issues), with the Minecraft version, the loader and the version
+of the mod.
+
+## Branches
+
+| Minecraft | Branch |
+|---|---|
+| 26.1.2 | `main` |
+| 26.2 | `mc/26.2` |
+| 26.3 | `mc/26.3` |
+
+## Building
+
+Needs Java 25.
+
+```
+./gradlew build                 # jars in neoforge/build/libs and fabric/build/libs, and the unit tests
+./gradlew runGameTestServer     # GameTests
+./gradlew runTest               # NeoForge client in the test world
+./gradlew :fabric:runClient     # Fabric client
+```
+
+- `common/`: code and assets shared by both loaders
+- `neoforge/`, `fabric/`: loader-specific code
+- `linecore/`: the belt simulation, without any Minecraft dependency
+
+## License
+
+All Rights Reserved. The source code is public for transparency: you may read it and build it for your own use, but not
+reuse it or publish modified versions. Modpacks, videos and streams are allowed. See [LICENSE](LICENSE) for details.

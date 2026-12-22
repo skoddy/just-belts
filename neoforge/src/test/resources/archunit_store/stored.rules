@@ -1,0 +1,3 @@
+#
+#Sat Dec 12 01:41:22 CET 2026
+slices\ matching\ 'com.skottie.justbelts.(*)..'\ should\ be\ free\ of\ cycles,\ because\ packages\ are\ cut\ by\ feature;\ a\ new\ cycle\ between\ two\ features\ means\ one\ of\ them\ should\ move\ into\ common/\ or\ talk\ through\ an\ interface.=1d439c17-554c-48d5-9808-20870b011169

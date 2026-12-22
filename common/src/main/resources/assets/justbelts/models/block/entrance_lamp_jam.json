@@ -1,0 +1,12 @@
+{
+  "loader": "neoforge:obj",
+  "parent": "minecraft:block/block",
+  "model": "justbelts:models/block/entrance_lamp_jam.obj",
+  "automatic_culling": true,
+  "shade_quads": false,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "justbelts:block/entrance_lamp_jam",
+    "lamp_jam": "justbelts:block/entrance_lamp_jam"
+  }
+}

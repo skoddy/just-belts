@@ -1,0 +1,15 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "justbelts:block/entrance_body"
+      },
+      {
+        "type": "minecraft:model",
+        "model": "justbelts:block/entrance_item_merger"
+      }
+    ]
+  }
+}

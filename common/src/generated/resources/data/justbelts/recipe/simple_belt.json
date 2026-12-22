@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": "#c:ingots/iron",
+    "R": "#c:dusts/redstone"
+  },
+  "pattern": [
+    "IRI"
+  ],
+  "result": {
+    "count": 8,
+    "id": "justbelts:simple_belt"
+  }
+}

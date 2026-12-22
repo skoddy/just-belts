@@ -1,0 +1,1412 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "justbelts:block/lift_shaft"
+      },
+      "when": {
+        "facing": "north",
+        "part": "shaft"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_side_open"
+      },
+      "when": {
+        "part": "single",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_sides_plain_rest"
+      },
+      "when": {
+        "part": "single",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_side_open"
+      },
+      "when": {
+        "part": "inlet",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_sides_plain_rest"
+      },
+      "when": {
+        "part": "inlet",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_side_open"
+      },
+      "when": {
+        "part": "outlet",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_sides_plain_rest"
+      },
+      "when": {
+        "part": "outlet",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_none"
+      },
+      "when": {
+        "part": "single",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_none"
+      },
+      "when": {
+        "part": "single",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_curtain"
+      },
+      "when": {
+        "part": "single",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_flaps"
+      },
+      "when": {
+        "part": "single",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_body_hatch_up"
+      },
+      "when": {
+        "part": "single",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in_dim"
+      },
+      "when": {
+        "link": "none",
+        "part": "inlet",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_in_dim"
+      },
+      "when": {
+        "link": "none",
+        "part": "inlet",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in"
+      },
+      "when": {
+        "link": "linked",
+        "part": "inlet",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_in"
+      },
+      "when": {
+        "link": "linked",
+        "part": "inlet",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_wrong"
+      },
+      "when": {
+        "link": "wrong",
+        "part": "inlet",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_wrong"
+      },
+      "when": {
+        "link": "wrong",
+        "part": "inlet",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in"
+      },
+      "when": {
+        "link": "joined",
+        "part": "inlet",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_in"
+      },
+      "when": {
+        "link": "joined",
+        "part": "inlet",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_link_north"
+      },
+      "when": {
+        "link": "joined",
+        "part": "inlet",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_out_dim"
+      },
+      "when": {
+        "link": "none",
+        "part": "outlet",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_out_dim"
+      },
+      "when": {
+        "link": "none",
+        "part": "outlet",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_out"
+      },
+      "when": {
+        "link": "linked",
+        "part": "outlet",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_out"
+      },
+      "when": {
+        "link": "linked",
+        "part": "outlet",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_wrong"
+      },
+      "when": {
+        "link": "wrong",
+        "part": "outlet",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_wrong"
+      },
+      "when": {
+        "link": "wrong",
+        "part": "outlet",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_out"
+      },
+      "when": {
+        "link": "joined",
+        "part": "outlet",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_out"
+      },
+      "when": {
+        "link": "joined",
+        "part": "outlet",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_link_north"
+      },
+      "when": {
+        "link": "joined",
+        "part": "outlet",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_body_hatch_up"
+      },
+      "when": {
+        "down": "false",
+        "part": "inlet",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_body_hatch_up"
+      },
+      "when": {
+        "down": "true",
+        "part": "outlet",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_body_hatch_down"
+      },
+      "when": {
+        "down": "true",
+        "part": "inlet",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_body_hatch_down"
+      },
+      "when": {
+        "down": "false",
+        "part": "outlet",
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lift_shaft",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "part": "shaft"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_side_open",
+        "y": 90
+      },
+      "when": {
+        "part": "single",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_sides_plain_rest",
+        "y": 90
+      },
+      "when": {
+        "part": "single",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_side_open",
+        "y": 90
+      },
+      "when": {
+        "part": "inlet",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_sides_plain_rest",
+        "y": 90
+      },
+      "when": {
+        "part": "inlet",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_side_open",
+        "y": 90
+      },
+      "when": {
+        "part": "outlet",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_sides_plain_rest",
+        "y": 90
+      },
+      "when": {
+        "part": "outlet",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_none",
+        "y": 90
+      },
+      "when": {
+        "part": "single",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_none",
+        "y": 90
+      },
+      "when": {
+        "part": "single",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_curtain",
+        "y": 90
+      },
+      "when": {
+        "part": "single",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_flaps",
+        "y": 90
+      },
+      "when": {
+        "part": "single",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_body_hatch_up",
+        "y": 90
+      },
+      "when": {
+        "part": "single",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in_dim",
+        "y": 90
+      },
+      "when": {
+        "link": "none",
+        "part": "inlet",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_in_dim",
+        "y": 90
+      },
+      "when": {
+        "link": "none",
+        "part": "inlet",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in",
+        "y": 90
+      },
+      "when": {
+        "link": "linked",
+        "part": "inlet",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_in",
+        "y": 90
+      },
+      "when": {
+        "link": "linked",
+        "part": "inlet",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_wrong",
+        "y": 90
+      },
+      "when": {
+        "link": "wrong",
+        "part": "inlet",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_wrong",
+        "y": 90
+      },
+      "when": {
+        "link": "wrong",
+        "part": "inlet",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in",
+        "y": 90
+      },
+      "when": {
+        "link": "joined",
+        "part": "inlet",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_in",
+        "y": 90
+      },
+      "when": {
+        "link": "joined",
+        "part": "inlet",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_link_east"
+      },
+      "when": {
+        "link": "joined",
+        "part": "inlet",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_out_dim",
+        "y": 90
+      },
+      "when": {
+        "link": "none",
+        "part": "outlet",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_out_dim",
+        "y": 90
+      },
+      "when": {
+        "link": "none",
+        "part": "outlet",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_out",
+        "y": 90
+      },
+      "when": {
+        "link": "linked",
+        "part": "outlet",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_out",
+        "y": 90
+      },
+      "when": {
+        "link": "linked",
+        "part": "outlet",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_wrong",
+        "y": 90
+      },
+      "when": {
+        "link": "wrong",
+        "part": "outlet",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_wrong",
+        "y": 90
+      },
+      "when": {
+        "link": "wrong",
+        "part": "outlet",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_out",
+        "y": 90
+      },
+      "when": {
+        "link": "joined",
+        "part": "outlet",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_out",
+        "y": 90
+      },
+      "when": {
+        "link": "joined",
+        "part": "outlet",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_link_east"
+      },
+      "when": {
+        "link": "joined",
+        "part": "outlet",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_body_hatch_up",
+        "y": 90
+      },
+      "when": {
+        "down": "false",
+        "part": "inlet",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_body_hatch_up",
+        "y": 90
+      },
+      "when": {
+        "down": "true",
+        "part": "outlet",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_body_hatch_down",
+        "y": 90
+      },
+      "when": {
+        "down": "true",
+        "part": "inlet",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_body_hatch_down",
+        "y": 90
+      },
+      "when": {
+        "down": "false",
+        "part": "outlet",
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lift_shaft",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "part": "shaft"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_side_open",
+        "y": 180
+      },
+      "when": {
+        "part": "single",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_sides_plain_rest",
+        "y": 180
+      },
+      "when": {
+        "part": "single",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_side_open",
+        "y": 180
+      },
+      "when": {
+        "part": "inlet",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_sides_plain_rest",
+        "y": 180
+      },
+      "when": {
+        "part": "inlet",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_side_open",
+        "y": 180
+      },
+      "when": {
+        "part": "outlet",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_sides_plain_rest",
+        "y": 180
+      },
+      "when": {
+        "part": "outlet",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_none",
+        "y": 180
+      },
+      "when": {
+        "part": "single",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_none",
+        "y": 180
+      },
+      "when": {
+        "part": "single",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_curtain",
+        "y": 180
+      },
+      "when": {
+        "part": "single",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_flaps",
+        "y": 180
+      },
+      "when": {
+        "part": "single",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_body_hatch_up",
+        "y": 180
+      },
+      "when": {
+        "part": "single",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in_dim",
+        "y": 180
+      },
+      "when": {
+        "link": "none",
+        "part": "inlet",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_in_dim",
+        "y": 180
+      },
+      "when": {
+        "link": "none",
+        "part": "inlet",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in",
+        "y": 180
+      },
+      "when": {
+        "link": "linked",
+        "part": "inlet",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_in",
+        "y": 180
+      },
+      "when": {
+        "link": "linked",
+        "part": "inlet",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_wrong",
+        "y": 180
+      },
+      "when": {
+        "link": "wrong",
+        "part": "inlet",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_wrong",
+        "y": 180
+      },
+      "when": {
+        "link": "wrong",
+        "part": "inlet",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in",
+        "y": 180
+      },
+      "when": {
+        "link": "joined",
+        "part": "inlet",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_in",
+        "y": 180
+      },
+      "when": {
+        "link": "joined",
+        "part": "inlet",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_link_south"
+      },
+      "when": {
+        "link": "joined",
+        "part": "inlet",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_out_dim",
+        "y": 180
+      },
+      "when": {
+        "link": "none",
+        "part": "outlet",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_out_dim",
+        "y": 180
+      },
+      "when": {
+        "link": "none",
+        "part": "outlet",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_out",
+        "y": 180
+      },
+      "when": {
+        "link": "linked",
+        "part": "outlet",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_out",
+        "y": 180
+      },
+      "when": {
+        "link": "linked",
+        "part": "outlet",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_wrong",
+        "y": 180
+      },
+      "when": {
+        "link": "wrong",
+        "part": "outlet",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_wrong",
+        "y": 180
+      },
+      "when": {
+        "link": "wrong",
+        "part": "outlet",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_out",
+        "y": 180
+      },
+      "when": {
+        "link": "joined",
+        "part": "outlet",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_out",
+        "y": 180
+      },
+      "when": {
+        "link": "joined",
+        "part": "outlet",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_link_south"
+      },
+      "when": {
+        "link": "joined",
+        "part": "outlet",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_body_hatch_up",
+        "y": 180
+      },
+      "when": {
+        "down": "false",
+        "part": "inlet",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_body_hatch_up",
+        "y": 180
+      },
+      "when": {
+        "down": "true",
+        "part": "outlet",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_body_hatch_down",
+        "y": 180
+      },
+      "when": {
+        "down": "true",
+        "part": "inlet",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_body_hatch_down",
+        "y": 180
+      },
+      "when": {
+        "down": "false",
+        "part": "outlet",
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lift_shaft",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "part": "shaft"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_side_open",
+        "y": 270
+      },
+      "when": {
+        "part": "single",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_sides_plain_rest",
+        "y": 270
+      },
+      "when": {
+        "part": "single",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_side_open",
+        "y": 270
+      },
+      "when": {
+        "part": "inlet",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_sides_plain_rest",
+        "y": 270
+      },
+      "when": {
+        "part": "inlet",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_side_open",
+        "y": 270
+      },
+      "when": {
+        "part": "outlet",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_sides_plain_rest",
+        "y": 270
+      },
+      "when": {
+        "part": "outlet",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_none",
+        "y": 270
+      },
+      "when": {
+        "part": "single",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_none",
+        "y": 270
+      },
+      "when": {
+        "part": "single",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_curtain",
+        "y": 270
+      },
+      "when": {
+        "part": "single",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_flaps",
+        "y": 270
+      },
+      "when": {
+        "part": "single",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_body_hatch_up",
+        "y": 270
+      },
+      "when": {
+        "part": "single",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in_dim",
+        "y": 270
+      },
+      "when": {
+        "link": "none",
+        "part": "inlet",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_in_dim",
+        "y": 270
+      },
+      "when": {
+        "link": "none",
+        "part": "inlet",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in",
+        "y": 270
+      },
+      "when": {
+        "link": "linked",
+        "part": "inlet",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_in",
+        "y": 270
+      },
+      "when": {
+        "link": "linked",
+        "part": "inlet",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_wrong",
+        "y": 270
+      },
+      "when": {
+        "link": "wrong",
+        "part": "inlet",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_wrong",
+        "y": 270
+      },
+      "when": {
+        "link": "wrong",
+        "part": "inlet",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in",
+        "y": 270
+      },
+      "when": {
+        "link": "joined",
+        "part": "inlet",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_in",
+        "y": 270
+      },
+      "when": {
+        "link": "joined",
+        "part": "inlet",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_link_west"
+      },
+      "when": {
+        "link": "joined",
+        "part": "inlet",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_out_dim",
+        "y": 270
+      },
+      "when": {
+        "link": "none",
+        "part": "outlet",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_out_dim",
+        "y": 270
+      },
+      "when": {
+        "link": "none",
+        "part": "outlet",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_out",
+        "y": 270
+      },
+      "when": {
+        "link": "linked",
+        "part": "outlet",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_out",
+        "y": 270
+      },
+      "when": {
+        "link": "linked",
+        "part": "outlet",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_wrong",
+        "y": 270
+      },
+      "when": {
+        "link": "wrong",
+        "part": "outlet",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_wrong",
+        "y": 270
+      },
+      "when": {
+        "link": "wrong",
+        "part": "outlet",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_out",
+        "y": 270
+      },
+      "when": {
+        "link": "joined",
+        "part": "outlet",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_out",
+        "y": 270
+      },
+      "when": {
+        "link": "joined",
+        "part": "outlet",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_link_west"
+      },
+      "when": {
+        "link": "joined",
+        "part": "outlet",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_body_hatch_up",
+        "y": 270
+      },
+      "when": {
+        "down": "false",
+        "part": "inlet",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_body_hatch_up",
+        "y": 270
+      },
+      "when": {
+        "down": "true",
+        "part": "outlet",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_body_hatch_down",
+        "y": 270
+      },
+      "when": {
+        "down": "true",
+        "part": "inlet",
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_body_hatch_down",
+        "y": 270
+      },
+      "when": {
+        "down": "false",
+        "part": "outlet",
+        "port": "west"
+      }
+    }
+  ]
+}

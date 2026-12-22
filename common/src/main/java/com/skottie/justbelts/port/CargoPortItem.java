@@ -1,0 +1,53 @@
+package com.skottie.justbelts.port;
+
+import java.util.List;
+
+import com.skottie.justbelts.common.PlayerPlacement;
+import com.skottie.justbelts.conveyor.BeltBlock;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Places cargo ports on inventories. If there already is a level belt in that block, the port is added to it. */
+public class CargoPortItem extends BlockItem {
+    public CargoPortItem(Block block, Properties properties) {
+        super(block, properties);
+    }
+
+    @SuppressWarnings("deprecation") // vanilla overload, same result for this block
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        Direction face = context.getClickedFace();
+        Level level = context.getLevel();
+        BlockPos at = context.getClickedPos().relative(face);
+        BlockState belt = level.getBlockState(at);
+        Player player = context.getPlayer();
+        if (player == null || !face.getAxis().isHorizontal() || !(belt.getBlock() instanceof BeltBlock)
+                || belt.getValue(BeltBlock.PORT) != CargoPortSide.NONE || belt.getValue(BeltBlock.SHAPE).isRamp()) {
+            return super.useOn(context);
+        }
+        if (!PortStore.hasInventory(level, context.getClickedPos())) {
+            return InteractionResult.FAIL;
+        }
+        if (level instanceof ServerLevel server) {
+            BlockState withPort = belt.setValue(BeltBlock.PORT, CargoPortSide.towards(face.getOpposite()));
+            if (!PlayerPlacement.place(server, player, List.of(new PlayerPlacement.Spot(at, withPort)), face)) {
+                return InteractionResult.FAIL;
+            }
+            var sound = getBlock().defaultBlockState().getSoundType();
+            level.playSound(null, at, getPlaceSound(getBlock().defaultBlockState()), SoundSource.BLOCKS,
+                    (sound.getVolume() + 1) / 2, sound.getPitch() * 0.8F);
+            context.getItemInHand().consume(1, player);
+        }
+        return InteractionResult.SUCCESS;
+    }
+}

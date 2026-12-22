@@ -1,0 +1,27 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "justbelts:block/belt_straight",
+        "tints": [
+          {
+            "type": "minecraft:constant",
+            "value": -10299270
+          }
+        ]
+      },
+      {
+        "type": "minecraft:model",
+        "model": "justbelts:block/belt_straight_body",
+        "tints": [
+          {
+            "type": "minecraft:constant",
+            "value": -10299270
+          }
+        ]
+      }
+    ]
+  }
+}

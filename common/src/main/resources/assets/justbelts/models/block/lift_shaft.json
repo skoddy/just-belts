@@ -1,0 +1,251 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"parent": "block/block",
+	"textures": {
+		"particle": "justbelts:block/lift_shaft",
+		"shaft": "justbelts:block/lift_shaft"
+	},
+	"elements": [
+		{
+			"name": "post",
+			"from": [
+				3,
+				0,
+				14
+			],
+			"to": [
+				4,
+				16,
+				15
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					8,
+					8,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						1,
+						16
+					],
+					"texture": "#shaft"
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						1,
+						16
+					],
+					"texture": "#shaft"
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						1,
+						16
+					],
+					"texture": "#shaft"
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						1,
+						16
+					],
+					"texture": "#shaft"
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						1,
+						16
+					],
+					"texture": "#shaft",
+					"cullface": "up"
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						1,
+						16
+					],
+					"texture": "#shaft",
+					"cullface": "down"
+				}
+			}
+		},
+		{
+			"name": "post",
+			"from": [
+				12,
+				0,
+				14
+			],
+			"to": [
+				13,
+				16,
+				15
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					8,
+					8,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						1,
+						16
+					],
+					"texture": "#shaft"
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						1,
+						16
+					],
+					"texture": "#shaft"
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						1,
+						16
+					],
+					"texture": "#shaft"
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						1,
+						16
+					],
+					"texture": "#shaft"
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						1,
+						16
+					],
+					"texture": "#shaft",
+					"cullface": "up"
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						1,
+						16
+					],
+					"texture": "#shaft",
+					"cullface": "down"
+				}
+			}
+		},
+		{
+			"name": "cable",
+			"from": [
+				7,
+				0,
+				14
+			],
+			"to": [
+				9,
+				16,
+				15
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					8,
+					8,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						1,
+						0,
+						2,
+						16
+					],
+					"texture": "#shaft"
+				},
+				"east": {
+					"uv": [
+						1,
+						0,
+						2,
+						16
+					],
+					"texture": "#shaft"
+				},
+				"south": {
+					"uv": [
+						1,
+						0,
+						2,
+						16
+					],
+					"texture": "#shaft"
+				},
+				"west": {
+					"uv": [
+						1,
+						0,
+						2,
+						16
+					],
+					"texture": "#shaft"
+				},
+				"up": {
+					"uv": [
+						1,
+						0,
+						2,
+						16
+					],
+					"texture": "#shaft",
+					"cullface": "up"
+				},
+				"down": {
+					"uv": [
+						1,
+						0,
+						2,
+						16
+					],
+					"texture": "#shaft",
+					"cullface": "down"
+				}
+			}
+		}
+	]
+}

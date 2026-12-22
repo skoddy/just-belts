@@ -1,0 +1,6 @@
+{
+  "parent": "justbelts:block/belt_straight_flat_down",
+  "textures": {
+    "belt": "justbelts:block/swift_belt"
+  }
+}

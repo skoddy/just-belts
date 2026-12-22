@@ -1,0 +1,87 @@
+// Compiled against vanilla Minecraft only, so loader APIs cannot be used here. The loader projects include these
+// sources
+// in their own jars.
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+neoForge {
+    enable {
+        neoFormVersion = project.neo_form_version
+        // Faster, only the class files are needed
+        disableRecompilation = true
+    }
+}
+
+sourceSets.main.resources {
+    srcDir('src/generated/resources')
+    exclude('.cache/**') // datagen cache files; the pattern is relative to the source directory
+}
+
+repositories {
+    // Forge Config API Port
+    exclusiveContent {
+        forRepository { maven { url = 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven/' } }
+        filter { includeGroup 'fuzs.forgeconfigapiport' }
+    }
+    // Jade and JEI
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+    mavenCentral()
+}
+
+dependencies {
+    implementation project(':linecore')
+    compileOnly "net.fabricmc:sponge-mixin:${mixin_version}"
+    // NeoForge's config classes without NeoForge
+    compileOnly "fuzs.forgeconfigapiport:forgeconfigapiport-common-neoforgeapi:${forge_config_api_port_version}"
+
+    // Optional integrations
+    compileOnly "maven.modrinth:jade:${jade_version}"
+    compileOnly "maven.modrinth:jei:${jei_version}"
+
+    testImplementation "org.junit.jupiter:junit-jupiter:${junit_version}"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xlint:deprecation'
+}
+
+// Used by the loader projects.
+configurations {
+    commonJava {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+    commonResources {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+}
+artifacts {
+    commonJava file('src/main/java')
+    commonResources file('src/main/resources')
+    commonResources file('src/generated/resources')
+}
+
+// Used by ArchitectureTest to tell common classes from loader classes.
+configurations {
+    architectureClasses {
+        canBeConsumed = true
+        canBeResolved = false
+    }
+}
+artifacts {
+    architectureClasses(sourceSets.main.java.destinationDirectory) { builtBy tasks.named('compileJava') }
+}

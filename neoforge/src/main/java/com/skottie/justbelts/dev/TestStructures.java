@@ -1,0 +1,736 @@
+package com.skottie.justbelts.dev;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Deque;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Supplier;
+
+import org.jspecify.annotations.Nullable;
+
+import com.skottie.justbelts.conveyor.BeltStore;
+import com.skottie.justbelts.filter.ItemFilter;
+import com.skottie.justbelts.JustBelts;
+import com.skottie.justbelts.conveyor.BeltEnd;
+import com.skottie.justbelts.conveyor.BeltRoute;
+import com.skottie.justbelts.conveyor.BeltShape;
+import com.skottie.justbelts.conveyor.BeltTier;
+import com.skottie.justbelts.conveyor.BeltBlock;
+import com.skottie.justbelts.conveyor.MergerBlock;
+import com.skottie.justbelts.conveyor.SplitterBlock;
+import com.skottie.justbelts.conveyor.SplitterFiltersPayload;
+import com.skottie.justbelts.dev.creative.CreativeBlocks;
+import com.skottie.justbelts.dev.creative.CreativeItemSourceBlockEntity;
+import com.skottie.justbelts.manager.BeltManager;
+import com.skottie.justbelts.platform.ItemKey;
+import com.skottie.justbelts.port.PortStore;
+import com.skottie.justbelts.port.CargoPortSide;
+import com.skottie.justbelts.port.CargoPortBlock;
+import com.skottie.justbelts.registry.ModBlocks;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.FrontAndTop;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+
+/** Test structures for {@code /justbelts-test place <name>} and the GameTests. All extend to the east. */
+public final class TestStructures {
+    @FunctionalInterface
+    public interface Placer {
+        void place(ServerLevel level, BlockPos pos);
+    }
+
+    private static final List<Direction> BELT_LOOP_SIDES = List.of(Direction.EAST, Direction.SOUTH, Direction.WEST, Direction.NORTH);
+    public static final int BELT_LOOP_WIDTH = 12;
+    public static final int BELT_LOOP_DEPTH = 8;
+    /** One loop each, from north to south. */
+    public static final List<Supplier<? extends Block>> BELT_TIERS = List.of(ModBlocks.SIMPLE_BELT, ModBlocks.SWIFT_BELT,
+            ModBlocks.RAPID_BELT, ModBlocks.LIGHTSPEED_BELT);
+    public static final int TIER_LOOP_WIDTH = 10;
+    public static final int TIER_LOOP_DEPTH = 3;
+    public static final int TIER_LOOP_SPACING = 5;
+    public static final int TIER_LOOP_ROUNDS = 2;
+    private static final int JOIN_LINE_LENGTH = 11;
+    private static final int JOIN_LINE_SPACING = 8;
+    private static final int JOIN_FEED_LENGTH = 3;
+    /** Distance between the two rows of {@code belt_bridge}. */
+    public static final int BRIDGE_ROW_SPACING = 7;
+    public static final int BRIDGE_ROUTE_LENGTH = 8;
+    public static final int BRIDGE_FIRST_LINE = 3;
+    public static final int BRIDGE_LINE_LENGTH = 5;
+
+    /** Offsets to the east. */
+    public static final int PORT_LINE_TARGET = 9;
+    public static final List<ItemStack> PORT_LINE_FEED = List.of(new ItemStack(Items.IRON_INGOT, 16), new ItemStack(Items.COBBLESTONE, 16),
+            new ItemStack(Items.COPPER_INGOT, 8), new ItemStack(Items.OAK_LOG, 8), new ItemStack(Items.COAL, 8));
+
+    /** Stack sizes for {@code port_stacks}, one for each of vanilla's five stack models. */
+    public static final List<Integer> PORT_STACKS_COUNTS = List.of(1, 8, 24, 40, 64);
+    public static final int PORT_STACKS_BLOCKS = 8;
+    public static final int PORT_STACKS_BELTS = 4;
+    public static final int PORT_STACKS_ROW = 2;
+    /** Offsets to the east. */
+    public static final int PORT_FURNACE = 4;
+    public static final int PORT_FURNACE_TARGET = PORT_FURNACE + 4;
+    public static final int PORT_FURNACE_ORE = 4;
+    /** Offsets to the east. */
+    public static final int PORT_TAKEN_CHEST = 2;
+    public static final int PORT_TAKEN_TARGET = 4;
+
+    /** Offsets to the east. */
+    public static final int SPLITTER_CHEST = 0;
+    public static final int SPLITTER_BELT_START = 2;
+    public static final int SPLITTER_POS = 5;
+    public static final int SPLITTER_OUTPUT_LENGTH = 4;
+    /** More than the outputs and the buffer can hold, so the input jams. */
+    private static final int SPLITTER_ROUNDS = 13;
+
+    /** Offsets to the east. The side inputs start this far to the north and south. */
+    public static final int MERGER_POS = 5;
+    public static final int MERGER_TARGET_CHEST = 10;
+    public static final int MERGER_SIDE_CHEST = 4;
+    private static final int MERGER_FEED = 16;
+
+    /** Offsets to the east. */
+    public static final int LIFT_CHEST = 0;
+    public static final int LIFT_TARGET_CHEST = 15;
+    private static final int LIFT_BELT_START = 2;
+    private static final int LIFT_UP = 5;
+    private static final int LIFT_DOWN = 9;
+    private static final int LIFT_BELT_END = 13;
+    private static final int LIFT_HEIGHT = 5;
+
+    /** Offsets to the east. */
+    public static final int SYSTEM_FILTER = 4;
+    public static final int SYSTEM_LIFT_UP = 7;
+    public static final int SYSTEM_LIFT_DOWN = 10;
+    public static final int SYSTEM_SPLITTER = 12;
+    public static final int SYSTEM_TARGET_CHEST = 16;
+    /** Offset of the side chests to the north and south. */
+    public static final int SYSTEM_BRANCH_CHEST = 4;
+    private static final int SYSTEM_LIFT_HEIGHT = 3;
+
+    public static final Map<String, Placer> ALL = Map.ofEntries(
+            Map.entry("belt_loop", TestStructures::placeBeltLoop),
+            Map.entry("belt_tiers", TestStructures::placeBeltTiers),
+            Map.entry("belt_sides", TestStructures::placeBeltSides),
+            Map.entry("belt_slopes", TestStructures::placeBeltSlopes),
+            Map.entry("belt_bridge", TestStructures::placeBeltBridge),
+            Map.entry("port_line", TestStructures::placePortLine),
+            Map.entry("junction_chain", TestStructures::placeJunctionChain),
+            Map.entry("port_stacks", TestStructures::placePortStacks),
+            Map.entry("cargo_ports", TestStructures::placeCargoPorts),
+            Map.entry("port_furnace", TestStructures::placePortFurnace),
+            Map.entry("port_taken_face", TestStructures::placePortTakenFace),
+            Map.entry("creative_blocks", TestStructures::placeCreativeBlocks),
+            Map.entry("belt_splitter", (level, pos) -> placeSplitterLine(level, pos, false, SPLITTER_ROUNDS)),
+            Map.entry("belt_filter_splitter", (level, pos) -> placeSplitterLine(level, pos, true, SPLITTER_ROUNDS)),
+            Map.entry("belt_merger", (level, pos) -> placeMergerLine(level, pos, BeltTier.RAPID, BeltTier.SIMPLE, BeltTier.SWIFT, BeltTier.RAPID,
+                    MERGER_FEED)),
+            Map.entry("belt_lift", TestStructures::placeBeltLift),
+            Map.entry("lift_links", TestStructures::placeLiftLinks),
+            Map.entry("lamp_crafter", TestStructures::placeLampCrafter),
+            Map.entry("belt_system", TestStructures::placeBeltSystem),
+            Map.entry("model_showcase", ModelShowcase::place));
+
+    private TestStructures() {
+    }
+
+    /** A loop of 12x8 blocks with a small hill, filled directly through the graph. */
+    private static void placeBeltLoop(ServerLevel level, BlockPos pos) {
+        layLoop(level, pos, ModBlocks.SIMPLE_BELT.get(), BELT_LOOP_WIDTH, BELT_LOOP_DEPTH);
+        loadBelt(level, pos, 4);
+    }
+
+    private static void placeBeltTiers(ServerLevel level, BlockPos pos) {
+        for (int tier = 0; tier < BELT_TIERS.size(); tier++) {
+            BlockPos start = pos.south(tier * TIER_LOOP_SPACING);
+            layLoop(level, start, BELT_TIERS.get(tier).get(), TIER_LOOP_WIDTH, TIER_LOOP_DEPTH);
+            loadBelt(level, start, TIER_LOOP_ROUNDS);
+        }
+    }
+
+    /**
+     * One row per tier with belts from both sides: against the side of a belt (not connected), into a merger, and down
+     * a ramp into a merger. Ends in a queue.
+     */
+    private static void placeBeltSides(ServerLevel level, BlockPos pos) {
+        for (int tier = 0; tier < BELT_TIERS.size(); tier++) {
+            BlockPos line = pos.south(JOIN_FEED_LENGTH + tier * JOIN_LINE_SPACING);
+            Block belt = BELT_TIERS.get(tier).get();
+            layLine(level, line, Direction.EAST, JOIN_LINE_LENGTH, belt);
+            BlockPos left = line.east(2).north(JOIN_FEED_LENGTH);
+            BlockPos right = line.east(5).south(JOIN_FEED_LENGTH);
+            BlockPos both = line.east(8).south(JOIN_FEED_LENGTH);
+            BlockPos ramp = line.east(8).north(JOIN_FEED_LENGTH - 1).above();
+            layLine(level, left, Direction.SOUTH, JOIN_FEED_LENGTH, belt);
+            layLine(level, right, Direction.NORTH, JOIN_FEED_LENGTH, belt);
+            layLine(level, both, Direction.NORTH, JOIN_FEED_LENGTH, belt);
+            layLine(level, ramp, Direction.SOUTH, 1, belt);
+            level.setBlockAndUpdate(line.east(8).north(), belt.defaultBlockState()
+                    .setValue(BeltBlock.FACING, Direction.SOUTH).setValue(BeltBlock.SHAPE, BeltShape.RAMP_DOWN));
+            for (int merger : new int[] {5, 8}) {
+                level.setBlockAndUpdate(line.east(merger), ModBlocks.MERGER.get().defaultBlockState().setValue(SplitterBlock.FACING, Direction.EAST));
+            }
+            for (BlockPos feed : List.of(line, left, right, both, ramp)) {
+                loadBelt(level, feed, 1);
+            }
+        }
+    }
+
+    /** Routes planned with {@link BeltRoute} that cross one and two other belts. */
+    private static void placeBeltBridge(ServerLevel level, BlockPos pos) {
+        Block belt = ModBlocks.SIMPLE_BELT.get();
+        for (int lines = 1; lines <= 2; lines++) {
+            BlockPos row = pos.south(BRIDGE_LINE_LENGTH / 2 + (lines - 1) * BRIDGE_ROW_SPACING);
+            List<BlockPos> feeds = new ArrayList<>();
+            for (int line = 0; line < lines; line++) {
+                BlockPos from = row.east(BRIDGE_FIRST_LINE + line).north(BRIDGE_LINE_LENGTH / 2);
+                layLine(level, from, Direction.SOUTH, BRIDGE_LINE_LENGTH, belt);
+                feeds.add(from);
+            }
+            BeltRoute.Route route = BeltRoute.plan(level, new BeltRoute.Anchor(row, Optional.empty()),
+                    new BeltRoute.Anchor(row.east(BRIDGE_ROUTE_LENGTH), Optional.empty()), Direction.EAST);
+            if (!route.placeable()) {
+                JustBelts.LOGGER.warn("[test structures] no bridge over {} lines at {}: {}", lines, row, route.steps());
+                continue;
+            }
+            for (BeltRoute.Step step : route.steps()) {
+                level.setBlockAndUpdate(step.pos(), belt.defaultBlockState().setValue(BeltBlock.FACING, step.facing())
+                        .setValue(BeltBlock.SHAPE, step.shape()));
+            }
+            feeds.add(row);
+            for (BlockPos feed : feeds) {
+                loadBelt(level, feed, 1);
+            }
+        }
+    }
+
+    /** One character per belt: level, ramp up, ramp down. */
+    public static final List<String> SLOPES = List.of("--///--\\\\\\--", "--/\\/\\/--", "//--\\\\", "--//");
+    private static final int SLOPE_SPACING = 3;
+
+    /** Ramps in all combinations with level belts, other ramps, open ends and a curve ({@link BeltEnd}). */
+    private static void placeBeltSlopes(ServerLevel level, BlockPos pos) {
+        Block belt = ModBlocks.SIMPLE_BELT.get();
+        for (int line = 0; line < SLOPES.size(); line++) {
+            BlockPos start = pos.south(line * SLOPE_SPACING);
+            BlockPos end = laySlopes(level, start, Direction.EAST, SLOPES.get(line), belt);
+            if (line == SLOPES.size() - 1) {
+                level.setBlockAndUpdate(end, belt.defaultBlockState().setValue(BeltBlock.FACING, Direction.NORTH));
+                layLine(level, end.north(), Direction.NORTH, 2, belt);
+            }
+            loadBelt(level, start, 2);
+        }
+    }
+
+    /** Places a belt per character: {@code -} level, {@code /} up, backslash down. Returns the next position. */
+    public static BlockPos laySlopes(ServerLevel level, BlockPos from, Direction along, String shapes, Block belt) {
+        BlockPos pos = from;
+        for (char shape : shapes.toCharArray()) {
+            // falling ramps are one block below the previous belt, rising ones one block below the next
+            pos = shape == '\\' ? pos.below() : pos;
+            level.setBlockAndUpdate(pos, belt.defaultBlockState().setValue(BeltBlock.FACING, along)
+                    .setValue(BeltBlock.SHAPE, shape == '/' ? BeltShape.RAMP_UP : shape == '\\' ? BeltShape.RAMP_DOWN : BeltShape.STRAIGHT));
+            pos = pos.relative(along);
+            pos = shape == '/' ? pos.above() : pos;
+        }
+        return pos;
+    }
+
+    private static void layLine(ServerLevel level, BlockPos from, Direction along, int length, Block belt) {
+        for (int step = 0; step < length; step++) {
+            level.setBlockAndUpdate(from.relative(along, step), belt.defaultBlockState().setValue(BeltBlock.FACING, along));
+        }
+    }
+
+    private static void layLoop(ServerLevel level, BlockPos pos, Block belt, int width, int depth) {
+        BlockPos corner = pos;
+        for (int side = 0; side < 4; side++) {
+            Direction along = BELT_LOOP_SIDES.get(side);
+            int length = along.getAxis() == Direction.Axis.X ? width : depth;
+            for (int step = 0; step < length; step++) {
+                BeltShape shape = side != 0 ? BeltShape.STRAIGHT : switch (step) {
+                    case 3 -> BeltShape.RAMP_UP;
+                    case 6 -> BeltShape.RAMP_DOWN;
+                    default -> BeltShape.STRAIGHT;
+                };
+                int height = side == 0 && (step == 4 || step == 5) ? 1 : 0;
+                level.setBlockAndUpdate(corner.relative(along, step).above(height), belt.defaultBlockState()
+                        .setValue(BeltBlock.FACING, along).setValue(BeltBlock.SHAPE, shape));
+            }
+            corner = corner.relative(along, length);
+        }
+    }
+
+    public static void loadBelt(ServerLevel level, BlockPos pos, int rounds) {
+        BeltManager manager = BeltManager.get(level);
+        Deque<Integer> cargo = new ArrayDeque<>();
+        for (int round = 0; round < rounds; round++) {
+            for (Item item : List.of(Items.IRON_INGOT, Items.COBBLESTONE, Items.OAK_LOG, Items.COAL, Items.GLASS, Items.REDSTONE)) {
+                cargo.add(manager.items().idOf(ItemKey.of(item)));
+            }
+        }
+        BeltStore.of(manager).graph().addFeedPoint(pos.asLong());
+        feedBelt(manager, pos.asLong(), cargo);
+    }
+
+    /**
+     * Feeds the cargo as space becomes available. Drops the rest if the belt no longer exists, because {@code whenRoom}
+     * would then call back immediately and recurse forever.
+     */
+    static void feedBelt(BeltManager manager, long pos, Deque<Integer> cargo) {
+        while (!cargo.isEmpty() && BeltStore.of(manager).graph().feed(pos, cargo.peek())) {
+            cargo.pop();
+        }
+        if (!cargo.isEmpty()) {
+            boolean[] calling = {true};
+            BeltStore.of(manager).graph().whenRoom(pos, () -> {
+                if (calling[0]) {
+                    JustBelts.LOGGER.info("[test structures] no belt starts at {} any more, {} packages not fed", BlockPos.of(pos), cargo.size());
+                    cargo.clear();
+                } else {
+                    feedBelt(manager, pos, cargo);
+                }
+            });
+            calling[0] = false;
+        }
+    }
+
+    /** Chest, output port, belt, input port, chest. */
+    private static void placePortLine(ServerLevel level, BlockPos pos) {
+        placeChest(level, pos.east(PORT_LINE_TARGET), List.of());
+        placePort(level, pos.east(PORT_LINE_TARGET - 1), Direction.WEST, false);
+        for (int step = 2; step < PORT_LINE_TARGET - 1; step++) {
+            belt(level, pos.east(step), Direction.EAST);
+        }
+        placeSource(level, pos, PORT_LINE_FEED);
+    }
+
+    /** Splitters, a merger and ports directly next to each other without belts. */
+    private static void placeJunctionChain(ServerLevel level, BlockPos pos) {
+        BlockPos first = pos.east(2);
+        BlockPos second = pos.east(3);
+        BlockPos merger = pos.east(4);
+        placeChest(level, first.north(2), List.of());
+        placePort(level, first.north(), Direction.SOUTH, false);
+        level.setBlockAndUpdate(first, ModBlocks.SPLITTER.get().defaultBlockState().setValue(SplitterBlock.FACING, Direction.EAST));
+        level.setBlockAndUpdate(second, ModBlocks.SPLITTER.get().defaultBlockState().setValue(SplitterBlock.FACING, Direction.EAST));
+        for (int step = 1; step <= 3; step++) {
+            belt(level, second.south(step), Direction.SOUTH);
+        }
+        level.setBlockAndUpdate(merger, ModBlocks.MERGER.get().defaultBlockState().setValue(SplitterBlock.FACING, Direction.EAST));
+        placeChest(level, pos.east(6), List.of());
+        placePort(level, pos.east(5), Direction.WEST, false);
+        placePort(level, merger.north(), Direction.SOUTH, true);
+        placeChest(level, merger.north(2), List.of(new ItemStack(Items.COBBLESTONE, 32)));
+        // sources last, so the items have somewhere to go
+        placeSource(level, pos, PORT_LINE_FEED);
+    }
+
+    /** Creative source, belt, creative void. */
+    private static void placeCreativeBlocks(ServerLevel level, BlockPos pos) {
+        placeCreativeItemSource(level, pos, Items.IRON_INGOT);
+        placePort(level, pos.east(), Direction.EAST, true);
+        for (int step = 2; step < PORT_LINE_TARGET - 1; step++) {
+            belt(level, pos.east(step), Direction.EAST);
+        }
+        placePort(level, pos.east(PORT_LINE_TARGET - 1), Direction.WEST, false);
+        level.setBlockAndUpdate(pos.east(PORT_LINE_TARGET), CreativeBlocks.VOID.get().defaultBlockState());
+    }
+
+    private static void placeCreativeItemSource(ServerLevel level, BlockPos pos, Item item) {
+        level.setBlockAndUpdate(pos, CreativeBlocks.SOURCE.get().defaultBlockState());
+        if (level.getBlockEntity(pos) instanceof CreativeItemSourceBlockEntity source) {
+            source.setItem(ItemResource.of(item));
+        }
+    }
+
+    /**
+     * All variants of the cargo port: alone, output, input, input after a curve, input on a curve, unused, and a chest
+     * with ports on all sides.
+     */
+    private static void placeCargoPorts(ServerLevel level, BlockPos pos) {
+        for (int row = 0; row < 5; row++) {
+            placeChest(level, pos.south(row * 3), row == 1 ? List.of(new ItemStack(Items.IRON_INGOT, 16)) : List.of());
+        }
+        level.setBlockAndUpdate(pos.east(), ModBlocks.CARGO_PORT.get().defaultBlockState().setValue(CargoPortBlock.FACING, Direction.EAST));
+        BlockPos out = pos.south(3).east();
+        placePort(level, out, Direction.EAST, true);
+        belt(level, out.east(), Direction.EAST);
+        belt(level, out.east(2), Direction.EAST);
+        BlockPos in = pos.south(6).east();
+        placePort(level, in, Direction.EAST, false);
+        belt(level, in.east().south(2), Direction.NORTH);
+        belt(level, in.east().south(), Direction.NORTH);
+        belt(level, in.east(), Direction.WEST);
+        BlockPos curve = pos.south(9).east();
+        belt(level, curve.south(2), Direction.NORTH);
+        belt(level, curve.south(), Direction.NORTH);
+        placePort(level, curve, Direction.EAST, false);
+        BlockPos along = pos.south(12).east();
+        level.setBlockAndUpdate(along, portBelt(Direction.NORTH, Direction.WEST));
+        belt(level, along.south(), Direction.NORTH);
+        BlockPos round = pos.south(16).east(2);
+        placeChest(level, round, List.of());
+        for (Direction gate : Direction.Plane.HORIZONTAL) {
+            level.setBlockAndUpdate(round.relative(gate), ModBlocks.CARGO_PORT.get().defaultBlockState().setValue(CargoPortBlock.FACING, gate));
+        }
+    }
+
+    /**
+     * A furnace with three ports on faces other than the ones they are attached to: raw iron to the top, coal to the
+     * side, results from the bottom.
+     */
+    private static void placePortFurnace(ServerLevel level, BlockPos pos) {
+        BlockPos furnace = pos.east(PORT_FURNACE);
+        level.setBlockAndUpdate(furnace, Blocks.FURNACE.defaultBlockState());
+        PortStore ports = PortStore.in(level);
+        // results first, otherwise this port would extract the fuel through its default face
+        placePort(level, furnace.east(), Direction.EAST, true);
+        ports.setAccess(furnace.east(), Direction.DOWN.get3DDataValue());
+        belt(level, furnace.east(2), Direction.EAST);
+        placePort(level, furnace.east(3), Direction.WEST, false);
+        placeChest(level, pos.east(PORT_FURNACE_TARGET), List.of());
+        placePort(level, furnace.west(), Direction.WEST, false);
+        ports.setAccess(furnace.west(), Direction.UP.get3DDataValue());
+        placePort(level, furnace.north(), Direction.NORTH, false);
+        placePort(level, furnace.north(2), Direction.SOUTH, true);
+        placeChest(level, furnace.north(3), List.of(new ItemStack(Items.COAL, 1)));
+        for (int step = 2; step < PORT_FURNACE - 1; step++) {
+            belt(level, pos.east(step), Direction.EAST);
+        }
+        placePort(level, pos.east(), Direction.EAST, true);
+        placeChest(level, pos, List.of(new ItemStack(Items.RAW_IRON, PORT_FURNACE_ORE)));
+    }
+
+    /**
+     * A port whose face is already used by another one, so it stays unlinked with its lamps off. A second output works
+     * normally.
+     */
+    private static void placePortTakenFace(ServerLevel level, BlockPos pos) {
+        BlockPos chest = pos.east(PORT_TAKEN_CHEST);
+        PortStore ports = PortStore.in(level);
+        placeChest(level, chest, List.of(new ItemStack(Items.IRON_INGOT, 16)));
+        // the input goes first and takes the face
+        belt(level, chest.west(2), Direction.EAST);
+        placePort(level, chest.west(), Direction.WEST, false);
+        ports.setAccess(chest.west(), Direction.NORTH.get3DDataValue());
+        placePort(level, chest.north(), Direction.NORTH, true);
+        belt(level, chest.north(2), Direction.NORTH);
+        placePort(level, chest.east(), Direction.EAST, true);
+        for (int step = 2; step < PORT_TAKEN_TARGET - 1; step++) {
+            belt(level, chest.east(step), Direction.EAST);
+        }
+        placePort(level, chest.east(PORT_TAKEN_TARGET - 1), Direction.WEST, false);
+        placeChest(level, chest.east(PORT_TAKEN_TARGET), List.of());
+    }
+
+    /**
+     * Packages of different sizes, with ingots in the west and blocks in the east. The belts are dead ends, so the
+     * packages stay in place.
+     */
+    private static void placePortStacks(ServerLevel level, BlockPos pos) {
+        for (int row = 0; row < PORT_STACKS_COUNTS.size(); row++) {
+            int count = PORT_STACKS_COUNTS.get(row);
+            for (Item item : List.of(Items.IRON_INGOT, Items.COBBLESTONE)) {
+                BlockPos start = pos.south(row * PORT_STACKS_ROW).east(item == Items.IRON_INGOT ? 0 : PORT_STACKS_BLOCKS);
+                placePort(level, start.east(), Direction.EAST, true);
+                // before placing the chest, otherwise the first package has the wrong size
+                PortStore.in(level).setTake(start.east(), count);
+                placeChest(level, start, Collections.nCopies(PORT_STACKS_BELTS, new ItemStack(item, count)));
+                for (int step = 0; step < PORT_STACKS_BELTS; step++) {
+                    belt(level, start.east(2 + step), Direction.EAST);
+                }
+            }
+        }
+    }
+
+    /** Iron and cobblestone alternating, one item per slot. */
+    private static List<ItemStack> splitterFeed(int rounds) {
+        List<ItemStack> items = new ArrayList<>();
+        for (int round = 0; round < rounds; round++) {
+            items.add(new ItemStack(Items.IRON_INGOT));
+            items.add(new ItemStack(Items.COBBLESTONE));
+        }
+        return items;
+    }
+
+    /** Chest with an output port to the east. */
+    private static void placeSource(ServerLevel level, BlockPos pos, List<ItemStack> items) {
+        placeChest(level, pos, items);
+        placePort(level, pos.east(), Direction.EAST, true);
+    }
+
+    /**
+     * Chest with iron and cobblestone, belt, splitter with three output belts. {@code filter} uses a filter splitter
+     * with iron on the southern output. Max 27 {@code rounds}.
+     */
+    public static void placeSplitterLine(ServerLevel level, BlockPos pos, boolean filter, int rounds) {
+        Block block = filter ? ModBlocks.FILTER_SPLITTER.get() : ModBlocks.SPLITTER.get();
+        for (int step = SPLITTER_BELT_START; step < SPLITTER_POS; step++) {
+            belt(level, pos.east(step), Direction.EAST);
+        }
+        BlockPos splitter = pos.east(SPLITTER_POS);
+        level.setBlockAndUpdate(splitter, block.defaultBlockState().setValue(SplitterBlock.FACING, Direction.EAST));
+        if (filter) {
+            BeltManager manager = BeltManager.get(level);
+            BeltStore.of(manager).graph().setFilter(splitter.asLong(), splitter.south().asLong(), manager.filters().idOf(ItemFilter.of(Items.IRON_INGOT)));
+            manager.setDirty();
+            // same as the filter screen, updates nearby players
+            SplitterFiltersPayload.sendChanged(level, manager, splitter);
+        }
+        for (int step = 1; step <= SPLITTER_OUTPUT_LENGTH; step++) {
+            for (Direction output : List.of(Direction.EAST, Direction.SOUTH, Direction.NORTH)) {
+                belt(level, splitter.relative(output, step), output);
+            }
+        }
+        // source last, so the items have somewhere to go
+        placeSource(level, pos.east(SPLITTER_CHEST), splitterFeed(rounds));
+    }
+
+    /**
+     * Merger with up to three inputs (null to leave one out), each from its own chest and with its own item. The output
+     * goes into a fourth chest.
+     */
+    public static void placeMergerLine(ServerLevel level, BlockPos pos, @Nullable BeltTier back, @Nullable BeltTier north,
+            @Nullable BeltTier south, BeltTier output, int count) {
+        BlockPos merger = pos.east(MERGER_POS);
+        level.setBlockAndUpdate(merger, ModBlocks.MERGER.get().defaultBlockState().setValue(MergerBlock.FACING, Direction.EAST));
+        for (int step = 1; step < MERGER_TARGET_CHEST - MERGER_POS - 1; step++) {
+            tierBelt(level, merger.east(step), Direction.EAST, output);
+        }
+        placeChest(level, pos.east(MERGER_TARGET_CHEST), List.of());
+        placePort(level, pos.east(MERGER_TARGET_CHEST - 1), Direction.WEST, false);
+        // sources last, so the items have somewhere to go
+        if (back != null) {
+            for (int step = 2; step < MERGER_POS; step++) {
+                tierBelt(level, pos.east(step), Direction.EAST, back);
+            }
+            placeSource(level, pos, List.of(new ItemStack(Items.IRON_INGOT, count)));
+        }
+        mergerSide(level, merger, Direction.NORTH, north, new ItemStack(Items.COBBLESTONE, count));
+        mergerSide(level, merger, Direction.SOUTH, south, new ItemStack(Items.RAW_COPPER, count));
+    }
+
+    private static void mergerSide(ServerLevel level, BlockPos merger, Direction side, @Nullable BeltTier tier, ItemStack items) {
+        if (tier == null) {
+            return;
+        }
+        for (int step = 1; step < MERGER_SIDE_CHEST - 1; step++) {
+            tierBelt(level, merger.relative(side, step), side.getOpposite(), tier);
+        }
+        placeChest(level, merger.relative(side, MERGER_SIDE_CHEST), List.of(items));
+        placePort(level, merger.relative(side, MERGER_SIDE_CHEST - 1), side.getOpposite(), true);
+    }
+
+    private static void tierBelt(ServerLevel level, BlockPos pos, Direction facing, BeltTier tier) {
+        Block block = switch (tier) {
+            case SIMPLE -> ModBlocks.SIMPLE_BELT.get();
+            case SWIFT -> ModBlocks.SWIFT_BELT.get();
+            case RAPID -> ModBlocks.RAPID_BELT.get();
+            case LIGHTSPEED -> ModBlocks.LIGHTSPEED_BELT.get();
+        };
+        level.setBlockAndUpdate(pos, block.defaultBlockState().setValue(BeltBlock.FACING, facing));
+    }
+
+    /** Filled with more items, so it runs longer. */
+    public static final int LIFT_LINK_ROWS = 5;
+    public static final int LIFT_LINK_SPACING = 3;
+
+    /**
+     * Two-block lifts with different connections at their ports, to check the lamps: correct, wrong direction, and
+     * splitter output against splitter output.
+     */
+    private static void placeLiftLinks(ServerLevel level, BlockPos pos) {
+        for (int row = 0; row < LIFT_LINK_ROWS; row++) {
+            BlockPos west = pos.south(row * LIFT_LINK_SPACING);
+            BlockPos bottom = west.east();
+            BlockPos east = bottom.above().east();
+            if (row < LIFT_LINK_ROWS - 1) {
+                ModBlocks.CARGO_LIFT.get().place(level, bottom, Direction.EAST);
+                ModBlocks.CARGO_LIFT.get().place(level, bottom.above(), Direction.WEST);
+            }
+            switch (row) {
+                case 0 -> {
+                    junction(level, west, ModBlocks.SPLITTER.get(), Direction.EAST);
+                    junction(level, east, ModBlocks.MERGER.get(), Direction.EAST);
+                }
+                case 1 -> belt(level, east, Direction.WEST);
+                case 2 -> {
+                    belt(level, west, Direction.EAST);
+                    belt(level, east, Direction.WEST);
+                }
+                case 3 -> {
+                    junction(level, west, ModBlocks.SPLITTER.get(), Direction.EAST);
+                    junction(level, east, ModBlocks.MERGER.get(), Direction.WEST);
+                }
+                default -> {
+                    junction(level, west, ModBlocks.SPLITTER.get(), Direction.EAST);
+                    junction(level, bottom, ModBlocks.SPLITTER.get(), Direction.WEST);
+                }
+            }
+        }
+    }
+
+    public static final int LAMP_CRAFTER_ROWS = 6;
+
+    /** Lit lamps next to powered Crafters for a color comparison. */
+    private static void placeLampCrafter(ServerLevel level, BlockPos pos) {
+        for (int row = 0; row < LAMP_CRAFTER_ROWS; row++) {
+            BlockPos west = pos.south(row);
+            BlockPos block = west.east();
+            switch (row) {
+                case 0 -> {
+                    junction(level, block, ModBlocks.SPLITTER.get(), Direction.EAST);
+                    belt(level, west, Direction.EAST);
+                }
+                case 2 -> {
+                    junction(level, block, ModBlocks.MERGER.get(), Direction.WEST);
+                    belt(level, west, Direction.WEST);
+                }
+                case 4 -> {
+                    junction(level, block, ModBlocks.SPLITTER.get(), Direction.EAST);
+                    belt(level, west, Direction.WEST);
+                }
+                default -> {
+                    level.setBlockAndUpdate(block.below(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+                    level.setBlockAndUpdate(block, Blocks.CRAFTER.defaultBlockState()
+                            .setValue(BlockStateProperties.ORIENTATION, FrontAndTop.EAST_UP).setValue(BlockStateProperties.TRIGGERED, true));
+                }
+            }
+        }
+    }
+
+    private static void junction(ServerLevel level, BlockPos pos, Block block, Direction facing) {
+        level.setBlockAndUpdate(pos, block.defaultBlockState().setValue(SplitterBlock.FACING, facing));
+    }
+
+    private static void placeBeltLift(ServerLevel level, BlockPos pos) {
+        List<ItemStack> full = new ArrayList<>();
+        for (int slot = 0; slot < 27; slot++) {
+            full.add(new ItemStack(slot % 2 == 0 ? Items.IRON_INGOT : Items.COBBLESTONE, 64));
+        }
+        placeLiftLine(level, pos, full);
+    }
+
+    /** Chest, lift up, belt, lift down, chest. */
+    public static void placeLiftLine(ServerLevel level, BlockPos pos, List<ItemStack> items) {
+        placeChest(level, pos.east(LIFT_TARGET_CHEST), List.of());
+        placePort(level, pos.east(LIFT_TARGET_CHEST - 1), Direction.WEST, false);
+        for (int step = LIFT_BELT_START; step < LIFT_UP; step++) {
+            belt(level, pos.east(step), Direction.EAST);
+        }
+        // belts come from the west and leave to the east at both lifts
+        for (int height = 0; height < LIFT_HEIGHT; height++) {
+            ModBlocks.CARGO_LIFT.get().place(level, pos.east(LIFT_UP).above(height), height == LIFT_HEIGHT - 1 ? Direction.WEST : Direction.EAST);
+        }
+        for (int step = LIFT_UP + 1; step < LIFT_DOWN; step++) {
+            belt(level, pos.east(step).above(LIFT_HEIGHT - 1), Direction.EAST);
+        }
+        for (int height = LIFT_HEIGHT - 1; height >= 0; height--) {
+            ModBlocks.CARGO_LIFT.get().place(level, pos.east(LIFT_DOWN).above(height), height == 0 ? Direction.WEST : Direction.EAST);
+        }
+        for (int step = LIFT_DOWN + 1; step <= LIFT_BELT_END; step++) {
+            belt(level, pos.east(step), Direction.EAST);
+        }
+        placeSource(level, pos.east(LIFT_CHEST), items);
+    }
+
+    /** All parts in one line: chest, filter splitter, lift up and down, splitter, and three target chests. */
+    private static void placeBeltSystem(ServerLevel level, BlockPos pos) {
+        List<ItemStack> feed = new ArrayList<>();
+        for (int slot = 0; slot < 27; slot++) {
+            feed.add(new ItemStack(slot % 2 == 0 ? Items.RAW_IRON : Items.COBBLESTONE, 64));
+        }
+        for (int step = 2; step < SYSTEM_FILTER; step++) {
+            belt(level, pos.east(step), Direction.EAST);
+        }
+        BlockPos filter = pos.east(SYSTEM_FILTER);
+        level.setBlockAndUpdate(filter, ModBlocks.FILTER_SPLITTER.get().defaultBlockState().setValue(SplitterBlock.FACING, Direction.EAST));
+        for (int step = SYSTEM_FILTER + 1; step < SYSTEM_LIFT_UP; step++) {
+            belt(level, pos.east(step), Direction.EAST);
+        }
+        BeltManager manager = BeltManager.get(level);
+        BeltStore.of(manager).graph().setFilter(filter.asLong(), filter.east().asLong(), manager.filters().idOf(ItemFilter.of(Items.RAW_IRON)));
+        branch(level, filter, Direction.NORTH);
+        for (int height = 0; height < SYSTEM_LIFT_HEIGHT; height++) {
+            ModBlocks.CARGO_LIFT.get().place(level, pos.east(SYSTEM_LIFT_UP).above(height), height == SYSTEM_LIFT_HEIGHT - 1 ? Direction.WEST : Direction.EAST);
+        }
+        for (int step = SYSTEM_LIFT_UP + 1; step < SYSTEM_LIFT_DOWN; step++) {
+            belt(level, pos.east(step).above(SYSTEM_LIFT_HEIGHT - 1), Direction.EAST);
+        }
+        for (int height = SYSTEM_LIFT_HEIGHT - 1; height >= 0; height--) {
+            ModBlocks.CARGO_LIFT.get().place(level, pos.east(SYSTEM_LIFT_DOWN).above(height), height == 0 ? Direction.WEST : Direction.EAST);
+        }
+        for (int step = SYSTEM_LIFT_DOWN + 1; step < SYSTEM_SPLITTER; step++) {
+            belt(level, pos.east(step), Direction.EAST);
+        }
+        BlockPos splitter = pos.east(SYSTEM_SPLITTER);
+        level.setBlockAndUpdate(splitter, ModBlocks.SPLITTER.get().defaultBlockState().setValue(SplitterBlock.FACING, Direction.EAST));
+        branch(level, splitter, Direction.SOUTH);
+        for (int step = SYSTEM_SPLITTER + 1; step < SYSTEM_TARGET_CHEST - 1; step++) {
+            belt(level, pos.east(step), Direction.EAST);
+        }
+        placePort(level, pos.east(SYSTEM_TARGET_CHEST - 1), Direction.WEST, false);
+        placeChest(level, pos.east(SYSTEM_TARGET_CHEST), List.of());
+        // source last, so the items have somewhere to go
+        placeSource(level, pos, feed);
+    }
+
+    private static void branch(ServerLevel level, BlockPos splitter, Direction side) {
+        belt(level, splitter.relative(side), side);
+        belt(level, splitter.relative(side, 2), side);
+        placePort(level, splitter.relative(side, SYSTEM_BRANCH_CHEST - 1), side.getOpposite(), false);
+        placeChest(level, splitter.relative(side, SYSTEM_BRANCH_CHEST), List.of());
+    }
+
+    /** One stack per slot, in order. */
+    public static void placeChest(ServerLevel level, BlockPos pos, List<ItemStack> items) {
+        level.setBlockAndUpdate(pos, Blocks.CHEST.defaultBlockState());
+        if (level.getBlockEntity(pos) instanceof ChestBlockEntity chest) {
+            for (int slot = 0; slot < items.size() && slot < chest.getContainerSize(); slot++) {
+                chest.setItem(slot, items.get(slot).copy());
+            }
+        }
+    }
+
+    /** -1 if there is no chest. */
+    public static int count(ServerLevel level, BlockPos pos) {
+        if (!(level.getBlockEntity(pos) instanceof ChestBlockEntity chest)) {
+            return -1;
+        }
+        int count = 0;
+        for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+            count += chest.getItem(slot).getCount();
+        }
+        return count;
+    }
+
+    /** State of a belt with a port. Placing it also registers the port. */
+    public static BlockState portBelt(Direction facing, Direction store) {
+        return ModBlocks.SIMPLE_BELT.get().defaultBlockState().setValue(BeltBlock.FACING, facing)
+                .setValue(BeltBlock.PORT, CargoPortSide.towards(store));
+    }
+
+    /** Places a belt with a port, leading away from the store if {@code output} is set. */
+    public static void placePort(ServerLevel level, BlockPos pos, Direction gate, boolean output) {
+        level.setBlockAndUpdate(pos, portBelt(output ? gate : gate.getOpposite(), gate.getOpposite()));
+    }
+
+    private static void belt(ServerLevel level, BlockPos pos, Direction facing) {
+        level.setBlockAndUpdate(pos, ModBlocks.SIMPLE_BELT.get().defaultBlockState().setValue(BeltBlock.FACING, facing));
+    }
+}

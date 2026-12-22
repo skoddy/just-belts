@@ -1,0 +1,17 @@
+{
+  "loader": "neoforge:obj",
+  "parent": "minecraft:block/block",
+  "model": "justbelts:models/block/entrance_link_south.obj",
+  "automatic_culling": true,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "justbelts:block/belt_rail_end",
+    "belt": "justbelts:block/entrance_belt_static",
+    "marks_0": "justbelts:block/belt_rail_marks",
+    "rail_end": "justbelts:block/belt_rail_end",
+    "rail_side": "justbelts:block/belt_rail_side",
+    "rail_top": "justbelts:block/belt_rail_top",
+    "under": "justbelts:block/belt_underside"
+  }
+}

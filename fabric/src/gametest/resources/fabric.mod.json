@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "justbelts_gametest",
+  "version": "1.0.0",
+  "name": "Just Belts GameTests",
+  "description": "The Fabric smoke suite and client screenshots of Just Belts; development runs only.",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "com.skottie.justbelts.dev.gametest.FabricSmokeTests"
+    ],
+    "fabric-client-gametest": [
+      "com.skottie.justbelts.client.dev.gametest.FabricClientShots",
+      "com.skottie.justbelts.client.dev.gametest.FabricModelShots"
+    ]
+  },
+  "depends": {
+    "justbelts": "*",
+    "fabric-gametest-api-v1": "*"
+  }
+}

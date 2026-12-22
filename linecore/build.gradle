@@ -1,0 +1,35 @@
+// Belt simulation without any Minecraft dependency, included in the mod jars.
+plugins {
+    id 'java-library'
+}
+
+version = linecore_version
+group = 'com.skottie'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+// Java 21 keeps the library usable for older Minecraft versions.
+tasks.named('compileJava', JavaCompile).configure {
+    options.release = 21
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation "org.junit.jupiter:junit-jupiter:${junit_version}"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xlint:deprecation'
+}
+
+tasks.named('jar', Jar).configure {
+    manifest.attributes('Automatic-Module-Name': 'com.skottie.linecore')
+}

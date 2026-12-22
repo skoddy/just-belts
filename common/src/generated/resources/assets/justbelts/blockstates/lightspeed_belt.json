@@ -1,0 +1,8839 @@
+{
+  "neoforge:definition_type": "justbelts:belt",
+  "parts": [
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap"
+      },
+      "when": {
+        "facing": "north",
+        "front": "cap",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap",
+        "y": 180
+      },
+      "when": {
+        "back": "cap",
+        "facing": "north",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_front"
+      },
+      "when": {
+        "facing": "north",
+        "front": "gate",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_front_body"
+      },
+      "when": {
+        "facing": "north",
+        "front": "gate",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_back"
+      },
+      "when": {
+        "back": "gate",
+        "facing": "north",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_back_body"
+      },
+      "when": {
+        "back": "gate",
+        "facing": "north",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap"
+      },
+      "when": {
+        "facing": "north",
+        "front": "cap",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap",
+        "y": 180
+      },
+      "when": {
+        "back": "cap",
+        "facing": "north",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_front"
+      },
+      "when": {
+        "facing": "north",
+        "front": "gate",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_front_body"
+      },
+      "when": {
+        "facing": "north",
+        "front": "gate",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_back",
+        "y": 90
+      },
+      "when": {
+        "back": "gate",
+        "facing": "north",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_back_body",
+        "y": 90
+      },
+      "when": {
+        "back": "gate",
+        "facing": "north",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap"
+      },
+      "when": {
+        "facing": "north",
+        "front": "cap",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap",
+        "y": 180
+      },
+      "when": {
+        "back": "cap",
+        "facing": "north",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_front"
+      },
+      "when": {
+        "facing": "north",
+        "front": "gate",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_front_body"
+      },
+      "when": {
+        "facing": "north",
+        "front": "gate",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_back",
+        "y": 270
+      },
+      "when": {
+        "back": "gate",
+        "facing": "north",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_back_body",
+        "y": 270
+      },
+      "when": {
+        "back": "gate",
+        "facing": "north",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap_high"
+      },
+      "when": {
+        "facing": "north",
+        "front": "cap",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap",
+        "y": 180
+      },
+      "when": {
+        "back": "cap",
+        "facing": "north",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_front_high"
+      },
+      "when": {
+        "facing": "north",
+        "front": "gate",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_front_high_body"
+      },
+      "when": {
+        "facing": "north",
+        "front": "gate",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_back"
+      },
+      "when": {
+        "back": "gate",
+        "facing": "north",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_back_body"
+      },
+      "when": {
+        "back": "gate",
+        "facing": "north",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap"
+      },
+      "when": {
+        "facing": "north",
+        "front": "cap",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap_high",
+        "y": 180
+      },
+      "when": {
+        "back": "cap",
+        "facing": "north",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_front"
+      },
+      "when": {
+        "facing": "north",
+        "front": "gate",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_front_body"
+      },
+      "when": {
+        "facing": "north",
+        "front": "gate",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_back_high"
+      },
+      "when": {
+        "back": "gate",
+        "facing": "north",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_back_high_body"
+      },
+      "when": {
+        "back": "gate",
+        "facing": "north",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_down_down"
+      },
+      "when": {
+        "back": "down",
+        "facing": "north",
+        "front": "down",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_down_down_body"
+      },
+      "when": {
+        "back": "down",
+        "facing": "north",
+        "front": "down",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_down_flat"
+      },
+      "when": {
+        "back": "down",
+        "facing": "north",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_down_flat_body"
+      },
+      "when": {
+        "back": "down",
+        "facing": "north",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_down_up"
+      },
+      "when": {
+        "back": "down",
+        "facing": "north",
+        "front": "up",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_down_up_body"
+      },
+      "when": {
+        "back": "down",
+        "facing": "north",
+        "front": "up",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_flat_down"
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "north",
+        "front": "down",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_flat_down_body"
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "north",
+        "front": "down",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight"
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "north",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_body"
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "north",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_flat_up"
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "north",
+        "front": "up",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_flat_up_body"
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "north",
+        "front": "up",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_up_down"
+      },
+      "when": {
+        "back": "up",
+        "facing": "north",
+        "front": "down",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_up_down_body"
+      },
+      "when": {
+        "back": "up",
+        "facing": "north",
+        "front": "down",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_up_flat"
+      },
+      "when": {
+        "back": "up",
+        "facing": "north",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_up_flat_body"
+      },
+      "when": {
+        "back": "up",
+        "facing": "north",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_up_up"
+      },
+      "when": {
+        "back": "up",
+        "facing": "north",
+        "front": "up",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_up_up_body"
+      },
+      "when": {
+        "back": "up",
+        "facing": "north",
+        "front": "up",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_down_down"
+      },
+      "when": {
+        "back": "down",
+        "facing": "north",
+        "front": "down",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_down_down_body"
+      },
+      "when": {
+        "back": "down",
+        "facing": "north",
+        "front": "down",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_down_flat"
+      },
+      "when": {
+        "back": "down",
+        "facing": "north",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_down_flat_body"
+      },
+      "when": {
+        "back": "down",
+        "facing": "north",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_down_up"
+      },
+      "when": {
+        "back": "down",
+        "facing": "north",
+        "front": "up",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_down_up_body"
+      },
+      "when": {
+        "back": "down",
+        "facing": "north",
+        "front": "up",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_flat_down"
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "north",
+        "front": "down",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_flat_down_body"
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "north",
+        "front": "down",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left"
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "north",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_body"
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "north",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_flat_up"
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "north",
+        "front": "up",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_flat_up_body"
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "north",
+        "front": "up",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_up_down"
+      },
+      "when": {
+        "back": "up",
+        "facing": "north",
+        "front": "down",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_up_down_body"
+      },
+      "when": {
+        "back": "up",
+        "facing": "north",
+        "front": "down",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_up_flat"
+      },
+      "when": {
+        "back": "up",
+        "facing": "north",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_up_flat_body"
+      },
+      "when": {
+        "back": "up",
+        "facing": "north",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_up_up"
+      },
+      "when": {
+        "back": "up",
+        "facing": "north",
+        "front": "up",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_up_up_body"
+      },
+      "when": {
+        "back": "up",
+        "facing": "north",
+        "front": "up",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_down_down"
+      },
+      "when": {
+        "back": "down",
+        "facing": "north",
+        "front": "down",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_down_down_body"
+      },
+      "when": {
+        "back": "down",
+        "facing": "north",
+        "front": "down",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_down_flat"
+      },
+      "when": {
+        "back": "down",
+        "facing": "north",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_down_flat_body"
+      },
+      "when": {
+        "back": "down",
+        "facing": "north",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_down_up"
+      },
+      "when": {
+        "back": "down",
+        "facing": "north",
+        "front": "up",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_down_up_body"
+      },
+      "when": {
+        "back": "down",
+        "facing": "north",
+        "front": "up",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_flat_down"
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "north",
+        "front": "down",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_flat_down_body"
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "north",
+        "front": "down",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right"
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "north",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_body"
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "north",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_flat_up"
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "north",
+        "front": "up",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_flat_up_body"
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "north",
+        "front": "up",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_up_down"
+      },
+      "when": {
+        "back": "up",
+        "facing": "north",
+        "front": "down",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_up_down_body"
+      },
+      "when": {
+        "back": "up",
+        "facing": "north",
+        "front": "down",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_up_flat"
+      },
+      "when": {
+        "back": "up",
+        "facing": "north",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_up_flat_body"
+      },
+      "when": {
+        "back": "up",
+        "facing": "north",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_up_up"
+      },
+      "when": {
+        "back": "up",
+        "facing": "north",
+        "front": "up",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_up_up_body"
+      },
+      "when": {
+        "back": "up",
+        "facing": "north",
+        "front": "up",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_level_level"
+      },
+      "when": {
+        "back": "level",
+        "facing": "north",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_level_body"
+      },
+      "when": {
+        "back": "level",
+        "facing": "north",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_level_plain"
+      },
+      "when": {
+        "back": "level",
+        "facing": "north",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_plain_body"
+      },
+      "when": {
+        "back": "level",
+        "facing": "north",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_level_round"
+      },
+      "when": {
+        "back": "level",
+        "facing": "north",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_round_body"
+      },
+      "when": {
+        "back": "level",
+        "facing": "north",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_level_turn"
+      },
+      "when": {
+        "back": "level",
+        "facing": "north",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_turn_body"
+      },
+      "when": {
+        "back": "level",
+        "facing": "north",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_plain_level"
+      },
+      "when": {
+        "back": "plain",
+        "facing": "north",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_level_body"
+      },
+      "when": {
+        "back": "plain",
+        "facing": "north",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_plain_plain"
+      },
+      "when": {
+        "back": "plain",
+        "facing": "north",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_plain_body"
+      },
+      "when": {
+        "back": "plain",
+        "facing": "north",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_plain_round"
+      },
+      "when": {
+        "back": "plain",
+        "facing": "north",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_round_body"
+      },
+      "when": {
+        "back": "plain",
+        "facing": "north",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_plain_turn"
+      },
+      "when": {
+        "back": "plain",
+        "facing": "north",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_turn_body"
+      },
+      "when": {
+        "back": "plain",
+        "facing": "north",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_round_level"
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "north",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_level_body"
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "north",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_round_plain"
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "north",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_plain_body"
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "north",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_round_round"
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "north",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_round_body"
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "north",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_round_turn"
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "north",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_turn_body"
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "north",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_turn_level"
+      },
+      "when": {
+        "back": "turn",
+        "facing": "north",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_level_body"
+      },
+      "when": {
+        "back": "turn",
+        "facing": "north",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_turn_plain"
+      },
+      "when": {
+        "back": "turn",
+        "facing": "north",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_plain_body"
+      },
+      "when": {
+        "back": "turn",
+        "facing": "north",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_turn_round"
+      },
+      "when": {
+        "back": "turn",
+        "facing": "north",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_round_body"
+      },
+      "when": {
+        "back": "turn",
+        "facing": "north",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_turn_turn"
+      },
+      "when": {
+        "back": "turn",
+        "facing": "north",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_turn_body"
+      },
+      "when": {
+        "back": "turn",
+        "facing": "north",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_level_level",
+        "y": 180
+      },
+      "when": {
+        "back": "level",
+        "facing": "north",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_level_body",
+        "y": 180
+      },
+      "when": {
+        "back": "level",
+        "facing": "north",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_level_plain",
+        "y": 180
+      },
+      "when": {
+        "back": "plain",
+        "facing": "north",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_plain_body",
+        "y": 180
+      },
+      "when": {
+        "back": "plain",
+        "facing": "north",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_level_round",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "north",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_round_body",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "north",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_level_turn",
+        "y": 180
+      },
+      "when": {
+        "back": "turn",
+        "facing": "north",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_turn_body",
+        "y": 180
+      },
+      "when": {
+        "back": "turn",
+        "facing": "north",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_plain_level",
+        "y": 180
+      },
+      "when": {
+        "back": "level",
+        "facing": "north",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_level_body",
+        "y": 180
+      },
+      "when": {
+        "back": "level",
+        "facing": "north",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_plain_plain",
+        "y": 180
+      },
+      "when": {
+        "back": "plain",
+        "facing": "north",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_plain_body",
+        "y": 180
+      },
+      "when": {
+        "back": "plain",
+        "facing": "north",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_plain_round",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "north",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_round_body",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "north",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_plain_turn",
+        "y": 180
+      },
+      "when": {
+        "back": "turn",
+        "facing": "north",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_turn_body",
+        "y": 180
+      },
+      "when": {
+        "back": "turn",
+        "facing": "north",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_round_level",
+        "y": 180
+      },
+      "when": {
+        "back": "level",
+        "facing": "north",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_level_body",
+        "y": 180
+      },
+      "when": {
+        "back": "level",
+        "facing": "north",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_round_plain",
+        "y": 180
+      },
+      "when": {
+        "back": "plain",
+        "facing": "north",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_plain_body",
+        "y": 180
+      },
+      "when": {
+        "back": "plain",
+        "facing": "north",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_round_round",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "north",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_round_body",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "north",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_round_turn",
+        "y": 180
+      },
+      "when": {
+        "back": "turn",
+        "facing": "north",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_turn_body",
+        "y": 180
+      },
+      "when": {
+        "back": "turn",
+        "facing": "north",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_turn_level",
+        "y": 180
+      },
+      "when": {
+        "back": "level",
+        "facing": "north",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_level_body",
+        "y": 180
+      },
+      "when": {
+        "back": "level",
+        "facing": "north",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_turn_plain",
+        "y": 180
+      },
+      "when": {
+        "back": "plain",
+        "facing": "north",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_plain_body",
+        "y": 180
+      },
+      "when": {
+        "back": "plain",
+        "facing": "north",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_turn_round",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "north",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_round_body",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "north",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_turn_turn",
+        "y": 180
+      },
+      "when": {
+        "back": "turn",
+        "facing": "north",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_turn_body",
+        "y": 180
+      },
+      "when": {
+        "back": "turn",
+        "facing": "north",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "front": "cap",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap"
+      },
+      "when": {
+        "back": "cap",
+        "facing": "south",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_front",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "front": "gate",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_front_body",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "front": "gate",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_back",
+        "y": 180
+      },
+      "when": {
+        "back": "gate",
+        "facing": "south",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_back_body",
+        "y": 180
+      },
+      "when": {
+        "back": "gate",
+        "facing": "south",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "front": "cap",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap"
+      },
+      "when": {
+        "back": "cap",
+        "facing": "south",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_front",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "front": "gate",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_front_body",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "front": "gate",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_back",
+        "y": 270
+      },
+      "when": {
+        "back": "gate",
+        "facing": "south",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_back_body",
+        "y": 270
+      },
+      "when": {
+        "back": "gate",
+        "facing": "south",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "front": "cap",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap"
+      },
+      "when": {
+        "back": "cap",
+        "facing": "south",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_front",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "front": "gate",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_front_body",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "front": "gate",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_back",
+        "y": 90
+      },
+      "when": {
+        "back": "gate",
+        "facing": "south",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_back_body",
+        "y": 90
+      },
+      "when": {
+        "back": "gate",
+        "facing": "south",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap_high",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "front": "cap",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap"
+      },
+      "when": {
+        "back": "cap",
+        "facing": "south",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_front_high",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "front": "gate",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_front_high_body",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "front": "gate",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_back",
+        "y": 180
+      },
+      "when": {
+        "back": "gate",
+        "facing": "south",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_back_body",
+        "y": 180
+      },
+      "when": {
+        "back": "gate",
+        "facing": "south",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "front": "cap",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap_high"
+      },
+      "when": {
+        "back": "cap",
+        "facing": "south",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_front",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "front": "gate",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_front_body",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "front": "gate",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_back_high",
+        "y": 180
+      },
+      "when": {
+        "back": "gate",
+        "facing": "south",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_back_high_body",
+        "y": 180
+      },
+      "when": {
+        "back": "gate",
+        "facing": "south",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_down_down",
+        "y": 180
+      },
+      "when": {
+        "back": "down",
+        "facing": "south",
+        "front": "down",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_down_down_body",
+        "y": 180
+      },
+      "when": {
+        "back": "down",
+        "facing": "south",
+        "front": "down",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_down_flat",
+        "y": 180
+      },
+      "when": {
+        "back": "down",
+        "facing": "south",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_down_flat_body",
+        "y": 180
+      },
+      "when": {
+        "back": "down",
+        "facing": "south",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_down_up",
+        "y": 180
+      },
+      "when": {
+        "back": "down",
+        "facing": "south",
+        "front": "up",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_down_up_body",
+        "y": 180
+      },
+      "when": {
+        "back": "down",
+        "facing": "south",
+        "front": "up",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_flat_down",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "south",
+        "front": "down",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_flat_down_body",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "south",
+        "front": "down",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "south",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_body",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "south",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_flat_up",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "south",
+        "front": "up",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_flat_up_body",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "south",
+        "front": "up",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_up_down",
+        "y": 180
+      },
+      "when": {
+        "back": "up",
+        "facing": "south",
+        "front": "down",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_up_down_body",
+        "y": 180
+      },
+      "when": {
+        "back": "up",
+        "facing": "south",
+        "front": "down",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_up_flat",
+        "y": 180
+      },
+      "when": {
+        "back": "up",
+        "facing": "south",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_up_flat_body",
+        "y": 180
+      },
+      "when": {
+        "back": "up",
+        "facing": "south",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_up_up",
+        "y": 180
+      },
+      "when": {
+        "back": "up",
+        "facing": "south",
+        "front": "up",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_up_up_body",
+        "y": 180
+      },
+      "when": {
+        "back": "up",
+        "facing": "south",
+        "front": "up",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_down_down",
+        "y": 180
+      },
+      "when": {
+        "back": "down",
+        "facing": "south",
+        "front": "down",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_down_down_body",
+        "y": 180
+      },
+      "when": {
+        "back": "down",
+        "facing": "south",
+        "front": "down",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_down_flat",
+        "y": 180
+      },
+      "when": {
+        "back": "down",
+        "facing": "south",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_down_flat_body",
+        "y": 180
+      },
+      "when": {
+        "back": "down",
+        "facing": "south",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_down_up",
+        "y": 180
+      },
+      "when": {
+        "back": "down",
+        "facing": "south",
+        "front": "up",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_down_up_body",
+        "y": 180
+      },
+      "when": {
+        "back": "down",
+        "facing": "south",
+        "front": "up",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_flat_down",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "south",
+        "front": "down",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_flat_down_body",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "south",
+        "front": "down",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "south",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_body",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "south",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_flat_up",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "south",
+        "front": "up",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_flat_up_body",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "south",
+        "front": "up",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_up_down",
+        "y": 180
+      },
+      "when": {
+        "back": "up",
+        "facing": "south",
+        "front": "down",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_up_down_body",
+        "y": 180
+      },
+      "when": {
+        "back": "up",
+        "facing": "south",
+        "front": "down",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_up_flat",
+        "y": 180
+      },
+      "when": {
+        "back": "up",
+        "facing": "south",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_up_flat_body",
+        "y": 180
+      },
+      "when": {
+        "back": "up",
+        "facing": "south",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_up_up",
+        "y": 180
+      },
+      "when": {
+        "back": "up",
+        "facing": "south",
+        "front": "up",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_up_up_body",
+        "y": 180
+      },
+      "when": {
+        "back": "up",
+        "facing": "south",
+        "front": "up",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_down_down",
+        "y": 180
+      },
+      "when": {
+        "back": "down",
+        "facing": "south",
+        "front": "down",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_down_down_body",
+        "y": 180
+      },
+      "when": {
+        "back": "down",
+        "facing": "south",
+        "front": "down",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_down_flat",
+        "y": 180
+      },
+      "when": {
+        "back": "down",
+        "facing": "south",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_down_flat_body",
+        "y": 180
+      },
+      "when": {
+        "back": "down",
+        "facing": "south",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_down_up",
+        "y": 180
+      },
+      "when": {
+        "back": "down",
+        "facing": "south",
+        "front": "up",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_down_up_body",
+        "y": 180
+      },
+      "when": {
+        "back": "down",
+        "facing": "south",
+        "front": "up",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_flat_down",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "south",
+        "front": "down",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_flat_down_body",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "south",
+        "front": "down",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "south",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_body",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "south",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_flat_up",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "south",
+        "front": "up",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_flat_up_body",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "south",
+        "front": "up",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_up_down",
+        "y": 180
+      },
+      "when": {
+        "back": "up",
+        "facing": "south",
+        "front": "down",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_up_down_body",
+        "y": 180
+      },
+      "when": {
+        "back": "up",
+        "facing": "south",
+        "front": "down",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_up_flat",
+        "y": 180
+      },
+      "when": {
+        "back": "up",
+        "facing": "south",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_up_flat_body",
+        "y": 180
+      },
+      "when": {
+        "back": "up",
+        "facing": "south",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_up_up",
+        "y": 180
+      },
+      "when": {
+        "back": "up",
+        "facing": "south",
+        "front": "up",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_up_up_body",
+        "y": 180
+      },
+      "when": {
+        "back": "up",
+        "facing": "south",
+        "front": "up",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_level_level",
+        "y": 180
+      },
+      "when": {
+        "back": "level",
+        "facing": "south",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_level_body",
+        "y": 180
+      },
+      "when": {
+        "back": "level",
+        "facing": "south",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_level_plain",
+        "y": 180
+      },
+      "when": {
+        "back": "level",
+        "facing": "south",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_plain_body",
+        "y": 180
+      },
+      "when": {
+        "back": "level",
+        "facing": "south",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_level_round",
+        "y": 180
+      },
+      "when": {
+        "back": "level",
+        "facing": "south",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_round_body",
+        "y": 180
+      },
+      "when": {
+        "back": "level",
+        "facing": "south",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_level_turn",
+        "y": 180
+      },
+      "when": {
+        "back": "level",
+        "facing": "south",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_turn_body",
+        "y": 180
+      },
+      "when": {
+        "back": "level",
+        "facing": "south",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_plain_level",
+        "y": 180
+      },
+      "when": {
+        "back": "plain",
+        "facing": "south",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_level_body",
+        "y": 180
+      },
+      "when": {
+        "back": "plain",
+        "facing": "south",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_plain_plain",
+        "y": 180
+      },
+      "when": {
+        "back": "plain",
+        "facing": "south",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_plain_body",
+        "y": 180
+      },
+      "when": {
+        "back": "plain",
+        "facing": "south",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_plain_round",
+        "y": 180
+      },
+      "when": {
+        "back": "plain",
+        "facing": "south",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_round_body",
+        "y": 180
+      },
+      "when": {
+        "back": "plain",
+        "facing": "south",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_plain_turn",
+        "y": 180
+      },
+      "when": {
+        "back": "plain",
+        "facing": "south",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_turn_body",
+        "y": 180
+      },
+      "when": {
+        "back": "plain",
+        "facing": "south",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_round_level",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "south",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_level_body",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "south",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_round_plain",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "south",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_plain_body",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "south",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_round_round",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "south",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_round_body",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "south",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_round_turn",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "south",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_turn_body",
+        "y": 180
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "south",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_turn_level",
+        "y": 180
+      },
+      "when": {
+        "back": "turn",
+        "facing": "south",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_level_body",
+        "y": 180
+      },
+      "when": {
+        "back": "turn",
+        "facing": "south",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_turn_plain",
+        "y": 180
+      },
+      "when": {
+        "back": "turn",
+        "facing": "south",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_plain_body",
+        "y": 180
+      },
+      "when": {
+        "back": "turn",
+        "facing": "south",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_turn_round",
+        "y": 180
+      },
+      "when": {
+        "back": "turn",
+        "facing": "south",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_round_body",
+        "y": 180
+      },
+      "when": {
+        "back": "turn",
+        "facing": "south",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_turn_turn",
+        "y": 180
+      },
+      "when": {
+        "back": "turn",
+        "facing": "south",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_turn_body",
+        "y": 180
+      },
+      "when": {
+        "back": "turn",
+        "facing": "south",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_level_level"
+      },
+      "when": {
+        "back": "level",
+        "facing": "south",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_level_body"
+      },
+      "when": {
+        "back": "level",
+        "facing": "south",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_level_plain"
+      },
+      "when": {
+        "back": "plain",
+        "facing": "south",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_plain_body"
+      },
+      "when": {
+        "back": "plain",
+        "facing": "south",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_level_round"
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "south",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_round_body"
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "south",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_level_turn"
+      },
+      "when": {
+        "back": "turn",
+        "facing": "south",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_turn_body"
+      },
+      "when": {
+        "back": "turn",
+        "facing": "south",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_plain_level"
+      },
+      "when": {
+        "back": "level",
+        "facing": "south",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_level_body"
+      },
+      "when": {
+        "back": "level",
+        "facing": "south",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_plain_plain"
+      },
+      "when": {
+        "back": "plain",
+        "facing": "south",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_plain_body"
+      },
+      "when": {
+        "back": "plain",
+        "facing": "south",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_plain_round"
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "south",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_round_body"
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "south",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_plain_turn"
+      },
+      "when": {
+        "back": "turn",
+        "facing": "south",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_turn_body"
+      },
+      "when": {
+        "back": "turn",
+        "facing": "south",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_round_level"
+      },
+      "when": {
+        "back": "level",
+        "facing": "south",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_level_body"
+      },
+      "when": {
+        "back": "level",
+        "facing": "south",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_round_plain"
+      },
+      "when": {
+        "back": "plain",
+        "facing": "south",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_plain_body"
+      },
+      "when": {
+        "back": "plain",
+        "facing": "south",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_round_round"
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "south",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_round_body"
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "south",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_round_turn"
+      },
+      "when": {
+        "back": "turn",
+        "facing": "south",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_turn_body"
+      },
+      "when": {
+        "back": "turn",
+        "facing": "south",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_turn_level"
+      },
+      "when": {
+        "back": "level",
+        "facing": "south",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_level_body"
+      },
+      "when": {
+        "back": "level",
+        "facing": "south",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_turn_plain"
+      },
+      "when": {
+        "back": "plain",
+        "facing": "south",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_plain_body"
+      },
+      "when": {
+        "back": "plain",
+        "facing": "south",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_turn_round"
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "south",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_round_body"
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "south",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_turn_turn"
+      },
+      "when": {
+        "back": "turn",
+        "facing": "south",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_turn_body"
+      },
+      "when": {
+        "back": "turn",
+        "facing": "south",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "front": "cap",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap",
+        "y": 90
+      },
+      "when": {
+        "back": "cap",
+        "facing": "west",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_front",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "front": "gate",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_front_body",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "front": "gate",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_back",
+        "y": 270
+      },
+      "when": {
+        "back": "gate",
+        "facing": "west",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_back_body",
+        "y": 270
+      },
+      "when": {
+        "back": "gate",
+        "facing": "west",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "front": "cap",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap",
+        "y": 90
+      },
+      "when": {
+        "back": "cap",
+        "facing": "west",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_front",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "front": "gate",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_front_body",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "front": "gate",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_back"
+      },
+      "when": {
+        "back": "gate",
+        "facing": "west",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_back_body"
+      },
+      "when": {
+        "back": "gate",
+        "facing": "west",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "front": "cap",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap",
+        "y": 90
+      },
+      "when": {
+        "back": "cap",
+        "facing": "west",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_front",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "front": "gate",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_front_body",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "front": "gate",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_back",
+        "y": 180
+      },
+      "when": {
+        "back": "gate",
+        "facing": "west",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_back_body",
+        "y": 180
+      },
+      "when": {
+        "back": "gate",
+        "facing": "west",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap_high",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "front": "cap",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap",
+        "y": 90
+      },
+      "when": {
+        "back": "cap",
+        "facing": "west",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_front_high",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "front": "gate",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_front_high_body",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "front": "gate",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_back",
+        "y": 270
+      },
+      "when": {
+        "back": "gate",
+        "facing": "west",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_back_body",
+        "y": 270
+      },
+      "when": {
+        "back": "gate",
+        "facing": "west",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "front": "cap",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap_high",
+        "y": 90
+      },
+      "when": {
+        "back": "cap",
+        "facing": "west",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_front",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "front": "gate",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_front_body",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "front": "gate",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_back_high",
+        "y": 270
+      },
+      "when": {
+        "back": "gate",
+        "facing": "west",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_back_high_body",
+        "y": 270
+      },
+      "when": {
+        "back": "gate",
+        "facing": "west",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_down_down",
+        "y": 270
+      },
+      "when": {
+        "back": "down",
+        "facing": "west",
+        "front": "down",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_down_down_body",
+        "y": 270
+      },
+      "when": {
+        "back": "down",
+        "facing": "west",
+        "front": "down",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_down_flat",
+        "y": 270
+      },
+      "when": {
+        "back": "down",
+        "facing": "west",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_down_flat_body",
+        "y": 270
+      },
+      "when": {
+        "back": "down",
+        "facing": "west",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_down_up",
+        "y": 270
+      },
+      "when": {
+        "back": "down",
+        "facing": "west",
+        "front": "up",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_down_up_body",
+        "y": 270
+      },
+      "when": {
+        "back": "down",
+        "facing": "west",
+        "front": "up",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_flat_down",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "west",
+        "front": "down",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_flat_down_body",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "west",
+        "front": "down",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "west",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_body",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "west",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_flat_up",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "west",
+        "front": "up",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_flat_up_body",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "west",
+        "front": "up",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_up_down",
+        "y": 270
+      },
+      "when": {
+        "back": "up",
+        "facing": "west",
+        "front": "down",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_up_down_body",
+        "y": 270
+      },
+      "when": {
+        "back": "up",
+        "facing": "west",
+        "front": "down",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_up_flat",
+        "y": 270
+      },
+      "when": {
+        "back": "up",
+        "facing": "west",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_up_flat_body",
+        "y": 270
+      },
+      "when": {
+        "back": "up",
+        "facing": "west",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_up_up",
+        "y": 270
+      },
+      "when": {
+        "back": "up",
+        "facing": "west",
+        "front": "up",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_up_up_body",
+        "y": 270
+      },
+      "when": {
+        "back": "up",
+        "facing": "west",
+        "front": "up",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_down_down",
+        "y": 270
+      },
+      "when": {
+        "back": "down",
+        "facing": "west",
+        "front": "down",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_down_down_body",
+        "y": 270
+      },
+      "when": {
+        "back": "down",
+        "facing": "west",
+        "front": "down",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_down_flat",
+        "y": 270
+      },
+      "when": {
+        "back": "down",
+        "facing": "west",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_down_flat_body",
+        "y": 270
+      },
+      "when": {
+        "back": "down",
+        "facing": "west",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_down_up",
+        "y": 270
+      },
+      "when": {
+        "back": "down",
+        "facing": "west",
+        "front": "up",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_down_up_body",
+        "y": 270
+      },
+      "when": {
+        "back": "down",
+        "facing": "west",
+        "front": "up",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_flat_down",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "west",
+        "front": "down",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_flat_down_body",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "west",
+        "front": "down",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "west",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_body",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "west",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_flat_up",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "west",
+        "front": "up",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_flat_up_body",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "west",
+        "front": "up",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_up_down",
+        "y": 270
+      },
+      "when": {
+        "back": "up",
+        "facing": "west",
+        "front": "down",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_up_down_body",
+        "y": 270
+      },
+      "when": {
+        "back": "up",
+        "facing": "west",
+        "front": "down",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_up_flat",
+        "y": 270
+      },
+      "when": {
+        "back": "up",
+        "facing": "west",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_up_flat_body",
+        "y": 270
+      },
+      "when": {
+        "back": "up",
+        "facing": "west",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_up_up",
+        "y": 270
+      },
+      "when": {
+        "back": "up",
+        "facing": "west",
+        "front": "up",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_up_up_body",
+        "y": 270
+      },
+      "when": {
+        "back": "up",
+        "facing": "west",
+        "front": "up",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_down_down",
+        "y": 270
+      },
+      "when": {
+        "back": "down",
+        "facing": "west",
+        "front": "down",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_down_down_body",
+        "y": 270
+      },
+      "when": {
+        "back": "down",
+        "facing": "west",
+        "front": "down",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_down_flat",
+        "y": 270
+      },
+      "when": {
+        "back": "down",
+        "facing": "west",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_down_flat_body",
+        "y": 270
+      },
+      "when": {
+        "back": "down",
+        "facing": "west",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_down_up",
+        "y": 270
+      },
+      "when": {
+        "back": "down",
+        "facing": "west",
+        "front": "up",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_down_up_body",
+        "y": 270
+      },
+      "when": {
+        "back": "down",
+        "facing": "west",
+        "front": "up",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_flat_down",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "west",
+        "front": "down",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_flat_down_body",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "west",
+        "front": "down",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "west",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_body",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "west",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_flat_up",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "west",
+        "front": "up",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_flat_up_body",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "west",
+        "front": "up",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_up_down",
+        "y": 270
+      },
+      "when": {
+        "back": "up",
+        "facing": "west",
+        "front": "down",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_up_down_body",
+        "y": 270
+      },
+      "when": {
+        "back": "up",
+        "facing": "west",
+        "front": "down",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_up_flat",
+        "y": 270
+      },
+      "when": {
+        "back": "up",
+        "facing": "west",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_up_flat_body",
+        "y": 270
+      },
+      "when": {
+        "back": "up",
+        "facing": "west",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_up_up",
+        "y": 270
+      },
+      "when": {
+        "back": "up",
+        "facing": "west",
+        "front": "up",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_up_up_body",
+        "y": 270
+      },
+      "when": {
+        "back": "up",
+        "facing": "west",
+        "front": "up",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_level_level",
+        "y": 270
+      },
+      "when": {
+        "back": "level",
+        "facing": "west",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_level_body",
+        "y": 270
+      },
+      "when": {
+        "back": "level",
+        "facing": "west",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_level_plain",
+        "y": 270
+      },
+      "when": {
+        "back": "level",
+        "facing": "west",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_plain_body",
+        "y": 270
+      },
+      "when": {
+        "back": "level",
+        "facing": "west",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_level_round",
+        "y": 270
+      },
+      "when": {
+        "back": "level",
+        "facing": "west",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_round_body",
+        "y": 270
+      },
+      "when": {
+        "back": "level",
+        "facing": "west",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_level_turn",
+        "y": 270
+      },
+      "when": {
+        "back": "level",
+        "facing": "west",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_turn_body",
+        "y": 270
+      },
+      "when": {
+        "back": "level",
+        "facing": "west",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_plain_level",
+        "y": 270
+      },
+      "when": {
+        "back": "plain",
+        "facing": "west",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_level_body",
+        "y": 270
+      },
+      "when": {
+        "back": "plain",
+        "facing": "west",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_plain_plain",
+        "y": 270
+      },
+      "when": {
+        "back": "plain",
+        "facing": "west",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_plain_body",
+        "y": 270
+      },
+      "when": {
+        "back": "plain",
+        "facing": "west",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_plain_round",
+        "y": 270
+      },
+      "when": {
+        "back": "plain",
+        "facing": "west",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_round_body",
+        "y": 270
+      },
+      "when": {
+        "back": "plain",
+        "facing": "west",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_plain_turn",
+        "y": 270
+      },
+      "when": {
+        "back": "plain",
+        "facing": "west",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_turn_body",
+        "y": 270
+      },
+      "when": {
+        "back": "plain",
+        "facing": "west",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_round_level",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "west",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_level_body",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "west",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_round_plain",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "west",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_plain_body",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "west",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_round_round",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "west",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_round_body",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "west",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_round_turn",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "west",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_turn_body",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "west",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_turn_level",
+        "y": 270
+      },
+      "when": {
+        "back": "turn",
+        "facing": "west",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_level_body",
+        "y": 270
+      },
+      "when": {
+        "back": "turn",
+        "facing": "west",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_turn_plain",
+        "y": 270
+      },
+      "when": {
+        "back": "turn",
+        "facing": "west",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_plain_body",
+        "y": 270
+      },
+      "when": {
+        "back": "turn",
+        "facing": "west",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_turn_round",
+        "y": 270
+      },
+      "when": {
+        "back": "turn",
+        "facing": "west",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_round_body",
+        "y": 270
+      },
+      "when": {
+        "back": "turn",
+        "facing": "west",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_turn_turn",
+        "y": 270
+      },
+      "when": {
+        "back": "turn",
+        "facing": "west",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_turn_body",
+        "y": 270
+      },
+      "when": {
+        "back": "turn",
+        "facing": "west",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_level_level",
+        "y": 90
+      },
+      "when": {
+        "back": "level",
+        "facing": "west",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_level_body",
+        "y": 90
+      },
+      "when": {
+        "back": "level",
+        "facing": "west",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_level_plain",
+        "y": 90
+      },
+      "when": {
+        "back": "plain",
+        "facing": "west",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_plain_body",
+        "y": 90
+      },
+      "when": {
+        "back": "plain",
+        "facing": "west",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_level_round",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "west",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_round_body",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "west",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_level_turn",
+        "y": 90
+      },
+      "when": {
+        "back": "turn",
+        "facing": "west",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_turn_body",
+        "y": 90
+      },
+      "when": {
+        "back": "turn",
+        "facing": "west",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_plain_level",
+        "y": 90
+      },
+      "when": {
+        "back": "level",
+        "facing": "west",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_level_body",
+        "y": 90
+      },
+      "when": {
+        "back": "level",
+        "facing": "west",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_plain_plain",
+        "y": 90
+      },
+      "when": {
+        "back": "plain",
+        "facing": "west",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_plain_body",
+        "y": 90
+      },
+      "when": {
+        "back": "plain",
+        "facing": "west",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_plain_round",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "west",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_round_body",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "west",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_plain_turn",
+        "y": 90
+      },
+      "when": {
+        "back": "turn",
+        "facing": "west",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_turn_body",
+        "y": 90
+      },
+      "when": {
+        "back": "turn",
+        "facing": "west",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_round_level",
+        "y": 90
+      },
+      "when": {
+        "back": "level",
+        "facing": "west",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_level_body",
+        "y": 90
+      },
+      "when": {
+        "back": "level",
+        "facing": "west",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_round_plain",
+        "y": 90
+      },
+      "when": {
+        "back": "plain",
+        "facing": "west",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_plain_body",
+        "y": 90
+      },
+      "when": {
+        "back": "plain",
+        "facing": "west",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_round_round",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "west",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_round_body",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "west",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_round_turn",
+        "y": 90
+      },
+      "when": {
+        "back": "turn",
+        "facing": "west",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_turn_body",
+        "y": 90
+      },
+      "when": {
+        "back": "turn",
+        "facing": "west",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_turn_level",
+        "y": 90
+      },
+      "when": {
+        "back": "level",
+        "facing": "west",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_level_body",
+        "y": 90
+      },
+      "when": {
+        "back": "level",
+        "facing": "west",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_turn_plain",
+        "y": 90
+      },
+      "when": {
+        "back": "plain",
+        "facing": "west",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_plain_body",
+        "y": 90
+      },
+      "when": {
+        "back": "plain",
+        "facing": "west",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_turn_round",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "west",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_round_body",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "west",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_turn_turn",
+        "y": 90
+      },
+      "when": {
+        "back": "turn",
+        "facing": "west",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_turn_body",
+        "y": 90
+      },
+      "when": {
+        "back": "turn",
+        "facing": "west",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "front": "cap",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap",
+        "y": 270
+      },
+      "when": {
+        "back": "cap",
+        "facing": "east",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_front",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "front": "gate",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_front_body",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "front": "gate",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_back",
+        "y": 90
+      },
+      "when": {
+        "back": "gate",
+        "facing": "east",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_back_body",
+        "y": 90
+      },
+      "when": {
+        "back": "gate",
+        "facing": "east",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "front": "cap",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap",
+        "y": 270
+      },
+      "when": {
+        "back": "cap",
+        "facing": "east",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_front",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "front": "gate",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_front_body",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "front": "gate",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_back",
+        "y": 180
+      },
+      "when": {
+        "back": "gate",
+        "facing": "east",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_back_body",
+        "y": 180
+      },
+      "when": {
+        "back": "gate",
+        "facing": "east",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "front": "cap",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap",
+        "y": 270
+      },
+      "when": {
+        "back": "cap",
+        "facing": "east",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_front",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "front": "gate",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_front_body",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "front": "gate",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_back"
+      },
+      "when": {
+        "back": "gate",
+        "facing": "east",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_back_body"
+      },
+      "when": {
+        "back": "gate",
+        "facing": "east",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap_high",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "front": "cap",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap",
+        "y": 270
+      },
+      "when": {
+        "back": "cap",
+        "facing": "east",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_front_high",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "front": "gate",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_front_high_body",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "front": "gate",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_back",
+        "y": 90
+      },
+      "when": {
+        "back": "gate",
+        "facing": "east",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_back_body",
+        "y": 90
+      },
+      "when": {
+        "back": "gate",
+        "facing": "east",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "front": "cap",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_cap_high",
+        "y": 270
+      },
+      "when": {
+        "back": "cap",
+        "facing": "east",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_front",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "front": "gate",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_front_body",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "front": "gate",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_reach_back_high",
+        "y": 90
+      },
+      "when": {
+        "back": "gate",
+        "facing": "east",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_reach_back_high_body",
+        "y": 90
+      },
+      "when": {
+        "back": "gate",
+        "facing": "east",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_down_down",
+        "y": 90
+      },
+      "when": {
+        "back": "down",
+        "facing": "east",
+        "front": "down",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_down_down_body",
+        "y": 90
+      },
+      "when": {
+        "back": "down",
+        "facing": "east",
+        "front": "down",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_down_flat",
+        "y": 90
+      },
+      "when": {
+        "back": "down",
+        "facing": "east",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_down_flat_body",
+        "y": 90
+      },
+      "when": {
+        "back": "down",
+        "facing": "east",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_down_up",
+        "y": 90
+      },
+      "when": {
+        "back": "down",
+        "facing": "east",
+        "front": "up",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_down_up_body",
+        "y": 90
+      },
+      "when": {
+        "back": "down",
+        "facing": "east",
+        "front": "up",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_flat_down",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "east",
+        "front": "down",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_flat_down_body",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "east",
+        "front": "down",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "east",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_body",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "east",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_flat_up",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "east",
+        "front": "up",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_flat_up_body",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "east",
+        "front": "up",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_up_down",
+        "y": 90
+      },
+      "when": {
+        "back": "up",
+        "facing": "east",
+        "front": "down",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_up_down_body",
+        "y": 90
+      },
+      "when": {
+        "back": "up",
+        "facing": "east",
+        "front": "down",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_up_flat",
+        "y": 90
+      },
+      "when": {
+        "back": "up",
+        "facing": "east",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_up_flat_body",
+        "y": 90
+      },
+      "when": {
+        "back": "up",
+        "facing": "east",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_straight_up_up",
+        "y": 90
+      },
+      "when": {
+        "back": "up",
+        "facing": "east",
+        "front": "up",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_straight_up_up_body",
+        "y": 90
+      },
+      "when": {
+        "back": "up",
+        "facing": "east",
+        "front": "up",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_down_down",
+        "y": 90
+      },
+      "when": {
+        "back": "down",
+        "facing": "east",
+        "front": "down",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_down_down_body",
+        "y": 90
+      },
+      "when": {
+        "back": "down",
+        "facing": "east",
+        "front": "down",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_down_flat",
+        "y": 90
+      },
+      "when": {
+        "back": "down",
+        "facing": "east",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_down_flat_body",
+        "y": 90
+      },
+      "when": {
+        "back": "down",
+        "facing": "east",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_down_up",
+        "y": 90
+      },
+      "when": {
+        "back": "down",
+        "facing": "east",
+        "front": "up",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_down_up_body",
+        "y": 90
+      },
+      "when": {
+        "back": "down",
+        "facing": "east",
+        "front": "up",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_flat_down",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "east",
+        "front": "down",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_flat_down_body",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "east",
+        "front": "down",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "east",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_body",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "east",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_flat_up",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "east",
+        "front": "up",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_flat_up_body",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "east",
+        "front": "up",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_up_down",
+        "y": 90
+      },
+      "when": {
+        "back": "up",
+        "facing": "east",
+        "front": "down",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_up_down_body",
+        "y": 90
+      },
+      "when": {
+        "back": "up",
+        "facing": "east",
+        "front": "down",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_up_flat",
+        "y": 90
+      },
+      "when": {
+        "back": "up",
+        "facing": "east",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_up_flat_body",
+        "y": 90
+      },
+      "when": {
+        "back": "up",
+        "facing": "east",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_left_up_up",
+        "y": 90
+      },
+      "when": {
+        "back": "up",
+        "facing": "east",
+        "front": "up",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_left_up_up_body",
+        "y": 90
+      },
+      "when": {
+        "back": "up",
+        "facing": "east",
+        "front": "up",
+        "shape": "curve_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_down_down",
+        "y": 90
+      },
+      "when": {
+        "back": "down",
+        "facing": "east",
+        "front": "down",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_down_down_body",
+        "y": 90
+      },
+      "when": {
+        "back": "down",
+        "facing": "east",
+        "front": "down",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_down_flat",
+        "y": 90
+      },
+      "when": {
+        "back": "down",
+        "facing": "east",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_down_flat_body",
+        "y": 90
+      },
+      "when": {
+        "back": "down",
+        "facing": "east",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_down_up",
+        "y": 90
+      },
+      "when": {
+        "back": "down",
+        "facing": "east",
+        "front": "up",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_down_up_body",
+        "y": 90
+      },
+      "when": {
+        "back": "down",
+        "facing": "east",
+        "front": "up",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_flat_down",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "east",
+        "front": "down",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_flat_down_body",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "east",
+        "front": "down",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "east",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_body",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "east",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_flat_up",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "east",
+        "front": "up",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_flat_up_body",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|gate|level|plain|round|turn",
+        "facing": "east",
+        "front": "up",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_up_down",
+        "y": 90
+      },
+      "when": {
+        "back": "up",
+        "facing": "east",
+        "front": "down",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_up_down_body",
+        "y": 90
+      },
+      "when": {
+        "back": "up",
+        "facing": "east",
+        "front": "down",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_up_flat",
+        "y": 90
+      },
+      "when": {
+        "back": "up",
+        "facing": "east",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_up_flat_body",
+        "y": 90
+      },
+      "when": {
+        "back": "up",
+        "facing": "east",
+        "front": "cap|gate|level|plain|round|turn",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_curve_right_up_up",
+        "y": 90
+      },
+      "when": {
+        "back": "up",
+        "facing": "east",
+        "front": "up",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_curve_right_up_up_body",
+        "y": 90
+      },
+      "when": {
+        "back": "up",
+        "facing": "east",
+        "front": "up",
+        "shape": "curve_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_level_level",
+        "y": 90
+      },
+      "when": {
+        "back": "level",
+        "facing": "east",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_level_body",
+        "y": 90
+      },
+      "when": {
+        "back": "level",
+        "facing": "east",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_level_plain",
+        "y": 90
+      },
+      "when": {
+        "back": "level",
+        "facing": "east",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_plain_body",
+        "y": 90
+      },
+      "when": {
+        "back": "level",
+        "facing": "east",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_level_round",
+        "y": 90
+      },
+      "when": {
+        "back": "level",
+        "facing": "east",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_round_body",
+        "y": 90
+      },
+      "when": {
+        "back": "level",
+        "facing": "east",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_level_turn",
+        "y": 90
+      },
+      "when": {
+        "back": "level",
+        "facing": "east",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_turn_body",
+        "y": 90
+      },
+      "when": {
+        "back": "level",
+        "facing": "east",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_plain_level",
+        "y": 90
+      },
+      "when": {
+        "back": "plain",
+        "facing": "east",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_level_body",
+        "y": 90
+      },
+      "when": {
+        "back": "plain",
+        "facing": "east",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_plain_plain",
+        "y": 90
+      },
+      "when": {
+        "back": "plain",
+        "facing": "east",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_plain_body",
+        "y": 90
+      },
+      "when": {
+        "back": "plain",
+        "facing": "east",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_plain_round",
+        "y": 90
+      },
+      "when": {
+        "back": "plain",
+        "facing": "east",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_round_body",
+        "y": 90
+      },
+      "when": {
+        "back": "plain",
+        "facing": "east",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_plain_turn",
+        "y": 90
+      },
+      "when": {
+        "back": "plain",
+        "facing": "east",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_turn_body",
+        "y": 90
+      },
+      "when": {
+        "back": "plain",
+        "facing": "east",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_round_level",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "east",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_level_body",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "east",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_round_plain",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "east",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_plain_body",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "east",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_round_round",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "east",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_round_body",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "east",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_round_turn",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "east",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_turn_body",
+        "y": 90
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "east",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_turn_level",
+        "y": 90
+      },
+      "when": {
+        "back": "turn",
+        "facing": "east",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_level_body",
+        "y": 90
+      },
+      "when": {
+        "back": "turn",
+        "facing": "east",
+        "front": "level",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_turn_plain",
+        "y": 90
+      },
+      "when": {
+        "back": "turn",
+        "facing": "east",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_plain_body",
+        "y": 90
+      },
+      "when": {
+        "back": "turn",
+        "facing": "east",
+        "front": "plain",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_turn_round",
+        "y": 90
+      },
+      "when": {
+        "back": "turn",
+        "facing": "east",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_round_body",
+        "y": 90
+      },
+      "when": {
+        "back": "turn",
+        "facing": "east",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_up_turn_turn",
+        "y": 90
+      },
+      "when": {
+        "back": "turn",
+        "facing": "east",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_turn_body",
+        "y": 90
+      },
+      "when": {
+        "back": "turn",
+        "facing": "east",
+        "front": "turn",
+        "shape": "ramp_up"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_level_level",
+        "y": 270
+      },
+      "when": {
+        "back": "level",
+        "facing": "east",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_level_body",
+        "y": 270
+      },
+      "when": {
+        "back": "level",
+        "facing": "east",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_level_plain",
+        "y": 270
+      },
+      "when": {
+        "back": "plain",
+        "facing": "east",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_plain_body",
+        "y": 270
+      },
+      "when": {
+        "back": "plain",
+        "facing": "east",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_level_round",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "east",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_round_body",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "east",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_level_turn",
+        "y": 270
+      },
+      "when": {
+        "back": "turn",
+        "facing": "east",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_level_turn_body",
+        "y": 270
+      },
+      "when": {
+        "back": "turn",
+        "facing": "east",
+        "front": "level",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_plain_level",
+        "y": 270
+      },
+      "when": {
+        "back": "level",
+        "facing": "east",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_level_body",
+        "y": 270
+      },
+      "when": {
+        "back": "level",
+        "facing": "east",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_plain_plain",
+        "y": 270
+      },
+      "when": {
+        "back": "plain",
+        "facing": "east",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_plain_body",
+        "y": 270
+      },
+      "when": {
+        "back": "plain",
+        "facing": "east",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_plain_round",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "east",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_round_body",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "east",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_plain_turn",
+        "y": 270
+      },
+      "when": {
+        "back": "turn",
+        "facing": "east",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_plain_turn_body",
+        "y": 270
+      },
+      "when": {
+        "back": "turn",
+        "facing": "east",
+        "front": "plain",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_round_level",
+        "y": 270
+      },
+      "when": {
+        "back": "level",
+        "facing": "east",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_level_body",
+        "y": 270
+      },
+      "when": {
+        "back": "level",
+        "facing": "east",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_round_plain",
+        "y": 270
+      },
+      "when": {
+        "back": "plain",
+        "facing": "east",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_plain_body",
+        "y": 270
+      },
+      "when": {
+        "back": "plain",
+        "facing": "east",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_round_round",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "east",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_round_body",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "east",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_round_turn",
+        "y": 270
+      },
+      "when": {
+        "back": "turn",
+        "facing": "east",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_round_turn_body",
+        "y": 270
+      },
+      "when": {
+        "back": "turn",
+        "facing": "east",
+        "front": "cap|down|gate|round|up",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_turn_level",
+        "y": 270
+      },
+      "when": {
+        "back": "level",
+        "facing": "east",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_level_body",
+        "y": 270
+      },
+      "when": {
+        "back": "level",
+        "facing": "east",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_turn_plain",
+        "y": 270
+      },
+      "when": {
+        "back": "plain",
+        "facing": "east",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_plain_body",
+        "y": 270
+      },
+      "when": {
+        "back": "plain",
+        "facing": "east",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_turn_round",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "east",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_round_body",
+        "y": 270
+      },
+      "when": {
+        "back": "cap|down|gate|round|up",
+        "facing": "east",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lightspeed_belt_ramp_down_turn_turn",
+        "y": 270
+      },
+      "when": {
+        "back": "turn",
+        "facing": "east",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/belt_ramp_turn_turn_body",
+        "y": 270
+      },
+      "when": {
+        "back": "turn",
+        "facing": "east",
+        "front": "turn",
+        "shape": "ramp_down"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port"
+      },
+      "when": {
+        "port": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_none"
+      },
+      "when": {
+        "port": "north",
+        "unlinked": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_none"
+      },
+      "when": {
+        "port": "north",
+        "unlinked": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_in"
+      },
+      "when": {
+        "facing": "north",
+        "port": "north",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_in"
+      },
+      "when": {
+        "facing": "north",
+        "port": "north",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_in"
+      },
+      "when": {
+        "facing": "north",
+        "port": "north",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_in"
+      },
+      "when": {
+        "facing": "north",
+        "port": "north",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_in"
+      },
+      "when": {
+        "facing": "north",
+        "port": "north",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_in"
+      },
+      "when": {
+        "facing": "north",
+        "port": "north",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong"
+      },
+      "when": {
+        "facing": "north",
+        "port": "north",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong"
+      },
+      "when": {
+        "facing": "north",
+        "port": "north",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong"
+      },
+      "when": {
+        "facing": "north",
+        "port": "north",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong"
+      },
+      "when": {
+        "facing": "north",
+        "port": "north",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_out"
+      },
+      "when": {
+        "facing": "south",
+        "port": "north",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_out"
+      },
+      "when": {
+        "facing": "south",
+        "port": "north",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong"
+      },
+      "when": {
+        "facing": "south",
+        "port": "north",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong"
+      },
+      "when": {
+        "facing": "south",
+        "port": "north",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong"
+      },
+      "when": {
+        "facing": "south",
+        "port": "north",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong"
+      },
+      "when": {
+        "facing": "south",
+        "port": "north",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong"
+      },
+      "when": {
+        "facing": "south",
+        "port": "north",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong"
+      },
+      "when": {
+        "facing": "south",
+        "port": "north",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong"
+      },
+      "when": {
+        "facing": "south",
+        "port": "north",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong"
+      },
+      "when": {
+        "facing": "south",
+        "port": "north",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong"
+      },
+      "when": {
+        "facing": "west",
+        "port": "north",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong"
+      },
+      "when": {
+        "facing": "west",
+        "port": "north",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong"
+      },
+      "when": {
+        "facing": "west",
+        "port": "north",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong"
+      },
+      "when": {
+        "facing": "west",
+        "port": "north",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_out"
+      },
+      "when": {
+        "facing": "west",
+        "port": "north",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_out"
+      },
+      "when": {
+        "facing": "west",
+        "port": "north",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong"
+      },
+      "when": {
+        "facing": "west",
+        "port": "north",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong"
+      },
+      "when": {
+        "facing": "west",
+        "port": "north",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong"
+      },
+      "when": {
+        "facing": "west",
+        "port": "north",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong"
+      },
+      "when": {
+        "facing": "west",
+        "port": "north",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong"
+      },
+      "when": {
+        "facing": "east",
+        "port": "north",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong"
+      },
+      "when": {
+        "facing": "east",
+        "port": "north",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_out"
+      },
+      "when": {
+        "facing": "east",
+        "port": "north",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_out"
+      },
+      "when": {
+        "facing": "east",
+        "port": "north",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong"
+      },
+      "when": {
+        "facing": "east",
+        "port": "north",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong"
+      },
+      "when": {
+        "facing": "east",
+        "port": "north",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong"
+      },
+      "when": {
+        "facing": "east",
+        "port": "north",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong"
+      },
+      "when": {
+        "facing": "east",
+        "port": "north",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong"
+      },
+      "when": {
+        "facing": "east",
+        "port": "north",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong"
+      },
+      "when": {
+        "facing": "east",
+        "port": "north",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port",
+        "y": 180
+      },
+      "when": {
+        "port": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_none",
+        "y": 180
+      },
+      "when": {
+        "port": "south",
+        "unlinked": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_none",
+        "y": 180
+      },
+      "when": {
+        "port": "south",
+        "unlinked": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_out",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "port": "south",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_out",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "port": "south",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "port": "south",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "port": "south",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "port": "south",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "port": "south",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "port": "south",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "port": "south",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "port": "south",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "port": "south",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_in",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "port": "south",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_in",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "port": "south",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_in",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "port": "south",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_in",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "port": "south",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_in",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "port": "south",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_in",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "port": "south",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "port": "south",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "port": "south",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "port": "south",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "port": "south",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "west",
+        "port": "south",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "west",
+        "port": "south",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_out",
+        "y": 180
+      },
+      "when": {
+        "facing": "west",
+        "port": "south",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_out",
+        "y": 180
+      },
+      "when": {
+        "facing": "west",
+        "port": "south",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "west",
+        "port": "south",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "west",
+        "port": "south",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "west",
+        "port": "south",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "west",
+        "port": "south",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "west",
+        "port": "south",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "west",
+        "port": "south",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "east",
+        "port": "south",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "east",
+        "port": "south",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "east",
+        "port": "south",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "east",
+        "port": "south",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_out",
+        "y": 180
+      },
+      "when": {
+        "facing": "east",
+        "port": "south",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_out",
+        "y": 180
+      },
+      "when": {
+        "facing": "east",
+        "port": "south",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "east",
+        "port": "south",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "east",
+        "port": "south",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "east",
+        "port": "south",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "east",
+        "port": "south",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port",
+        "y": 270
+      },
+      "when": {
+        "port": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_none",
+        "y": 270
+      },
+      "when": {
+        "port": "west",
+        "unlinked": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_none",
+        "y": 270
+      },
+      "when": {
+        "port": "west",
+        "unlinked": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "north",
+        "port": "west",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "north",
+        "port": "west",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_out",
+        "y": 270
+      },
+      "when": {
+        "facing": "north",
+        "port": "west",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_out",
+        "y": 270
+      },
+      "when": {
+        "facing": "north",
+        "port": "west",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "north",
+        "port": "west",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "north",
+        "port": "west",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "north",
+        "port": "west",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "north",
+        "port": "west",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "north",
+        "port": "west",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "north",
+        "port": "west",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "south",
+        "port": "west",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "south",
+        "port": "west",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "south",
+        "port": "west",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "south",
+        "port": "west",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_out",
+        "y": 270
+      },
+      "when": {
+        "facing": "south",
+        "port": "west",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_out",
+        "y": 270
+      },
+      "when": {
+        "facing": "south",
+        "port": "west",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "south",
+        "port": "west",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "south",
+        "port": "west",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "south",
+        "port": "west",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "south",
+        "port": "west",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_in",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "port": "west",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_in",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "port": "west",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_in",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "port": "west",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_in",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "port": "west",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_in",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "port": "west",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_in",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "port": "west",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "port": "west",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "port": "west",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "port": "west",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "port": "west",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_out",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "port": "west",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_out",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "port": "west",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "port": "west",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "port": "west",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "port": "west",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "port": "west",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "port": "west",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "port": "west",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "port": "west",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "port": "west",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port",
+        "y": 90
+      },
+      "when": {
+        "port": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_none",
+        "y": 90
+      },
+      "when": {
+        "port": "east",
+        "unlinked": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_none",
+        "y": 90
+      },
+      "when": {
+        "port": "east",
+        "unlinked": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "north",
+        "port": "east",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "north",
+        "port": "east",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "north",
+        "port": "east",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "north",
+        "port": "east",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_out",
+        "y": 90
+      },
+      "when": {
+        "facing": "north",
+        "port": "east",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_out",
+        "y": 90
+      },
+      "when": {
+        "facing": "north",
+        "port": "east",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "north",
+        "port": "east",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "north",
+        "port": "east",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "north",
+        "port": "east",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "north",
+        "port": "east",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "south",
+        "port": "east",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "south",
+        "port": "east",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_out",
+        "y": 90
+      },
+      "when": {
+        "facing": "south",
+        "port": "east",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_out",
+        "y": 90
+      },
+      "when": {
+        "facing": "south",
+        "port": "east",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "south",
+        "port": "east",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "south",
+        "port": "east",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "south",
+        "port": "east",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "south",
+        "port": "east",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "south",
+        "port": "east",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "south",
+        "port": "east",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_out",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "port": "east",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_out",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "port": "east",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "port": "east",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "port": "east",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "port": "east",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "port": "east",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "port": "east",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "port": "east",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "port": "east",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "port": "east",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_in",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "port": "east",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_in",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "port": "east",
+        "shape": "straight",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_in",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "port": "east",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_in",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "port": "east",
+        "shape": "curve_left",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_in",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "port": "east",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_in",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "port": "east",
+        "shape": "curve_right",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "port": "east",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "port": "east",
+        "shape": "ramp_up",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_lamp_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "port": "east",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_port_glass_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "port": "east",
+        "shape": "ramp_down",
+        "unlinked": "false"
+      }
+    }
+  ],
+  "variants": {
+    "": {
+      "model": "justbelts:block/lightspeed_belt_straight"
+    }
+  }
+}

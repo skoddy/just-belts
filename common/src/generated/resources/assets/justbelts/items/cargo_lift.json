@@ -1,0 +1,35 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "justbelts:block/entrance_body_hatch_up"
+      },
+      {
+        "type": "minecraft:model",
+        "model": "justbelts:block/entrance_side_open"
+      },
+      {
+        "type": "minecraft:model",
+        "model": "justbelts:block/entrance_sides_plain_rest"
+      },
+      {
+        "type": "minecraft:model",
+        "model": "justbelts:block/entrance_lamp_none"
+      },
+      {
+        "type": "minecraft:model",
+        "model": "justbelts:block/entrance_glass_none"
+      },
+      {
+        "type": "minecraft:model",
+        "model": "justbelts:block/entrance_curtain"
+      },
+      {
+        "type": "minecraft:model",
+        "model": "justbelts:block/entrance_flaps"
+      }
+    ]
+  }
+}

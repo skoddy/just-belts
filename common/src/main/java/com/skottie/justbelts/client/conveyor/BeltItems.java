@@ -1,0 +1,124 @@
+package com.skottie.justbelts.client.conveyor;
+
+import org.jspecify.annotations.Nullable;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import com.skottie.justbelts.common.Parcel;
+
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.ItemClusterRenderState;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+
+/**
+ * Renders cargo as item models. Flat items lie on the belt, everything else stands on it.
+ * <p>Stacks show several items: flat ones are piled up like dropped items, blocks are placed side by side because two
+ * on top of each other would not fit through a gate.
+ */
+public final class BeltItems {
+    /** Max depth relative to width or height for a model to count as flat. */
+    private static final double FLAT = 0.2;
+    private static final double FLAT_SIZE = 7 / 16.0;
+    private static final double BLOCK_SIZE = 5 / 16.0;
+    /** Two of these fit side by side through a 10 px gate. */
+    private static final double CLUSTER_SIZE = 4 / 16.0;
+    private static final float CLUSTER_STEP = 2 / 16F;
+    /** x/z positions for 2, 3 and 4 cubes, in steps. */
+    private static final int[][] CLUSTERS = {{-1, 0, 1, 0}, {-1, -1, 1, -1, 0, 1}, {-1, -1, 1, -1, -1, 1, 1, 1}};
+    /** x/z offset per layer, so a pile looks a bit messy. */
+    private static final float[] LAYER_SHIFT = {0, 0, 1 / 32F, -1 / 64F, -1 / 32F, 1 / 64F, 1 / 64F, 1 / 32F, -1 / 64F, -1 / 32F};
+    private static final Int2ObjectOpenHashMap<Look> LOOKS = new Int2ObjectOpenHashMap<>();
+
+    /** @param thick height of one flat layer */
+    private record Look(ItemStackRenderState state, boolean flat, float scale, float lift, float thick) {
+    }
+
+    private BeltItems() {
+    }
+
+    /** Draws one package at the pose origin. Skipped while the item is still unknown. */
+    public static void submit(PoseStack poses, SubmitNodeCollector collector, int cargo, int light) {
+        Look look = look(Parcel.kind(cargo));
+        if (look == null) {
+            return;
+        }
+        int shown = ItemClusterRenderState.getRenderedAmount(Parcel.count(cargo));
+        if (look.flat()) {
+            for (int layer = 0; layer < shown; layer++) {
+                one(poses, collector, look, LAYER_SHIFT[2 * layer], layer * look.thick(), LAYER_SHIFT[2 * layer + 1], 1, light);
+            }
+        } else if (shown == 1) {
+            one(poses, collector, look, 0, 0, 0, 1, light);
+        } else {
+            // at most 4 cubes, so the two largest stack sizes look the same
+            int[] places = CLUSTERS[Math.min(shown, 4) - 2];
+            float small = (float) (CLUSTER_SIZE / BLOCK_SIZE);
+            for (int i = 0; i < places.length; i += 2) {
+                one(poses, collector, look, places[i] * CLUSTER_STEP, 0, places[i + 1] * CLUSTER_STEP, small, light);
+            }
+        }
+    }
+
+    /** Max distance from the package center to its edge along the belt. 0 if the item is unknown. */
+    static float reach(int cargo) {
+        Look look = look(Parcel.kind(cargo));
+        if (look == null) {
+            return 0;
+        }
+        int shown = ItemClusterRenderState.getRenderedAmount(Parcel.count(cargo));
+        if (look.flat()) {
+            return (float) (FLAT_SIZE / 2) + (shown > 1 ? 1 / 32F : 0);
+        }
+        return shown == 1 ? (float) (BLOCK_SIZE / 2) : CLUSTER_STEP + (float) (CLUSTER_SIZE / 2);
+    }
+
+    private static void one(PoseStack poses, SubmitNodeCollector collector, Look look, float x, float y, float z, float size, int light) {
+        float scale = look.scale() * size;
+        poses.pushPose();
+        poses.translate(x, y + look.lift() * size, z);
+        poses.scale(scale, scale, scale);
+        if (look.flat()) {
+            poses.mulPose(Axis.XP.rotationDegrees(-90));
+        }
+        look.state().submit(poses, collector, light, OverlayTexture.NO_OVERLAY, 0);
+        poses.popPose();
+    }
+
+    /** Cached per cargo id. */
+    private static @Nullable Look look(int cargo) {
+        Look known = LOOKS.get(cargo);
+        if (known != null) {
+            return known;
+        }
+        ItemStack stack = ClientBelts.item(cargo);
+        Minecraft minecraft = Minecraft.getInstance();
+        if (stack == null || stack.isEmpty() || minecraft.level == null) {
+            return null;
+        }
+        ItemStackRenderState state = new ItemStackRenderState();
+        minecraft.getItemModelResolver().updateForTopItem(state, stack, ItemDisplayContext.FIXED, minecraft.level, null, 0);
+        if (state.isEmpty()) {
+            return null;
+        }
+        AABB box = state.getModelBoundingBox();
+        boolean flat = box.getZsize() <= FLAT * Math.max(box.getXsize(), box.getYsize());
+        double widest = Math.max(box.getXsize(), flat ? box.getYsize() : Math.max(box.getYsize(), box.getZsize()));
+        float scale = widest <= 0 ? 1 : (float) ((flat ? FLAT_SIZE : BLOCK_SIZE) / widest);
+        // lying flat, the model's back (min z) touches the belt
+        float lift = (float) -(flat ? box.minZ : box.minY) * scale;
+        Look look = new Look(state, flat, scale, lift, (float) box.getZsize() * scale);
+        LOOKS.put(cargo, look);
+        return look;
+    }
+
+    /** Cargo ids are only valid within one level. */
+    static void forget() {
+        LOOKS.clear();
+    }
+}

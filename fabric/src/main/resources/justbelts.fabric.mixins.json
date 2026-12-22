@@ -1,0 +1,20 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.skottie.justbelts.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "LevelMixin",
+    "PlayerChunkSenderMixin",
+    "ServerPlayerGameModeMixin"
+  ],
+  "client": [
+    "client.AbstractContainerScreenMixin",
+    "client.GhostSlotsMixin",
+    "client.GuiGraphicsExtractorMixin",
+    "client.MultiPlayerGameModeMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
