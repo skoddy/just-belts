@@ -16,6 +16,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -225,8 +226,8 @@ public class BeltItem extends BlockItem {
             return false;
         }
         if (!player.hasInfiniteMaterials()) {
-            player.getInventory().clearOrCountMatchingItems(stack -> stack.is(this), blocks.size(), player.inventoryMenu.getCraftSlots());
-            replaced.forEach(player.getInventory()::placeItemBackInInventory);
+            player.getInventory().clearOrCountMatchingItems(stack -> stack.is(this), false, blocks.size(), player.inventoryMenu.getCraftSlots());
+            replaced.forEach(stack -> player.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY));
         }
         level.playSound(null, route.steps().getLast().pos(), SoundEvents.METAL_PLACE, SoundSource.BLOCKS, 1, 1);
         return true;

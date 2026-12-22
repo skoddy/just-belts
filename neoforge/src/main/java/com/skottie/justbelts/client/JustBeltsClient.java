@@ -46,7 +46,7 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 @Mod(value = JustBelts.MODID, dist = Dist.CLIENT)
 public class JustBeltsClient {
     public JustBeltsClient(IEventBus modEventBus, ModContainer modContainer) {
-        // config screen in the mod list, server values can only be edited in singleplayer
+        // config screen in the mod list, synced values can only be edited in singleplayer
         modContainer.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         modEventBus.addListener(JustBeltsClient::registerPayloadHandlers);
         modEventBus.addListener(JustBeltsClient::registerScreens);
@@ -120,13 +120,10 @@ public class JustBeltsClient {
         ItemTooltips.gather(event.getItemStack(), event.getTooltipElements());
     }
 
-    /** Called for the solid and the translucent pass, only one of them matches the block. */
     private static void onExtractOutline(ExtractBlockOutlineRenderStateEvent event) {
         for (OutlineDrawer drawer : ClientHooks.outlines(event.getLevel(), event.getBlockPos(), event.getBlockState())) {
-            event.addCustomRenderer((outline, buffers, pose, translucentPass, levelState) -> {
-                if (translucentPass == outline.isTranslucent()) {
-                    drawer.draw(outline, buffers, pose, levelState);
-                }
+            event.addCustomRenderer((outline, collector, pose, levelState) -> {
+                drawer.draw(outline, collector, pose, levelState);
                 return true;
             });
         }

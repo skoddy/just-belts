@@ -260,7 +260,7 @@ tasks.register('generateTestWorld', Sync) {
     dependsOn 'runTestWorldGen'
     from("${testWorldGenDir}/saves/${testWorldName}") {
         // Chunks and player data are not needed, the superflat world is generated again
-        exclude 'session.lock', 'icon.png', '**/*.dat_old', 'serverconfig/**'
+        exclude 'session.lock', 'icon.png', '**/*.dat_old', 'syncedconfig/**', 'serverconfig/**'
         exclude '**/region/**', '**/entities/**', '**/poi/**'
         exclude 'playerdata/**', 'players/**', 'stats/**', 'advancements/**'
         exclude 'data/mezz_config/**'

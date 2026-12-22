@@ -46,6 +46,6 @@ public final class ModBlocks {
 
     private static BlockBehaviour.Properties device(BlockBehaviour.Properties properties) {
         // Pistons must not move them, because their data is stored by position.
-        return properties.mapColor(MapColor.COLOR_GRAY).strength(1.5F).sound(SoundType.METAL).noOcclusion().pushReaction(PushReaction.BLOCK);
+        return properties.mapColor(MapColor.COLOR_GRAY).strength(1.5F).sound(SoundType.METAL).noOcclusion().pushReaction(PushReaction.IMMOVEABLE);
     }
 }

@@ -85,13 +85,6 @@ public final class ModGameTests {
     }
 
     /**
-     * Replacement for {@code GameTestHelper#relativePos}, which returns wrong positions for unrotated tests in 26.1.2.
-     */
-    static BlockPos relative(GameTestHelper helper, BlockPos absolute) {
-        return absolute.subtract(helper.absolutePos(BlockPos.ZERO));
-    }
-
-    /**
      * Belt ends stored on the server. Also checks that the client calculates the same ones from the block states
      * ({@link BeltEnds#of(net.minecraft.world.level.BlockGetter, BlockPos, BlockState)}).
      */

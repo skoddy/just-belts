@@ -64,7 +64,7 @@ public final class BreakShot {
             } else if (phase == BREAK) {
                 command(minecraft, "setblock " + at + " air destroy");
             } else if (phase == SHOT) {
-                Screenshot.grab(minecraft.gameDirectory, "break_" + block + ".png", minecraft.getMainRenderTarget(), 1,
+                Screenshot.grab(minecraft.gameDirectory, "break_" + block + ".png", minecraft.gameRenderer.mainRenderTarget(), 1,
                         message -> JustBelts.LOGGER.info("[break shot] {} {}", BLOCKS.get(block), message.getString()));
             } else if (phase == SHOT + 5) {
                 command(minecraft, "kill @e[type=item,distance=..8]");
@@ -80,9 +80,11 @@ public final class BreakShot {
         }
     }
 
-    /** Same as F1. */
+    /** Same as F1. {@code Hud} only has a toggle. */
     private static void hud(Minecraft minecraft, boolean hidden) {
-        minecraft.options.hideGui = hidden;
+        if (minecraft.gui.hud.isHidden() != hidden) {
+            minecraft.gui.hud.toggle();
+        }
     }
 
     private static void command(Minecraft minecraft, String command) {

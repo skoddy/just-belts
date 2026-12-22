@@ -142,7 +142,7 @@ public final class ItemTooltips {
      */
     private static boolean inCreativeInventory() {
         Minecraft minecraft = Minecraft.getInstance();
-        return minecraft.isSameThread() && minecraft.screen instanceof CreativeModeInventoryScreen;
+        return minecraft.isSameThread() && minecraft.gui.screen() instanceof CreativeModeInventoryScreen;
     }
 
     private static boolean modNameAdded() {

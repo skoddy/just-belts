@@ -1,6 +1,5 @@
 package com.skottie.justbelts.conveyor;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -11,15 +10,8 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /** Splitter with a filter per output ({@link FilterSplitterMenu}). */
 public class FilterSplitterBlock extends SplitterBlock {
-    public static final MapCodec<FilterSplitterBlock> CODEC = simpleCodec(FilterSplitterBlock::new);
-
     public FilterSplitterBlock(Properties properties) {
         super(properties);
-    }
-
-    @Override
-    public MapCodec<FilterSplitterBlock> codec() {
-        return CODEC;
     }
 
     @Override

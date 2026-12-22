@@ -1,21 +1,12 @@
 package com.skottie.justbelts.conveyor;
 
-import com.mojang.serialization.MapCodec;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
 /** Merges up to three belts into one, taking from the inputs in turn. Holds one package while the output is blocked. */
 public class MergerBlock extends JunctionBlock {
-    public static final MapCodec<MergerBlock> CODEC = simpleCodec(MergerBlock::new);
-
     public MergerBlock(Properties properties) {
         super(properties);
-    }
-
-    @Override
-    public MapCodec<MergerBlock> codec() {
-        return CODEC;
     }
 
     @Override

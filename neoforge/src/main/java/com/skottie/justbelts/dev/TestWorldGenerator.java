@@ -9,6 +9,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.clock.ClockTimeMarkers;
+import net.minecraft.world.clock.ServerClockManager;
 import net.minecraft.world.clock.WorldClocks;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -88,10 +89,10 @@ public final class TestWorldGenerator {
         rules.set(GameRules.SPAWN_WANDERING_TRADERS, false, server);
         rules.set(GameRules.SPAWN_WARDENS, false, server);
 
-        boolean midnight = server.clockManager()
+        ServerClockManager.MoveResult time = server.clockManager()
                 .moveToTimeMarker(server.registryAccess().getOrThrow(WorldClocks.OVERWORLD), ClockTimeMarkers.MIDNIGHT);
         server.setWeatherParameters(0, 0, false, false);
 
-        JustBelts.LOGGER.info("Test world rules applied (moved to midnight: {})", midnight);
+        JustBelts.LOGGER.info("Test world rules applied (time: {})", time);
     }
 }

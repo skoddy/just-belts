@@ -148,6 +148,7 @@
 				4.65,
 				-0.06
 			],
+			"shade_direction_override": "north",
 			"rotation": {
 				"angle": 0,
 				"axis": "y",
@@ -167,10 +168,6 @@
 					],
 					"texture": "#end"
 				}
-			},
-			"shade": false,
-			"neoforge_data": {
-				"color": "FFCCCCCC"
 			}
 		},
 		{
@@ -185,6 +182,7 @@
 				4.65,
 				1
 			],
+			"shade_direction_override": "north",
 			"rotation": {
 				"angle": 0,
 				"axis": "y",
@@ -204,10 +202,6 @@
 					],
 					"texture": "#end"
 				}
-			},
-			"shade": false,
-			"neoforge_data": {
-				"color": "FFCCCCCC"
 			}
 		},
 		{
@@ -222,6 +216,7 @@
 				4.65,
 				1
 			],
+			"shade_direction_override": "north",
 			"rotation": {
 				"angle": 0,
 				"axis": "y",
@@ -241,10 +236,6 @@
 					],
 					"texture": "#side"
 				}
-			},
-			"shade": false,
-			"neoforge_data": {
-				"color": "FFCCCCCC"
 			}
 		},
 		{
@@ -259,6 +250,7 @@
 				4.65,
 				1
 			],
+			"shade_direction_override": "north",
 			"rotation": {
 				"angle": 0,
 				"axis": "y",
@@ -278,10 +270,6 @@
 					],
 					"texture": "#side"
 				}
-			},
-			"shade": false,
-			"neoforge_data": {
-				"color": "FFCCCCCC"
 			}
 		},
 		{
@@ -296,6 +284,7 @@
 				4.65,
 				-0.06
 			],
+			"shade_direction_override": "north",
 			"rotation": {
 				"angle": 0,
 				"axis": "y",
@@ -315,10 +304,6 @@
 					],
 					"texture": "#end"
 				}
-			},
-			"shade": false,
-			"neoforge_data": {
-				"color": "FFCCCCCC"
 			}
 		},
 		{
@@ -333,6 +318,7 @@
 				4.65,
 				1
 			],
+			"shade_direction_override": "north",
 			"rotation": {
 				"angle": 0,
 				"axis": "y",
@@ -352,10 +338,6 @@
 					],
 					"texture": "#end"
 				}
-			},
-			"shade": false,
-			"neoforge_data": {
-				"color": "FFCCCCCC"
 			}
 		},
 		{
@@ -370,6 +352,7 @@
 				4.65,
 				1
 			],
+			"shade_direction_override": "north",
 			"rotation": {
 				"angle": 0,
 				"axis": "y",
@@ -389,10 +372,6 @@
 					],
 					"texture": "#side"
 				}
-			},
-			"shade": false,
-			"neoforge_data": {
-				"color": "FFCCCCCC"
 			}
 		},
 		{
@@ -407,6 +386,7 @@
 				4.65,
 				1
 			],
+			"shade_direction_override": "north",
 			"rotation": {
 				"angle": 0,
 				"axis": "y",
@@ -426,10 +406,6 @@
 					],
 					"texture": "#side"
 				}
-			},
-			"shade": false,
-			"neoforge_data": {
-				"color": "FFCCCCCC"
 			}
 		},
 		{
@@ -444,6 +420,7 @@
 				4.21,
 				-0.06
 			],
+			"shade_direction_override": "north",
 			"rotation": {
 				"angle": 0,
 				"axis": "y",
@@ -463,10 +440,6 @@
 					],
 					"texture": "#end"
 				}
-			},
-			"shade": false,
-			"neoforge_data": {
-				"color": "FFCCCCCC"
 			}
 		},
 		{
@@ -481,6 +454,7 @@
 				4.21,
 				1
 			],
+			"shade_direction_override": "north",
 			"rotation": {
 				"angle": 0,
 				"axis": "y",
@@ -500,10 +474,6 @@
 					],
 					"texture": "#end"
 				}
-			},
-			"shade": false,
-			"neoforge_data": {
-				"color": "FFCCCCCC"
 			}
 		},
 		{
@@ -518,6 +488,7 @@
 				4.21,
 				1
 			],
+			"shade_direction_override": "north",
 			"rotation": {
 				"angle": 0,
 				"axis": "y",
@@ -537,10 +508,6 @@
 					],
 					"texture": "#side"
 				}
-			},
-			"shade": false,
-			"neoforge_data": {
-				"color": "FFCCCCCC"
 			}
 		},
 		{
@@ -555,6 +522,7 @@
 				4.21,
 				1
 			],
+			"shade_direction_override": "north",
 			"rotation": {
 				"angle": 0,
 				"axis": "y",
@@ -574,10 +542,6 @@
 					],
 					"texture": "#side"
 				}
-			},
-			"shade": false,
-			"neoforge_data": {
-				"color": "FFCCCCCC"
 			}
 		}
 	]

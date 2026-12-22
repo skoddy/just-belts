@@ -24,12 +24,12 @@ import net.minecraft.world.item.ItemStack;
 public abstract class AbstractContainerScreenMixin {
     @WrapOperation(method = "extractTooltip", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;setTooltipForNextFrame(Lnet/minecraft/client/gui/Font;Ljava/util/List;"
-                    + "Ljava/util/Optional;IILnet/minecraft/resources/Identifier;)V"))
+                    + "Ljava/util/Optional;IILnet/minecraft/resources/Identifier;Z)V"))
     private void justbelts$slotTooltip(GuiGraphicsExtractor graphics, Font font, List<Component> lines, Optional<TooltipComponent> image,
-            int x, int y, Identifier style, Operation<Void> original, @Local ItemStack item) {
+            int x, int y, Identifier style, boolean extraSpace, Operation<Void> original, @Local ItemStack item) {
         ItemStack before = FabricTooltips.start(item);
         try {
-            original.call(graphics, font, lines, image, x, y, style);
+            original.call(graphics, font, lines, image, x, y, style, extraSpace);
         } finally {
             FabricTooltips.end(before);
         }

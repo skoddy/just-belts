@@ -38,15 +38,15 @@ public abstract class GuiGraphicsExtractorMixin {
 
     @WrapOperation(
             method = "setTooltipForNextFrame(Lnet/minecraft/client/gui/Font;Ljava/util/List;Ljava/util/Optional;II"
-                    + "Lnet/minecraft/resources/Identifier;)V",
+                    + "Lnet/minecraft/resources/Identifier;Z)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;setTooltipForNextFrameInternal("
                     + "Lnet/minecraft/client/gui/Font;Ljava/util/List;II"
                     + "Lnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;"
-                    + "Lnet/minecraft/resources/Identifier;Z)V"))
+                    + "Lnet/minecraft/resources/Identifier;ZZ)V"))
     private void justbelts$gatherParts(GuiGraphicsExtractor graphics, Font font, List<ClientTooltipComponent> components, int x, int y,
-            ClientTooltipPositioner positioner, Identifier style, boolean replace, Operation<Void> original,
+            ClientTooltipPositioner positioner, Identifier style, boolean replace, boolean extraSpace, Operation<Void> original,
             @Local(argsOnly = true) List<Component> lines) {
-        original.call(graphics, font, FabricTooltips.gather(lines, components), x, y, positioner, style, replace);
+        original.call(graphics, font, FabricTooltips.gather(lines, components), x, y, positioner, style, replace, extraSpace);
     }
 
     /** Overload without an image, used by recipe book ghost slots. Its component list is unmodifiable. */

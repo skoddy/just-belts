@@ -32,7 +32,7 @@ public class JustBeltsNeoForge {
     public JustBeltsNeoForge(IEventBus modEventBus, ModContainer modContainer) {
         ModRegistries.init();
         NeoForgeRegistrar.attach(modEventBus);
-        modContainer.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC);
+        modContainer.registerConfig(ModConfig.Type.SYNCED, ServerConfig.SPEC);
         modEventBus.addListener(NeoForgePayloads::register);
         // belts first, ports depend on them
         BeltManager.stores(BeltStore.KEY, PortStore.KEY);

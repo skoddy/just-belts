@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "B": "justbelts:simple_belt",
     "C": "#c:ingots/copper",

@@ -94,7 +94,7 @@ final class EntranceRouteTests {
         BeltShape planned = route.steps().stream().filter(step -> step.pos().equals(absCurve)).map(BeltRoute.Step::shape).findFirst().orElse(null);
         misses.equal(planned, shape, name + ": planned shape");
         for (BeltRoute.Step step : route.steps()) {
-            helper.setBlock(ModGameTests.relative(helper, step.pos()), ModBlocks.SIMPLE_BELT.get().defaultBlockState()
+            helper.setBlock(helper.relativePos(step.pos()), ModBlocks.SIMPLE_BELT.get().defaultBlockState()
                     .setValue(BeltBlock.FACING, step.facing()).setValue(BeltBlock.SHAPE, step.shape()));
         }
         BlockState laid = helper.getBlockState(curve);
@@ -116,7 +116,7 @@ final class EntranceRouteTests {
             misses.equal(BlockPos.of(linked), abs(helper, entrance), name + (out ? ": takes from it" : ": runs into it"));
         }
         for (BeltRoute.Step step : route.steps()) {
-            helper.setBlock(ModGameTests.relative(helper, step.pos()), Blocks.AIR);
+            helper.setBlock(helper.relativePos(step.pos()), Blocks.AIR);
         }
     }
 

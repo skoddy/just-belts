@@ -2,7 +2,6 @@ package com.skottie.justbelts.conveyor;
 
 import java.util.Map;
 
-import com.mojang.serialization.MapCodec;
 import com.skottie.justbelts.platform.StateChangeAware;
 
 import net.minecraft.core.BlockPos;
@@ -29,7 +28,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * in the {@link com.skottie.linecore.BeltGraph}. {@link #FACING} is the open side of the shaft.
  */
 public class CargoLiftBlock extends HorizontalDirectionalBlock implements StateChangeAware {
-    public static final MapCodec<CargoLiftBlock> CODEC = simpleCodec(CargoLiftBlock::new);
     public static final EnumProperty<LiftPart> PART = EnumProperty.create("part", LiftPart.class);
     /** Set by the store. If true, the inlet is at the top. */
     public static final BooleanProperty DOWN = BlockStateProperties.DOWN;
@@ -44,11 +42,6 @@ public class CargoLiftBlock extends HorizontalDirectionalBlock implements StateC
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(PART, LiftPart.SINGLE).setValue(DOWN, false)
                 .setValue(PORT, Direction.NORTH).setValue(LINK, GateLink.NONE));
-    }
-
-    @Override
-    public MapCodec<CargoLiftBlock> codec() {
-        return CODEC;
     }
 
     @Override

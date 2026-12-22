@@ -19,7 +19,7 @@ public record StoreBlockState(BlockPos store, float yaw, float pitch, int x0, in
         @Nullable ScreenRectangle scissorArea, @Nullable ScreenRectangle bounds, Drawing drawing) implements PictureInPictureRenderState {
     StoreBlockState(BlockPos store, float yaw, float pitch, int x0, int y0, int x1, int y1, float scale, Matrix3x2f pose,
             @Nullable ScreenRectangle scissorArea, Drawing drawing) {
-        this(store, yaw, pitch, x0, y0, x1, y1, scale, pose, scissorArea, PictureInPictureRenderState.getBounds(x0, y0, x1, y1, scissorArea),
+        this(store, yaw, pitch, x0, y0, x1, y1, scale, pose, scissorArea, PictureInPictureRenderState.getBounds(x0, y0, x1, y1, pose, scissorArea),
                 drawing);
     }
 

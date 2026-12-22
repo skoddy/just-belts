@@ -84,7 +84,7 @@ public final class BeltItems {
         poses.translate(x, y + look.lift() * size, z);
         poses.scale(scale, scale, scale);
         if (look.flat()) {
-            poses.mulPose(Axis.XP.rotationDegrees(-90));
+            poses.rotateDegrees(Axis.XP, -90);
         }
         look.state().submit(poses, collector, light, OverlayTexture.NO_OVERLAY, 0);
         poses.popPose();

@@ -4,7 +4,10 @@ import com.skottie.justbelts.JustBelts;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** Gameplay options for server owners. Synced to clients, which need them to render lifts. */
+/**
+ * Server settings. {@code SYNCED} means one file per world (in {@code syncedconfig}, overrides the global one), sent to
+ * clients on join. They need the values to draw lifts correctly.
+ */
 public final class ServerConfig {
     private static final String TRANSLATION_PREFIX = JustBelts.MODID + ".configuration.";
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();

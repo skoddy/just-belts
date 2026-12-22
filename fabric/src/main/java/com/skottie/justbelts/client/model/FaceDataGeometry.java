@@ -46,7 +46,7 @@ final class FaceDataGeometry implements UnbakedGeometry {
                 FaceData data = faceData.get(index).getOrDefault(face.getKey(), FaceData.DEFAULT);
                 // bake faces one by one to know which quad belongs to which face
                 CuboidModelElement single = new CuboidModelElement(element.from(), element.to(), Map.of(face.getKey(), face.getValue()),
-                        element.rotation(), element.shade(), element.lightEmission());
+                        element.rotation(), element.shadeDirectionOverride(), element.lightEmission());
                 QuadCollection quads = UnbakedCuboidGeometry.bake(List.of(single), slots, baker, state, name);
                 for (Direction cull : CULL_FACES) {
                     for (BakedQuad quad : quads.getQuads(cull)) {

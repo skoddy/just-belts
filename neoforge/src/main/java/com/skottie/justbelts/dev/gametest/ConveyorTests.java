@@ -41,7 +41,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -1211,7 +1211,7 @@ final class ConveyorTests {
     /** Entities on a belt settle within a few ticks and then move at belt speed. */
     private static void ride(GameTestHelper helper) {
         straight(helper, START, Direction.EAST, 7);
-        ArmorStand rider = helper.spawn(EntityType.ARMOR_STAND, Vec3.atLowerCornerOf(START).add(0.5, BeltBlock.SURFACE, 0.5));
+        ArmorStand rider = helper.spawn(EntityTypes.ARMOR_STAND, Vec3.atLowerCornerOf(START).add(0.5, BeltBlock.SURFACE, 0.5));
         int settle = 15;
         int measured = TICKS_PER_BLOCK * 3;
         double[] from = new double[1];
@@ -1596,7 +1596,7 @@ final class ConveyorTests {
         assertStep(helper, steps.get(3), START.east(3), BeltShape.RAMP_DOWN, "down after it");
         assertStep(helper, steps.get(4), START.east(4), BeltShape.STRAIGHT, "on at the end");
         for (BeltRoute.Step step : steps) {
-            helper.setBlock(ModGameTests.relative(helper, step.pos()), belt(step.facing(), step.shape()));
+            helper.setBlock(helper.relativePos(step.pos()), belt(step.facing(), step.shape()));
         }
         BeltLinks.Lookup lookup = belts(helper)::beltAt;
         for (int i = 0; i + 1 < steps.size(); i++) {
@@ -1642,7 +1642,7 @@ final class ConveyorTests {
     private static void assertLinked(GameTestHelper helper, BeltRoute.Route route) {
         List<BeltRoute.Step> steps = route.steps();
         for (BeltRoute.Step step : steps) {
-            helper.setBlock(ModGameTests.relative(helper, step.pos()), belt(step.facing(), step.shape()));
+            helper.setBlock(helper.relativePos(step.pos()), belt(step.facing(), step.shape()));
         }
         BeltLinks.Lookup lookup = belts(helper)::beltAt;
         for (int i = 0; i + 1 < steps.size(); i++) {

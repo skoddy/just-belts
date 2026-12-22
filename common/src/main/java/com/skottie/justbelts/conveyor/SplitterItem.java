@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
@@ -67,7 +68,7 @@ public class SplitterItem extends BlockItem {
             level.playSound(null, pos, SoundEvents.METAL_PLACE, SoundSource.BLOCKS, 1, 1);
             if (!player.hasInfiniteMaterials()) {
                 context.getItemInHand().shrink(1);
-                player.getInventory().placeItemBackInInventory(new ItemStack(belt));
+                player.getInventory().placeItemBackInInventory(new ItemStack(belt), Prediction.SERVER_ONLY);
             }
         }
         return InteractionResult.SUCCESS;

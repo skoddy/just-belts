@@ -96,18 +96,18 @@ public final class StructureTour {
             // overview from above
             minecraft.player.connection.sendCommand("tp @s " + (x + 2) + " " + (GROUND + 7) + " -5 -50 42");
         } else if (phase == RUN) {
-            Screenshot.grab(minecraft.gameDirectory, "tour_" + name + ".png", minecraft.getMainRenderTarget(), 1,
+            Screenshot.grab(minecraft.gameDirectory, "tour_" + name + ".png", minecraft.gameRenderer.mainRenderTarget(), 1,
                     message -> JustBelts.LOGGER.info("[tour] {}: {}", name, message.getString()));
         } else if (phase == RUN + 5 && VIEW_AT != null) {
             // relative to the block center, tp only centers whole numbers
             minecraft.player.connection.sendCommand("tp @s " + (x + 0.5 + VIEW_AT[0]) + " " + (GROUND + VIEW_AT[1]) + " " + (0.5 + VIEW_AT[2])
                     + " " + VIEW_AT[3] + " " + VIEW_AT[4]);
         } else if (phase == RUN + 30 && VIEW_AT != null) {
-            Screenshot.grab(minecraft.gameDirectory, "tour_" + name + "_view.png", minecraft.getMainRenderTarget(), 1,
+            Screenshot.grab(minecraft.gameDirectory, "tour_" + name + "_view.png", minecraft.gameRenderer.mainRenderTarget(), 1,
                     message -> JustBelts.LOGGER.info("[tour] {} view: {}", name, message.getString()));
         } else if (VIEW_AT != null && phase > RUN + 30 && phase <= RUN + 30 + BURST * BURST_EVERY && (phase - RUN - 30) % BURST_EVERY == 0) {
             int shot = (phase - RUN - 30) / BURST_EVERY;
-            Screenshot.grab(minecraft.gameDirectory, "tour_" + name + "_view_" + shot + ".png", minecraft.getMainRenderTarget(), 1,
+            Screenshot.grab(minecraft.gameDirectory, "tour_" + name + "_view_" + shot + ".png", minecraft.gameRenderer.mainRenderTarget(), 1,
                     message -> JustBelts.LOGGER.info("[tour] {} view {}: {}", name, shot, message.getString()));
         }
     }

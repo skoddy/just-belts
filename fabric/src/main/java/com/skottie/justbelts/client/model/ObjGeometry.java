@@ -20,6 +20,7 @@ import net.minecraft.client.resources.model.geometry.QuadCollection;
 import net.minecraft.client.resources.model.geometry.UnbakedGeometry;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.client.resources.model.sprite.TextureSlots;
+import net.minecraft.core.Direction;
 import net.minecraft.util.LightCoordsUtil;
 
 /**
@@ -55,14 +56,15 @@ final class ObjGeometry implements UnbakedGeometry {
             emitter.cullFace(quad.cullFace());
             emitter.nominalFace(quad.direction());
             emitter.tintIndex(quad.tintIndex());
-            emitter.diffuseShade(quad.shade());
+            // unshaded quads are lit like the top face, same as in NeoForge's OBJ loader
+            emitter.shadeDirectionOverride(quad.shade() ? null : Direction.UP);
             material(emitter, material);
             emitter.emit();
         }
         return new MeshQuadCollection(baked.immutableCopy());
     }
 
-    /** Same as {@code BakedQuad.MaterialInfo.of}. */
+    /** Same values as {@code BakedQuad.MaterialInfo.of}. */
     static void material(QuadEmitter emitter, Material.Baked material) {
         TextureAtlasSprite sprite = material.sprite();
         QuadAtlas atlas = QuadAtlas.ofLocation(sprite.atlasLocation());
@@ -70,10 +72,16 @@ final class ObjGeometry implements UnbakedGeometry {
         emitter.animated(sprite.contents().isAnimated());
         Transparency transparency = material.forceTranslucent() ? Transparency.TRANSLUCENT : sprite.transparency();
         emitter.chunkLayer(ChunkSectionLayer.byTransparency(transparency));
+        boolean translucent = transparency.hasTranslucent();
         if (atlas == QuadAtlas.BLOCK) {
-            emitter.itemRenderType(transparency.hasTranslucent() ? Sheets.translucentBlockItemSheet() : Sheets.cutoutBlockItemSheet());
+            emitter.itemRenderType(translucent ? Sheets.translucentBlockItemSheet() : Sheets.cutoutBlockItemSheet());
+            emitter.itemGlintRenderType(translucent ? Sheets.translucentBlockItemGlintSheet() : Sheets.cutoutBlockItemGlintSheet());
+            emitter.itemGlintSpecialRenderType(translucent ? Sheets.translucentBlockItemGlintSpecialSheet()
+                    : Sheets.cutoutBlockItemGlintSpecialSheet());
         } else {
-            emitter.itemRenderType(transparency.hasTranslucent() ? Sheets.translucentItemSheet() : Sheets.cutoutItemSheet());
+            emitter.itemRenderType(translucent ? Sheets.translucentItemSheet() : Sheets.cutoutItemSheet());
+            emitter.itemGlintRenderType(translucent ? Sheets.translucentItemGlintSheet() : Sheets.cutoutItemGlintSheet());
+            emitter.itemGlintSpecialRenderType(translucent ? Sheets.translucentItemGlintSpecialSheet() : Sheets.cutoutItemGlintSpecialSheet());
         }
     }
 }

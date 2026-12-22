@@ -18,13 +18,13 @@ import com.skottie.justbelts.conveyor.SplitterFiltersPayload;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -105,7 +105,7 @@ public final class ClientSplitters {
                     minecraft.getItemModelResolver().updateForTopItem(picture, stack, ItemDisplayContext.GUI, level, null, 0);
                     tags.add(new Tag((float) (splitter.getX() + 0.5 - camera.x), (float) (splitter.getY() + 0.5 - camera.y),
                             (float) (splitter.getZ() + 0.5 - camera.z), side, picture,
-                            LevelRenderer.getLightCoords(level, splitter.relative(side))));
+                            LightCoordsUtil.getLightCoords(level, splitter.relative(side))));
                 }
             }
         }

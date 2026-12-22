@@ -165,6 +165,10 @@ class ObjMeshTest {
         assertTrue(problems.isEmpty(), "slots without a texture: " + problems);
     }
 
+    /**
+     * None of our cuboid models use NeoForge's face data on 26.3, they use {@code shade_direction_override}. The reader
+     * still supports it.
+     */
     @Test
     void readsFaceData() throws IOException {
         List<String> colored = new ArrayList<>();
@@ -182,7 +186,7 @@ class ObjMeshTest {
                 }
             }
         }
-        assertEquals(7, colored.size(), "models with face data: " + colored);
+        assertEquals(List.of(), colored, "models with face data");
         FaceData read = FaceData.read(
                 JsonParser.parseString("{\"color\": \"FF808080\", \"light_emission\": 7, \"ambient_occlusion\": false}"));
         assertEquals(new FaceData(0xFF808080, 7, false), read);

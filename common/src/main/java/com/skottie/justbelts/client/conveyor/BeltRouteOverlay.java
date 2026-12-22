@@ -94,7 +94,7 @@ public final class BeltRouteOverlay {
         BeltBendControl.shown(route.bend());
         Component refused = BeltItem.refusal(route);
         if (refused != null) {
-            minecraft.gui.setOverlayMessage(refused, false);
+            minecraft.gui.hud.setOverlayMessage(refused, false);
         }
         BeltBlock block = (BeltBlock) item.getBlock();
         ClientPlatform.INSTANCE.putRenderData(levelState, PREVIEW, new Preview(route.steps(), states(route.steps(), block),

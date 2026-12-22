@@ -82,7 +82,7 @@ public final class ViewShot {
         } else if (phase >= SHOT_AT && (phase - SHOT_AT) % BURST_EVERY == 0 && (phase - SHOT_AT) / BURST_EVERY <= BURST && spot != null) {
             int frame = (phase - SHOT_AT) / BURST_EVERY;
             String name = "view_" + shot + (frame == 0 ? "" : "_" + frame) + ".png";
-            Screenshot.grab(minecraft.gameDirectory, name, minecraft.getMainRenderTarget(), 1,
+            Screenshot.grab(minecraft.gameDirectory, name, minecraft.gameRenderer.mainRenderTarget(), 1,
                     message -> JustBelts.LOGGER.info("[view shot] {}", message.getString()));
         }
     }

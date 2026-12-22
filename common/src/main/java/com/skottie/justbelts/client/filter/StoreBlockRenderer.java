@@ -9,12 +9,12 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
-import com.mojang.blaze3d.pipeline.ColorTargetState;
-import com.mojang.blaze3d.pipeline.DepthStencilState;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.QuadInstance;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.client.platform.ClientPlatform;
 
@@ -22,7 +22,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
@@ -30,7 +29,6 @@ import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
-import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -72,10 +70,6 @@ public final class StoreBlockRenderer extends PictureInPictureRenderer<StoreBloc
     private static final int PORT_DIM = 0xFFA6A6A6;
     /** Blocks whose block entity renderer threw an exception. They use the plain cube from then on. */
     private static final Set<Block> FAILED = new HashSet<>();
-
-    public StoreBlockRenderer(MultiBufferSource.BufferSource bufferSource) {
-        super(bufferSource);
-    }
 
     /** Whether the store has a model or a working block entity renderer. */
     static boolean drawable(ClientLevel level, BlockPos pos) {
@@ -136,26 +130,25 @@ public final class StoreBlockRenderer extends PictureInPictureRenderer<StoreBloc
     }
 
     @Override
-    protected void renderToTexture(StoreBlockState view, PoseStack poseStack) {
+    protected void renderToTexture(StoreBlockState view, PoseStack poseStack, SubmitNodeCollector collector) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         if (level == null) {
             return;
         }
         StoreBlockState.Drawing drawing = view.drawing();
-        minecraft.gameRenderer.getLighting().setupFor(Lighting.Entry.ITEMS_3D);
-        FeatureRenderDispatcher features = minecraft.gameRenderer.getFeatureRenderDispatcher();
-        SubmitNodeCollector collector = features.getSubmitNodeStorage();
+        minecraft.gameRenderer.lighting().setupFor(Lighting.Entry.ITEMS_3D);
         // flip y, viewer at +z, same as in StoreView
         poseStack.scale(1.0F, -1.0F, -1.0F);
-        poseStack.mulPose(new Quaternionf().rotateX(view.pitch()).rotateY(view.yaw()));
+        poseStack.rotate(new Quaternionf().rotateX(view.pitch()).rotateY(view.yaw()));
         Vector3f focus = drawing.focus();
         poseStack.translate(-focus.x, -focus.y, -focus.z);
+        submitQuads(poseStack, collector, SOLID, drawing.solid());
+        submitQuads(poseStack, collector, RenderTypes.debugQuads(), drawing.translucent());
         for (StoreBlockState.Port port : drawing.ports()) {
             submitPort(poseStack, collector, port);
         }
         if (drawing.real()) {
-            poseStack.pushPose();
             poseStack.translate(-0.5F, -0.5F, -0.5F);
             submitBlock(minecraft, level, view.store(), poseStack, collector);
             Direction partner = drawing.partner();
@@ -163,14 +156,7 @@ public final class StoreBlockRenderer extends PictureInPictureRenderer<StoreBloc
                 poseStack.translate(partner.getStepX(), partner.getStepY(), partner.getStepZ());
                 submitBlock(minecraft, level, view.store().relative(partner), poseStack, collector);
             }
-            poseStack.popPose();
         }
-        // flush the block model first so the face colors are drawn on top
-        features.renderAllFeatures();
-        bufferSource.endBatch();
-        submitQuads(poseStack, collector, SOLID, drawing.solid());
-        submitQuads(poseStack, collector, RenderTypes.debugQuads(), drawing.translucent());
-        features.renderAllFeatures();
     }
 
     private static void submitQuads(PoseStack poseStack, SubmitNodeCollector collector, RenderType type, List<StoreBlockState.Quad> quads) {

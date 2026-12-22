@@ -836,7 +836,7 @@ final class PortTests {
         helper.assertValueEqual(first.pos(), helper.absolutePos(at), "its first block is the port's");
         helper.assertValueEqual(first.shape(), BeltShape.CURVE_RIGHT, "it turns there, its back to the store");
         for (BeltRoute.Step step : route.steps()) {
-            belt(helper, ModGameTests.relative(helper, step.pos()), step.facing(), step.shape());
+            belt(helper, helper.relativePos(step.pos()), step.facing(), step.shape());
         }
         helper.assertBlockProperty(at, BeltBlock.SHAPE, BeltShape.CURVE_RIGHT);
         helper.assertValueEqual(role(helper, at), PortRole.OUTPUT, "a curve out of the store: output");

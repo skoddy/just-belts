@@ -4,7 +4,6 @@ import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
 
-import com.mojang.serialization.MapCodec;
 import com.skottie.justbelts.conveyor.BeltBlock;
 
 import net.minecraft.core.BlockPos;
@@ -32,7 +31,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * {@link PortStore} the whole time.
  */
 public class CargoPortBlock extends HorizontalDirectionalBlock {
-    public static final MapCodec<CargoPortBlock> CODEC = simpleCodec(CargoPortBlock::new);
     /** In pixels. */
     public static final int DEPTH = 3;
     /** By store side. */
@@ -41,11 +39,6 @@ public class CargoPortBlock extends HorizontalDirectionalBlock {
     public CargoPortBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
-    }
-
-    @Override
-    public MapCodec<CargoPortBlock> codec() {
-        return CODEC;
     }
 
     @Override

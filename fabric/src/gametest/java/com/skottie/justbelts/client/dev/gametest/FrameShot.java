@@ -19,7 +19,7 @@ final class FrameShot {
     static void take(ClientGameTestContext context, String name) {
         AtomicBoolean written = new AtomicBoolean();
         String file = String.format("%04d_%s.png", taken++, name);
-        context.runOnClient(minecraft -> Screenshot.grab(minecraft.gameDirectory, file, minecraft.getMainRenderTarget(), 1, message -> written.set(true)));
+        context.runOnClient(minecraft -> Screenshot.grab(minecraft.gameDirectory, file, minecraft.gameRenderer.mainRenderTarget(), 1, message -> written.set(true)));
         context.waitFor(minecraft -> written.get());
     }
 }

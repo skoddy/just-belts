@@ -62,7 +62,7 @@ public final class NeoForgeRegistrar<R> implements Registrar<R> {
 
         @Override
         public ResourceKey<R> key() {
-            return holder.getKey();
+            return holder.key();
         }
     }
 

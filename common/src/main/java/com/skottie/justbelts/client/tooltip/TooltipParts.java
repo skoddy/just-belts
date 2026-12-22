@@ -170,7 +170,7 @@ public final class TooltipParts {
         public record Key(InputConstants.Key key, Component name) {
             public static Key of(KeyMapping mapping) {
                 InputConstants.Key key = ClientPlatform.INSTANCE.boundKey(mapping);
-                return new Key(key, key.getType() == InputConstants.Type.KEYSYM ? shortName(key.getValue(), mapping.getTranslatedKeyMessage())
+                return new Key(key, key.getType() == InputConstants.Type.KEYBOARD ? shortName(key.getValue(), mapping.getTranslatedKeyMessage())
                         : mapping.getTranslatedKeyMessage());
             }
 

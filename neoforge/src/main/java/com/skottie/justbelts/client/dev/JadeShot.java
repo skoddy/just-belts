@@ -75,7 +75,7 @@ public final class JadeShot {
                     + ", on a port: " + BeltBlock.hitsPort(minecraft.level.getBlockState(block.getBlockPos()), block.getBlockPos(), block)
                     : String.valueOf(minecraft.hitResult);
             JustBelts.LOGGER.info("[jade shot] {}: {}", name, hit);
-            Screenshot.grab(minecraft.gameDirectory, "jade_" + name + ".png", minecraft.getMainRenderTarget(), 1,
+            Screenshot.grab(minecraft.gameDirectory, "jade_" + name + ".png", minecraft.gameRenderer.mainRenderTarget(), 1,
                     message -> JustBelts.LOGGER.info("[jade shot] {}", message.getString()));
         }));
     }

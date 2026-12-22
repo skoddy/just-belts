@@ -9,6 +9,7 @@ import com.skottie.justbelts.registry.RegistryEntry;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.common.Tags;
@@ -22,7 +23,7 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
 
     @Override
     protected void addTags(HolderLookup.Provider registries) {
-        List<Block> devices = ModBlocks.BLOCKS.entries().stream().<Block>map(RegistryEntry::get).toList();
+        List<ResourceKey<Block>> devices = ModBlocks.BLOCKS.entries().stream().map(RegistryEntry::key).toList();
 
         tag(BlockTags.MINEABLE_WITH_PICKAXE).addAll(devices);
         // Block data is stored by position and would be left behind. Pistons are already blocked by the push reaction.

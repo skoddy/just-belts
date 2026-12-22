@@ -5,11 +5,6 @@ import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
 
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.DataResult;
-import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
-
 import com.skottie.justbelts.manager.BeltManager;
 import com.skottie.justbelts.platform.BreakAware;
 import com.skottie.justbelts.platform.StateChangeAware;
@@ -54,11 +49,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Conveyor belt. No block entity: the belt is part of the {@link BeltStore} and its cargo is rendered from there. */
 public class BeltBlock extends HorizontalDirectionalBlock implements BreakAware, StateChangeAware {
-    private static final Codec<BeltTier> TIER_CODEC = Codec.STRING.comapFlatMap(name -> Arrays.stream(BeltTier.values())
-            .filter(tier -> tier.name().equals(name)).findFirst().map(DataResult::success)
-            .orElseGet(() -> DataResult.error(() -> "Unknown belt tier: " + name)), BeltTier::name);
-    public static final MapCodec<BeltBlock> CODEC = RecordCodecBuilder.mapCodec(instance -> instance
-            .group(propertiesCodec(), TIER_CODEC.fieldOf("tier").forGetter(BeltBlock::tier)).apply(instance, BeltBlock::new));
     public static final EnumProperty<BeltShape> SHAPE = EnumProperty.create("shape", BeltShape.class);
     /**
      * Side of the cargo port sharing this block, if any. Port data is in {@link com.skottie.justbelts.port.PortStore}.
@@ -94,11 +84,6 @@ public class BeltBlock extends HorizontalDirectionalBlock implements BreakAware,
 
     public BeltTier tier() {
         return tier;
-    }
-
-    @Override
-    public MapCodec<BeltBlock> codec() {
-        return CODEC;
     }
 
     @Override
@@ -307,9 +292,9 @@ public class BeltBlock extends HorizontalDirectionalBlock implements BreakAware,
     }
 
     @Override
-    protected void spawnDestroyParticles(Level level, Player player, BlockPos pos, BlockState state) {
+    public void spawnDestroyByEntityParticles(Level level, @Nullable Entity entity, BlockPos pos, BlockState state) {
         Direction store = state.getValue(PORT).store();
-        super.spawnDestroyParticles(level, player, pos, store != null && aimsAtPort(state, pos, player)
+        super.spawnDestroyByEntityParticles(level, entity, pos, store != null && aimsAtPort(state, pos, entity)
                 ? ModBlocks.CARGO_PORT.get().defaultBlockState().setValue(CargoPortBlock.FACING, store.getOpposite()) : state);
     }
 
