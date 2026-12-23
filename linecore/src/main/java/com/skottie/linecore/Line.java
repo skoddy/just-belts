@@ -40,11 +40,13 @@ final class Line implements TransportLine.Sink {
     long askedAt = -1;
     Taker[] takers = new Taker[0];
     Line next;
-    Junction splitter;
-    /** This line as an input of {@link #splitter}. */
+    Junction junction;
+    /** This line as an input of {@link #junction}. */
     Inlet inlet;
     /** Gate at the end. */
     Gate gate;
+    /** Whether it only leads from a taker in the center of its cell to the junction that follows. */
+    boolean secondHalf;
     /** Lines forming a loop with this one, or null. */
     Line[] ring;
     boolean awake;
@@ -214,11 +216,11 @@ final class Line implements TransportLine.Sink {
                 return true;
             }
         }
-        if (part(cargo)) {
+        if (heldBack() || part(cargo)) {
             return false;
         }
-        if (splitter != null) {
-            return splitter.accept(this, cargo, overshoot);
+        if (junction != null) {
+            return junction.accept(this, cargo, overshoot);
         }
         if (gate != null) {
             return gate.hold(cargo);
@@ -270,7 +272,7 @@ final class Line implements TransportLine.Sink {
                 break;
             }
             ahead += line.belt.length();
-            line = line.splitter == null && line.gate == null ? line.next : null;
+            line = line.junction == null && line.gate == null ? line.next : null;
         }
         return beatBehind(this, 0, own, 0);
     }
@@ -358,7 +360,7 @@ final class Line implements TransportLine.Sink {
         if (next != null) {
             return reserveBefore(next);
         }
-        if (splitter != null || lead < 0) {
+        if (junction != null || lead < 0) {
             return 0;
         }
         return END_MARGIN + lead;
@@ -390,13 +392,22 @@ final class Line implements TransportLine.Sink {
     void offerFromBeyond() {
         int cargo = next.belt.item(next.belt.count() - 1);
         for (Taker taker : takers) {
-            if (taker.take(cargo)) {
+            if (taker.ready(cargo) && taker.take(cargo)) {
                 next.belt.leaveTail();
                 next.log(BeltEvents.TAKEN_AT_START, cargo, 0, 0);
                 graph.wake(next);
                 return;
             }
         }
+    }
+
+    private boolean heldBack() {
+        for (Taker taker : takers) {
+            if (taker.holds()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean wanted(int cargo) {

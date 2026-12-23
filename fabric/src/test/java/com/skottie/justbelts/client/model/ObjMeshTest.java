@@ -161,7 +161,7 @@ class ObjMeshTest {
             }
             read++;
         }
-        assertEquals(138, read, "the mod's OBJ models");
+        assertEquals(149, read, "the mod's OBJ models");
         assertTrue(problems.isEmpty(), "slots without a texture: " + problems);
     }
 

@@ -51,6 +51,11 @@ public final class ModGameTests {
             PortTests.register();
             EntranceRouteTests.register();
             JunctionTests.register();
+            CargoJunctionTests.register();
+            JunctionRuleTests.register();
+            JunctionScreenTests.register();
+            ShredderTests.register();
+            SensorTests.register();
             CreativeTests.register();
             RecipeTests.register();
             CompatTests.register();

@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.function.BiConsumer;
+import java.util.stream.Stream;
 
 import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.client.conveyor.BeltModel;
@@ -17,9 +18,10 @@ import com.skottie.justbelts.conveyor.BeltLinks;
 import com.skottie.justbelts.conveyor.BeltShape;
 import com.skottie.justbelts.conveyor.BeltTier;
 import com.skottie.justbelts.conveyor.BeltBlock;
+import com.skottie.justbelts.conveyor.CargoJunctionBlock;
 import com.skottie.justbelts.conveyor.CargoLiftBlock;
+import com.skottie.justbelts.conveyor.CargoShredderBlock;
 import com.skottie.justbelts.conveyor.GateLink;
-import com.skottie.justbelts.conveyor.JunctionBlock;
 import com.skottie.justbelts.conveyor.LiftPart;
 import com.skottie.justbelts.port.CargoPortSide;
 import com.skottie.justbelts.port.CargoPortBlock;
@@ -42,18 +44,19 @@ import net.minecraft.client.data.models.model.TextureSlot;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelDispatcher;
 import net.minecraft.client.renderer.block.dispatch.VariantMutator;
 import net.minecraft.client.renderer.block.dispatch.multipart.KeyValueCondition;
+import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.Direction;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 
 /** Block states and item models. Assembles the blocks from the model parts in {@code models/block}. */
 public class ModModelProvider extends ModelProvider {
     private static final TextureSlot BELT_SURFACE = TextureSlot.create("belt");
+    private static final TextureSlot HULL = TextureSlot.create("hull");
     /** Models face north. Uses a fixed order for reproducible output. */
     private static final Map<Direction, VariantMutator> FACINGS = new EnumMap<>(Map.of(
             Direction.NORTH, BlockModelGenerators.NOP, Direction.EAST, BlockModelGenerators.Y_ROT_90,
@@ -98,9 +101,10 @@ public class ModModelProvider extends ModelProvider {
         beltItem(itemModels, ModItems.LIGHTSPEED_BELT.get(), "lightspeed_belt_straight", BeltTier.LIGHTSPEED);
         cargoLift(blockModels, itemModels);
         cargoPort(blockModels, itemModels);
-        junction(blockModels, itemModels, ModBlocks.SPLITTER.get(), ModItems.SPLITTER.get(), false);
-        junction(blockModels, itemModels, ModBlocks.FILTER_SPLITTER.get(), ModItems.FILTER_SPLITTER.get(), false);
-        junction(blockModels, itemModels, ModBlocks.MERGER.get(), ModItems.MERGER.get(), true);
+        junction(blockModels, itemModels);
+        shredder(blockModels, itemModels);
+        itemModels.itemModelOutput.accept(ModItems.CARGO_SENSOR.get(), ItemModelUtils.composite(
+                ItemModelUtils.plainModel(JustBelts.id("block/cargo_sensor_item")), ItemModelUtils.plainModel(JustBelts.id("block/cargo_sensor_item_eyes"))));
         // dev blocks are plain cubes and not part of the release jar
         getKnownBlocks().filter(block -> ModBlocks.BLOCKS.entries().stream().noneMatch(entry -> block.is(entry.key())))
                 .forEach(block -> blockModels.createTrivialCube(block.value()));
@@ -172,6 +176,7 @@ public class ModModelProvider extends ModelProvider {
             }
         }
         beltPort(parts);
+        beltSensor(parts);
         blockModels.blockStateOutput.accept(parts);
     }
 
@@ -278,16 +283,19 @@ public class ModModelProvider extends ModelProvider {
     /** Lamps for a link state, plus the belt piece if a block is directly connected. */
     private static void liftLamp(MultiPartGenerator parts, Direction port, LiftPart part, String role) {
         for (GateLink link : GateLink.values()) {
-            Identifier model = switch (link) {
-                case LINKED, JOINED -> JustBelts.id("block/entrance_lamp_" + role);
-                case NONE -> JustBelts.id("block/entrance_lamp_" + role + "_dim");
-                case WRONG -> ENTRANCE_LAMP_WRONG;
-            };
             lamp(parts::with, BlockModelGenerators.condition().term(CargoLiftBlock.PORT, port).term(CargoLiftBlock.PART, part)
-                    .term(CargoLiftBlock.LINK, link), model, FACINGS.get(port));
+                    .term(CargoLiftBlock.LINK, link), entranceLamp(link, role), FACINGS.get(port));
         }
         parts.with(BlockModelGenerators.condition().term(CargoLiftBlock.PORT, port).term(CargoLiftBlock.PART, part)
                 .term(CargoLiftBlock.LINK, GateLink.JOINED), BlockModelGenerators.plainVariant(link(port)));
+    }
+
+    private static Identifier entranceLamp(GateLink link, String role) {
+        return switch (link) {
+            case LINKED, JOINED -> JustBelts.id("block/entrance_lamp_" + role);
+            case NONE -> JustBelts.id("block/entrance_lamp_" + role + "_dim");
+            case WRONG -> ENTRANCE_LAMP_WRONG;
+        };
     }
 
     /** One model per side, because the tint index differs. */
@@ -356,34 +364,71 @@ public class ModModelProvider extends ModelProvider {
         }
     }
 
-    /**
-     * Splitters and mergers: an entrance block with four openings. Lamps depend on the link state of each side. Only
-     * unlinked sides have a static curtain.
-     */
-    private static void junction(BlockModelGenerators blockModels, ItemModelGenerators itemModels, Block block, Item item, boolean merges) {
-        MultiPartGenerator parts = MultiPartGenerator.multiPart(block);
-        parts.with(BlockModelGenerators.plainVariant(ENTRANCE_BODY));
-        for (Map.Entry<Direction, VariantMutator> side : FACINGS.entrySet()) {
-            EnumProperty<GateLink> link = JunctionBlock.SIDES.get(side.getKey());
-            parts.with(BlockModelGenerators.plainVariant(ENTRANCE_OPEN).with(side.getValue()));
-            lamp(parts::with, BlockModelGenerators.condition().term(link, GateLink.WRONG), ENTRANCE_LAMP_WRONG, side.getValue());
-            parts.with(BlockModelGenerators.condition().term(link, GateLink.NONE, GateLink.WRONG),
-                    BlockModelGenerators.plainVariant(ENTRANCE_CURTAIN).with(side.getValue()));
-            // belts draw their own piece in the opening, blocks need it here
-            parts.with(BlockModelGenerators.condition().term(link, GateLink.JOINED), BlockModelGenerators.plainVariant(link(side.getKey())));
-            for (Direction facing : FACINGS.keySet()) {
-                // splitters have one input at the back, mergers have one output at the front
-                boolean input = merges ? side.getKey() != facing : side.getKey() == facing.getOpposite();
-                String role = input ? "in" : "out";
-                lamp(parts::with, BlockModelGenerators.condition().term(link, GateLink.LINKED, GateLink.JOINED)
-                        .term(HorizontalDirectionalBlock.FACING, facing), JustBelts.id("block/entrance_lamp_" + role), side.getValue());
-                lamp(parts::with, BlockModelGenerators.condition().term(link, GateLink.NONE).term(HorizontalDirectionalBlock.FACING, facing),
-                        JustBelts.id("block/entrance_lamp_" + role + "_dim"), side.getValue());
+    /** The two heads of a sensor and their light. The brighter eyes for a package in the beam are drawn separately. */
+    private static void beltSensor(BeltParts parts) {
+        for (Direction facing : FACINGS.keySet()) {
+            parts.with(BlockModelGenerators.condition().term(BeltBlock.PORT, CargoPortSide.SENSOR).term(BeltBlock.FACING, facing),
+                    BlockModelGenerators.plainVariant(JustBelts.id("block/cargo_sensor")).with(FACINGS.get(facing)));
+            for (boolean stopped : new boolean[] {false, true}) {
+                parts.with(BlockModelGenerators.condition().term(BeltBlock.PORT, CargoPortSide.SENSOR).term(BeltBlock.FACING, facing)
+                        .term(BeltBlock.UNLINKED, stopped), BlockModelGenerators.plainVariant(JustBelts.id("block/cargo_sensor_eyes_"
+                                + (stopped ? "stopped" : "idle"))).with(FACINGS.get(facing)));
             }
         }
+    }
+
+    /**
+     * An entrance block with four openings. A free side has no lamps and a static curtain without a sign. The belt piece is shown at
+     * every side in use: the one of a belt there is a little larger and hides it.
+     */
+    private static void junction(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
+        MultiPartGenerator parts = MultiPartGenerator.multiPart(ModBlocks.CARGO_JUNCTION.get());
+        parts.with(BlockModelGenerators.plainVariant(ENTRANCE_BODY));
+        for (Map.Entry<Direction, VariantMutator> side : FACINGS.entrySet()) {
+            EnumProperty<CargoJunctionBlock.Side> way = CargoJunctionBlock.SIDES.get(side.getKey());
+            parts.with(BlockModelGenerators.plainVariant(ENTRANCE_OPEN).with(side.getValue()));
+            parts.with(BlockModelGenerators.condition().term(way, CargoJunctionBlock.Side.NONE),
+                    BlockModelGenerators.plainVariant(ENTRANCE_CURTAIN).with(side.getValue()));
+            lamp(parts::with, BlockModelGenerators.condition().term(way, CargoJunctionBlock.Side.IN, CargoJunctionBlock.Side.IN_SECOND),
+                    JustBelts.id("block/entrance_lamp_in"), side.getValue());
+            lamp(parts::with, BlockModelGenerators.condition().term(way, CargoJunctionBlock.Side.OUT, CargoJunctionBlock.Side.OUT_SECOND),
+                    JustBelts.id("block/entrance_lamp_out"), side.getValue());
+            parts.with(BlockModelGenerators.condition().term(way, CargoJunctionBlock.Side.IN, CargoJunctionBlock.Side.IN_SECOND,
+                    CargoJunctionBlock.Side.OUT, CargoJunctionBlock.Side.OUT_SECOND),
+                    BlockModelGenerators.plainVariant(JustBelts.id("block/junction_link_" + side.getKey().getSerializedName())));
+        }
         blockModels.blockStateOutput.accept(parts);
-        itemModels.itemModelOutput.accept(item, ItemModelUtils.composite(ItemModelUtils.plainModel(ENTRANCE_BODY),
-                ItemModelUtils.plainModel(JustBelts.id(merges ? "block/entrance_item_merger" : "block/entrance_item_splitter"))));
+        itemModels.itemModelOutput.accept(ModItems.CARGO_JUNCTION.get(), ItemModelUtils.composite(ItemModelUtils.plainModel(ENTRANCE_BODY),
+                ItemModelUtils.plainModel(JustBelts.id("block/junction_item"))));
+    }
+
+    /** An entrance block with a darker hull and one opening. The rollers in it are drawn separately, only the item has them in its model. */
+    private static void shredder(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
+        MultiPartGenerator parts = MultiPartGenerator.multiPart(ModBlocks.CARGO_SHREDDER.get());
+        List<Identifier> housing = List.of(darkHull(blockModels, ENTRANCE_BODY, "shredder_body"),
+                darkHull(blockModels, ENTRANCE_PLAIN_REST, "shredder_sides_plain_rest"), JustBelts.id("block/shredder_side_open"));
+        for (Direction mouth : Direction.Plane.HORIZONTAL) {
+            for (Identifier model : housing) {
+                parts.with(BlockModelGenerators.condition().term(CargoShredderBlock.FACING, mouth),
+                        BlockModelGenerators.plainVariant(model).with(FACINGS.get(mouth)));
+            }
+            for (GateLink link : GateLink.values()) {
+                lamp(parts::with, BlockModelGenerators.condition().term(CargoShredderBlock.FACING, mouth).term(CargoShredderBlock.LINK, link),
+                        entranceLamp(link, "in"), FACINGS.get(mouth));
+            }
+            parts.with(BlockModelGenerators.condition().term(CargoShredderBlock.FACING, mouth).term(CargoShredderBlock.LINK, GateLink.JOINED),
+                    BlockModelGenerators.plainVariant(link(mouth)));
+        }
+        blockModels.blockStateOutput.accept(parts);
+        Identifier lamp = JustBelts.id("block/entrance_lamp_in");
+        itemModels.itemModelOutput.accept(ModItems.CARGO_SHREDDER.get(), ItemModelUtils.composite(Stream.concat(housing.stream(),
+                Stream.of(JustBelts.id("block/shredder_rollers"), lamp, glass(lamp))).map(ItemModelUtils::plainModel).toArray(ItemModel.Unbaked[]::new)));
+    }
+
+    private static Identifier darkHull(BlockModelGenerators blockModels, Identifier of, String name) {
+        Material hull = new Material(JustBelts.id("block/shredder_hull"));
+        return new ModelTemplate(Optional.of(of), Optional.empty(), HULL, TextureSlot.PARTICLE).create(JustBelts.id("block/" + name),
+                new TextureMapping().put(HULL, hull).put(TextureSlot.PARTICLE, hull), blockModels.modelOutput);
     }
 
     /**

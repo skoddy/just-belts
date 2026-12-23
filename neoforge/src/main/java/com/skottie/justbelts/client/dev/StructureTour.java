@@ -18,7 +18,8 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 /**
  * Places test structures one after another and takes a screenshot of each. Run with {@code ./gradlew runTest
  * -PstructureTour=all} or a comma-separated list of {@link TestStructures#ALL}, saved as {@code
- * run/screenshots/tour_<name>.png}. Also logs all item names and tooltips. Dev only.
+ * run/screenshots/tour_<name>.png}. Also logs all item names and tooltips. After {@code all}
+ * come the screens ({@link GuiShot}). Dev only.
  */
 public final class StructureTour {
     private static final String WHICH = System.getProperty("justbelts.dev.structureTour", "");
@@ -47,13 +48,14 @@ public final class StructureTour {
 
     private static final List<String> NAMES = new ArrayList<>();
     private static int ticks;
+    private static boolean done;
 
     private StructureTour() {
     }
 
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (!ACTIVE || minecraft.level == null || minecraft.player == null) {
+        if (!ACTIVE || done || minecraft.level == null || minecraft.player == null) {
             return;
         }
         if (NAMES.isEmpty()) {
@@ -82,7 +84,12 @@ public final class StructureTour {
         int phase = (tick - START) % STEP;
         if (index >= NAMES.size()) {
             JustBelts.LOGGER.info("[tour] done, {} structures", NAMES.size());
-            minecraft.stop();
+            done = true;
+            if (WHICH.equals("all")) {
+                GuiShot.start();
+            } else {
+                minecraft.stop();
+            }
             return;
         }
         String name = NAMES.get(index);

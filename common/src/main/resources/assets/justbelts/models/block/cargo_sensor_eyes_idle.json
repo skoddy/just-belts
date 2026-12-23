@@ -1,0 +1,13 @@
+{
+  "loader": "neoforge:obj",
+  "parent": "minecraft:block/block",
+  "model": "justbelts:models/block/cargo_sensor_eyes_idle.obj",
+  "automatic_culling": true,
+  "shade_quads": false,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "justbelts:block/sensor_eye_idle",
+    "beam_idle": "justbelts:block/sensor_beam_idle",
+    "eye_idle": "justbelts:block/sensor_eye_idle"
+  }
+}

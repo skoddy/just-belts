@@ -13,7 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 /**
  * Sends the current value of a filter to everyone who has it open, including the player who changed it.
  * @param containerId ignored if this menu is no longer open
- * @param slot        filter index, for splitters the output
+ * @param slot        filter index, for junctions the side
  */
 public record FilterShownPayload(int containerId, int slot, ItemFilter filter) implements CustomPacketPayload {
     public static final Type<FilterShownPayload> TYPE = new Type<>(JustBelts.id("filter_shown"));

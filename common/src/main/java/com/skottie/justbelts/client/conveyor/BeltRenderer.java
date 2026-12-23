@@ -17,11 +17,11 @@ import com.skottie.justbelts.conveyor.BeltLinks;
 import com.skottie.justbelts.conveyor.BeltRoute;
 import com.skottie.justbelts.conveyor.BeltShape;
 import com.skottie.justbelts.conveyor.BeltBlock;
-import com.skottie.justbelts.conveyor.JunctionBlock;
+import com.skottie.justbelts.conveyor.CargoJunctionBlock;
+import com.skottie.justbelts.conveyor.JunctionSides;
 import com.skottie.justbelts.conveyor.LiftEndChanges;
 import com.skottie.justbelts.conveyor.LiftLinks;
 import com.skottie.justbelts.conveyor.LiftPart;
-import com.skottie.justbelts.conveyor.MergerBlock;
 import com.skottie.justbelts.conveyor.RampPath;
 import com.skottie.justbelts.port.PortRole;
 import com.skottie.linecore.BeltGraph;
@@ -42,7 +42,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -138,8 +137,8 @@ public final class BeltRenderer {
         for (LongIterator linked = LiftEndChanges.junctions().iterator(); linked.hasNext(); ) {
             long pos = linked.nextLong();
             BlockState state = level.getBlockState(BlockPos.of(pos));
-            boolean junction = state.getBlock() instanceof JunctionBlock;
-            if (!junction || JunctionBlock.SIDES.values().stream().noneMatch(side -> state.getValue(side).linked())) {
+            if (!(state.getBlock() instanceof JunctionSides junction)
+                    || Direction.Plane.HORIZONTAL.stream().noneMatch(side -> junction.inUse(state, side))) {
                 linked.remove();
                 junctions.remove(pos);
             } else if (BlockPos.of(pos).distToCenterSqr(camera) <= DRAW_DISTANCE * DRAW_DISTANCE) {
@@ -193,8 +192,8 @@ public final class BeltRenderer {
                 long next = BeltLinks.next(belts, at, belt);
                 if (next == BeltGraph.NOWHERE) {
                     shown = 0;
-                } else if (BeltLinks.junctionAt(belts, next)) {
-                    // inside the junction after the belt, hidden by its block
+                } else if (BeltLinks.entranceAt(belts, next)) {
+                    // inside the block after the belt, which hides it
                     float along = Math.min(0.5F, -shown / (float) TransportLine.UNITS_PER_BLOCK);
                     parcels.add(parcel(BlockPos.of(next), BeltLinks.pack(BeltLinks.facing(belt), BeltShape.STRAIGHT), 1 - along, cargo,
                             camera, level, belts));
@@ -230,6 +229,7 @@ public final class BeltRenderer {
                     shown = length;
                 }
             }
+            SensorEyes.passing(at, shown);
             parcels.add(parcel(BlockPos.of(at), belt, Math.clamp(shown, 0, length) / (float) length, cargo, camera, level, belts));
         };
         ClientBelts.replica().forEachCargo(draw);
@@ -241,8 +241,8 @@ public final class BeltRenderer {
                 return;
             }
             long next = BeltLinks.next(belts, pos, belt);
-            boolean intoJunction = distance < 0 && next != BeltGraph.NOWHERE && BeltLinks.junctionAt(belts, next);
-            if (!intoJunction && !(distance == 0 && intoPort(level, BlockPos.of(pos), belt))) {
+            boolean intoEntrance = distance < 0 && next != BeltGraph.NOWHERE && BeltLinks.entranceAt(belts, next);
+            if (!intoEntrance && !(distance == 0 && intoPort(level, BlockPos.of(pos), belt))) {
                 return;
             }
             int toGo = way - Math.round(speed * partial);
@@ -280,7 +280,7 @@ public final class BeltRenderer {
         if (store == null) {
             return null;
         }
-        return new LiftCurtains.Hood(pos, store, BeltBlock.portRole(state) == PortRole.OUTPUT, pos, LiftCurtains.PORT_WALL);
+        return new LiftCurtains.Hood(pos, store, BeltBlock.portRole(state) == PortRole.OUTPUT, pos, LiftCurtains.PORT_WALL, null);
     }
 
     /** Adds the junctions connected to the belt at {@code pos}. */
@@ -299,18 +299,16 @@ public final class BeltRenderer {
         }
     }
 
-    /** Curtains of the linked sides. Unlinked sides have theirs in the block model. */
+    /** Curtains of the sides in use. The other sides have theirs in the block model. */
     private static void junctionHoods(ClientLevel level, BlockPos pos, List<LiftCurtains.Hood> hoods) {
         BlockState state = level.getBlockState(pos);
-        boolean merges = state.getBlock() instanceof MergerBlock;
-        if (!(state.getBlock() instanceof JunctionBlock)) {
+        if (!(state.getBlock() instanceof JunctionSides junction)) {
             return;
         }
-        Direction facing = state.getValue(HorizontalDirectionalBlock.FACING);
         for (Direction side : Direction.Plane.HORIZONTAL) {
-            if (state.getValue(JunctionBlock.SIDES.get(side)).linked()) {
-                hoods.add(new LiftCurtains.Hood(pos, side, merges ? side != facing : side == facing.getOpposite(), pos.relative(side),
-                        LiftCurtains.ENTRANCE_WALL));
+            if (junction.inUse(state, side)) {
+                hoods.add(new LiftCurtains.Hood(pos, side, junction.takesFrom(state, side), pos.relative(side),
+                        LiftCurtains.ENTRANCE_WALL, junction instanceof CargoJunctionBlock ? CargoJunctionBlock.sign(state, side) : null));
             }
         }
     }

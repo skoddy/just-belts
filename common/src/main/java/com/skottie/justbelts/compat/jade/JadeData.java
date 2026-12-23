@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.skottie.justbelts.conveyor.BeltStore;
+import com.skottie.justbelts.conveyor.CargoJunctionBlock;
 import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.manager.BeltManager;
 import com.skottie.justbelts.manager.ItemPalette;
@@ -15,6 +16,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.StreamServerDataProvider;
 
@@ -36,7 +38,9 @@ public final class JadeData {
     }
 
     public static Junction junction(ServerLevel level, BlockPos pos) {
-        return new Junction(BeltStore.in(level).graph().buffered(pos.asLong()));
+        BeltStore store = BeltStore.in(level);
+        BlockState state = level.getBlockState(pos);
+        return new Junction(store.graph().buffered(pos.asLong()), state.getBlock() instanceof CargoJunctionBlock && store.filtersCount(pos));
     }
 
     /** Items on one belt block, merged by type, nearest to the exit first. */
@@ -55,8 +59,10 @@ public final class JadeData {
         return new Belt(cargo);
     }
 
-    public record Junction(int buffered) {
-        public static final StreamCodec<RegistryFriendlyByteBuf, Junction> CODEC = ByteBufCodecs.VAR_INT.map(Junction::new, Junction::buffered).cast();
+    /** {@code filtered}: a filter at an output counts, only for the cargo junction. */
+    public record Junction(int buffered, boolean filtered) {
+        public static final StreamCodec<RegistryFriendlyByteBuf, Junction> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Junction::buffered,
+                ByteBufCodecs.BOOL, Junction::filtered, Junction::new);
     }
 
     public record Belt(List<ItemStack> cargo) {

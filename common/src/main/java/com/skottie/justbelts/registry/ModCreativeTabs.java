@@ -13,7 +13,7 @@ public final class ModCreativeTabs {
     public static final String MAIN_TITLE_KEY = "itemGroup." + JustBelts.MODID;
 
     public static final RegistryEntry<CreativeModeTab, CreativeModeTab> MAIN = CREATIVE_MODE_TABS.register("main", id -> Platform.INSTANCE
-            .creativeTabBuilder(() -> ModItems.ITEMS.entries().stream().map(RegistryEntry::get).toList())
+            .creativeTabBuilder(() -> ModItems.ITEMS.entries().stream().filter(item -> !ModItems.HIDDEN.contains(item)).map(RegistryEntry::get).toList())
             .title(Component.translatable(MAIN_TITLE_KEY))
             .icon(() -> ModItems.SIMPLE_BELT.get().getDefaultInstance())
             .build());

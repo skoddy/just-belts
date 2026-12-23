@@ -73,6 +73,7 @@ neoForge {
             systemProperty 'justbelts.dev.itemShot', providers.gradleProperty('itemShot').orElse('false').get()
             systemProperty 'justbelts.dev.breakShot', providers.gradleProperty('breakShot').orElse('false').get()
             systemProperty 'justbelts.dev.jadeShot', providers.gradleProperty('jadeShot').orElse('false').get()
+            systemProperty 'justbelts.dev.guiShot', providers.gradleProperty('guiShot').orElse('false').get()
             systemProperty 'justbelts.dev.structureTour', providers.gradleProperty('structureTour').orElse('').get()
             systemProperty 'justbelts.dev.structureTourView', providers.gradleProperty('structureTourView').orElse('').get()
             systemProperty 'justbelts.dev.structureTourBurst', providers.gradleProperty('structureTourBurst').orElse('0').get()
@@ -101,6 +102,7 @@ neoForge {
             systemProperty 'neoforge.disableGlValidation', providers.gradleProperty('iris').orElse('false').get()
             // Used by SaveTests
             systemProperty 'justbelts.dev.testWorldTemplate', rootProject.file('dev/testworld').absolutePath
+            systemProperty 'justbelts.dev.oldWorld', rootProject.file('dev/oldworld').absolutePath
             logLevel = org.slf4j.event.Level.DEBUG
         }
     }

@@ -1,6 +1,7 @@
 package com.skottie.justbelts.conveyor;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import org.jspecify.annotations.Nullable;
@@ -25,6 +26,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -46,6 +48,17 @@ public class BeltItem extends BlockItem {
     private static final double MIDDLE = 2 / 16.0;
 
     public record Aim(BlockPos pos, Direction face, Vec3 at) {
+        /** A click on top of a junction means its free side nearest to the point. Without one it stays the top. */
+        static Aim of(BlockGetter level, BlockPos pos, Direction face, Vec3 at) {
+            BlockState state = level.getBlockState(pos);
+            if (face != Direction.UP || !(state.getBlock() instanceof CargoJunctionBlock junction)) {
+                return new Aim(pos, face, at);
+            }
+            Vec3 middle = Vec3.atCenterOf(pos);
+            Direction side = Direction.Plane.HORIZONTAL.stream().filter(free -> !junction.inUse(state, free))
+                    .max(Comparator.comparingDouble(free -> at.subtract(middle).dot(Vec3.atLowerCornerOf(free.getUnitVec3i())))).orElse(face);
+            return new Aim(pos, side, at);
+        }
     }
 
     public BeltItem(Block block, Properties properties) {
@@ -68,10 +81,10 @@ public class BeltItem extends BlockItem {
         if (player == null) {
             return InteractionResult.PASS;
         }
-        Aim aim = new Aim(context.getClickedPos(), context.getClickedFace(), context.getClickLocation());
+        Aim aim = Aim.of(context.getLevel(), context.getClickedPos(), context.getClickedFace(), context.getClickLocation());
         BlockHitResult view = target(player, 1);
         if (view != null && !context.getLevel().getFluidState(view.getBlockPos()).isEmpty()) {
-            aim = new Aim(view.getBlockPos(), view.getDirection(), view.getLocation());
+            aim = Aim.of(context.getLevel(), view.getBlockPos(), view.getDirection(), view.getLocation());
         }
         return click(context.getLevel(), player, context.getItemInHand(), aim);
     }
@@ -106,7 +119,7 @@ public class BeltItem extends BlockItem {
     public static @Nullable Aim aim(Player player, float partialTick, BeltRoute.@Nullable Anchor start) {
         BlockHitResult hit = target(player, partialTick);
         if (hit != null) {
-            return new Aim(hit.getBlockPos(), hit.getDirection(), hit.getLocation());
+            return Aim.of(player.level(), hit.getBlockPos(), hit.getDirection(), hit.getLocation());
         }
         if (start == null) {
             return null;
@@ -208,6 +221,7 @@ public class BeltItem extends BlockItem {
     private boolean lay(ServerLevel level, Player player, BeltRoute.Route route, Direction face) {
         List<ItemStack> replaced = new ArrayList<>();
         List<PlayerPlacement.Spot> blocks = new ArrayList<>();
+        List<BlockPos> added = new ArrayList<>();
         for (BeltRoute.Step step : route.steps()) {
             BlockState stands = level.getBlockState(step.pos());
             if (stands.is(getBlock())) {
@@ -219,11 +233,15 @@ public class BeltItem extends BlockItem {
                 continue;
             }
             BlockState belt = getBlock().defaultBlockState().setValue(BeltBlock.FACING, step.facing()).setValue(BeltBlock.SHAPE, step.shape());
+            added.add(step.pos());
             Direction port = BeltRoute.lonePortAt(level, step.pos());
             blocks.add(new PlayerPlacement.Spot(step.pos(), port == null ? belt : belt.setValue(BeltBlock.PORT, CargoPortSide.towards(port.getOpposite()))));
         }
         if (!PlayerPlacement.place(level, player, blocks, face)) {
             return false;
+        }
+        if (!added.isEmpty()) {
+            BeltStore.in(level).built(added.toArray(BlockPos[]::new));
         }
         if (!player.hasInfiniteMaterials()) {
             player.getInventory().clearOrCountMatchingItems(stack -> stack.is(this), false, blocks.size(), player.inventoryMenu.getCraftSlots());

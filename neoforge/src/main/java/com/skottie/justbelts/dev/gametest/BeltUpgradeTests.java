@@ -9,7 +9,6 @@ import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.conveyor.BeltBlock;
 import com.skottie.justbelts.conveyor.BeltShape;
 import com.skottie.justbelts.conveyor.BeltStore;
-import com.skottie.justbelts.conveyor.SplitterBlock;
 import com.skottie.justbelts.filter.ItemFilter;
 import com.skottie.justbelts.manager.BeltManager;
 import com.skottie.justbelts.platform.ItemKey;
@@ -55,7 +54,7 @@ final class BeltUpgradeTests {
         ModGameTests.add("belt_upgrade_needs_a_belt_for_each", AREA, 5, BeltUpgradeTests::tooFewBelts);
         ModGameTests.add("belt_upgrade_from_afar_gives_the_belts_back", AREA, 5, BeltUpgradeTests::fromAfar);
         ModGameTests.add("belt_upgrade_is_sixteen_blocks_at_most", LONG_AREA, 5, BeltUpgradeTests::longest);
-        ModGameTests.add("belt_upgrade_ends_at_a_splitter", AREA, 5, BeltUpgradeTests::endsAtASplitter);
+        ModGameTests.add("belt_upgrade_ends_at_a_junction", AREA, 5, BeltUpgradeTests::endsAtAJunction);
         ModGameTests.add("belt_upgrade_keeps_a_port_with_its_settings", AREA, 5, BeltUpgradeTests::port);
     }
 
@@ -193,16 +192,16 @@ final class BeltUpgradeTests {
         helper.succeed();
     }
 
-    /** A splitter separates two lines, so nothing changes. */
-    private static void endsAtASplitter(GameTestHelper helper) {
+    /** A junction separates two lines, so nothing changes. */
+    private static void endsAtAJunction(GameTestHelper helper) {
         straight(helper, 5);
-        helper.setBlock(START.east(2), ModBlocks.SPLITTER.get().defaultBlockState().setValue(SplitterBlock.FACING, Direction.EAST));
+        helper.setBlock(START.east(2), ModBlocks.CARGO_JUNCTION.get());
         Player player = playerWith(helper, 64);
         upgrade(helper, player, START, START.east(4));
         for (int step : new int[] {0, 1, 3, 4}) {
             helper.assertBlockPresent(ModBlocks.SIMPLE_BELT.get(), START.east(step));
         }
-        helper.assertBlockPresent(ModBlocks.SPLITTER.get(), START.east(2));
+        helper.assertBlockPresent(ModBlocks.CARGO_JUNCTION.get(), START.east(2));
         helper.succeed();
     }
 

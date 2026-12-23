@@ -12,6 +12,25 @@
         }
       ],
       "rolls": 1
+    },
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "justbelts:rapid_belt",
+            "state": {
+              "port": "sensor"
+            }
+          },
+          "name": "justbelts:cargo_sensor"
+        }
+      ],
+      "rolls": 1
     }
   ],
   "random_sequence": "justbelts:blocks/rapid_belt"

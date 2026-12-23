@@ -45,6 +45,11 @@ public final class NeoForgeRegistrar<R> implements Registrar<R> {
     }
 
     @Override
+    public void alias(String oldName, RegistryEntry<R, ? extends R> entry) {
+        register.addAlias(JustBelts.id(oldName), entry.id());
+    }
+
+    @Override
     public List<RegistryEntry<R, ? extends R>> entries() {
         return Collections.unmodifiableList(entries);
     }

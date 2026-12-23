@@ -1,0 +1,13 @@
+{
+  "block.cargo_shredder.turn": {
+    "sounds": [
+      {
+        "attenuation_distance": 5,
+        "name": "minecart/base",
+        "pitch": 0.6,
+        "volume": 0.12
+      }
+    ],
+    "subtitle": "subtitles.justbelts.block.cargo_shredder.turn"
+  }
+}

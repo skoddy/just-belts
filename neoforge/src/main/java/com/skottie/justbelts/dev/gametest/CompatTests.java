@@ -10,6 +10,7 @@ import com.skottie.justbelts.conveyor.BeltBlock;
 import com.skottie.justbelts.conveyor.BeltStore;
 import com.skottie.justbelts.manager.BeltManager;
 import com.skottie.justbelts.platform.ItemKey;
+import com.skottie.justbelts.port.CargoPortSide;
 import com.skottie.justbelts.registry.ModBlocks;
 import com.skottie.justbelts.registry.ModDataComponents;
 import com.skottie.justbelts.registry.ModItems;
@@ -23,7 +24,10 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
@@ -55,7 +59,9 @@ final class CompatTests {
         ModGameTests.add("compat_belt_route_respects_protection", AREA, 5, CompatTests::beltRoute);
         ModGameTests.add("compat_far_belt_click_respects_protection", AREA, 5, CompatTests::farBeltClick);
         ModGameTests.add("compat_belt_upgrade_respects_protection", AREA, 10, CompatTests::beltUpgrade);
-        ModGameTests.add("compat_splitter_respects_protection", AREA, 5, CompatTests::splitter);
+        ModGameTests.add("compat_junction_respects_protection", AREA, 10, CompatTests::junction);
+        ModGameTests.add("compat_refused_junction_beside_a_port_loses_nothing", AREA, 10, CompatTests::junctionBesidePort);
+        ModGameTests.add("compat_sensor_respects_protection", AREA, 10, CompatTests::sensor);
         NeoForge.EVENT_BUS.addListener(CompatTests::onPlace);
     }
 
@@ -92,6 +98,37 @@ final class CompatTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         BlockPos at = helper.absolutePos(relative);
         return stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false)));
+    }
+
+    /** Neither set nor replaced, and nothing drops. */
+    private static void sensor(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        BlockPos at = new BlockPos(4, 1, 4);
+        BlockState belt = ModBlocks.SIMPLE_BELT.get().defaultBlockState().setValue(BeltBlock.FACING, Direction.EAST);
+        BlockState withSensor = belt.setValue(BeltBlock.PORT, CargoPortSide.SENSOR);
+        DENIED.add(helper.absolutePos(at));
+        try {
+            for (Item item : List.of(ModItems.CARGO_SENSOR.get(), ModItems.CARGO_JUNCTION.get())) {
+                BlockState before = item == ModItems.CARGO_SENSOR.get() ? belt : withSensor;
+                helper.setBlock(at, before);
+                ItemStack stack = new ItemStack(item, 2);
+                helper.assertFalse(click(helper, player, stack, at).consumesAction(), item + " is refused");
+                helper.assertValueEqual(helper.getBlockState(at), before, "the belt stays");
+                helper.assertValueEqual(stack.getCount(), 2, "nothing used up");
+                helper.assertItemEntityNotPresent(ModItems.CARGO_SENSOR.get(), at, 2);
+            }
+            helper.setBlock(at.east(), Blocks.CHEST);
+            ItemStack ports = new ItemStack(ModItems.CARGO_PORT.get(), 2);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ports);
+            BlockPos chest = helper.absolutePos(at.east());
+            helper.assertFalse(ports.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(chest), Direction.WEST, chest, false))).consumesAction(), "a port is refused");
+            helper.assertValueEqual(helper.getBlockState(at), withSensor, "the sensor stays");
+            helper.assertItemEntityNotPresent(ModItems.CARGO_SENSOR.get(), at, 2);
+        } finally {
+            DENIED.remove(helper.absolutePos(at));
+        }
+        helper.succeed();
     }
 
     /** A single denied block prevents the whole route, and no belts are used up. */
@@ -174,23 +211,58 @@ final class CompatTests {
         });
     }
 
-    private static void splitter(GameTestHelper helper) {
+    private static void junction(GameTestHelper helper) {
         BlockState belt = ModBlocks.SIMPLE_BELT.get().defaultBlockState().setValue(BeltBlock.FACING, Direction.EAST);
+        BeltGraph graph = BeltStore.in(helper.getLevel()).graph();
         for (int x = 1; x <= 3; x++) {
             helper.setBlock(new BlockPos(x, 1, 4), belt);
         }
+        BlockPos at = new BlockPos(2, 1, 4);
+        BlockPos denied = helper.absolutePos(at);
+        graph.putAt(denied.asLong(), BeltGraph.HALF_BLOCK, BeltManager.get(helper.getLevel()).items().idOf(ItemKey.of(Items.IRON_INGOT)));
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        ItemStack splitter = new ItemStack(ModItems.SPLITTER.get());
-        BlockPos denied = helper.absolutePos(new BlockPos(2, 1, 4));
+        ItemStack held = new ItemStack(ModItems.CARGO_JUNCTION.get());
         DENIED.add(denied);
         try {
-            helper.assertFalse(click(helper, player, splitter, new BlockPos(2, 1, 4)).consumesAction(), "the splitter is refused");
+            helper.assertFalse(click(helper, player, held, at).consumesAction(), "it is refused");
         } finally {
             DENIED.remove(denied);
         }
-        helper.assertBlockPresent(ModBlocks.SIMPLE_BELT.get(), new BlockPos(2, 1, 4));
-        helper.assertValueEqual(splitter.getCount(), 1, "the splitter is kept");
+        helper.assertBlockPresent(ModBlocks.SIMPLE_BELT.get(), at);
+        helper.assertValueEqual(held.getCount(), 1, "it is kept");
         helper.assertValueEqual(player.getInventory().countItem(ModItems.SIMPLE_BELT.get()), 0, "no belt came back");
+        // applies pending changes
+        graph.lineCount();
+        helper.assertValueEqual(graph.cargoOn(denied.asLong()).length, 1, "the package stays on the belt under it");
+        helper.runAfterDelay(3, () -> {
+            helper.assertItemEntityNotPresent(Items.IRON_INGOT, new BlockPos(2, 1, 4), 8);
+            helper.succeed();
+        });
+    }
+
+    /** The port wakes the belts while the junction stands there, so the package is already inside. */
+    private static void junctionBesidePort(GameTestHelper helper) {
+        BlockState belt = ModBlocks.SIMPLE_BELT.get().defaultBlockState().setValue(BeltBlock.FACING, Direction.EAST);
+        BlockPos at = new BlockPos(2, 1, 4);
+        helper.setBlock(at.east(2), Blocks.CHEST);
+        helper.setBlock(at.west(), belt);
+        helper.setBlock(at, belt);
+        helper.setBlock(at.east(), belt.setValue(BeltBlock.PORT, CargoPortSide.towards(Direction.EAST)));
+        BlockPos denied = helper.absolutePos(at);
+        BeltGraph graph = BeltStore.in(helper.getLevel()).graph();
+        graph.putAt(denied.asLong(), BeltGraph.HALF_BLOCK, BeltManager.get(helper.getLevel()).items().idOf(ItemKey.of(Items.IRON_INGOT)));
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        DENIED.add(denied);
+        try {
+            helper.assertFalse(click(helper, player, new ItemStack(ModItems.CARGO_JUNCTION.get()), at).consumesAction(), "it is refused");
+        } finally {
+            DENIED.remove(denied);
+        }
+        helper.assertBlockPresent(ModBlocks.SIMPLE_BELT.get(), at);
+        graph.lineCount();
+        int dropped = helper.getEntities(EntityTypes.ITEM).stream().map(ItemEntity::getItem).filter(stack -> stack.is(Items.IRON_INGOT))
+                .mapToInt(ItemStack::getCount).sum();
+        helper.assertValueEqual(graph.cargoOn(denied.asLong()).length + dropped, 1, "the package is on the belt or lies there");
         helper.succeed();
     }
 

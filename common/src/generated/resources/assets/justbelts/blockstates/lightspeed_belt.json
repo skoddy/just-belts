@@ -8829,6 +8829,131 @@
         "shape": "ramp_down",
         "unlinked": "false"
       }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_sensor"
+      },
+      "when": {
+        "facing": "north",
+        "port": "sensor"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_sensor_eyes_idle"
+      },
+      "when": {
+        "facing": "north",
+        "port": "sensor",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_sensor_eyes_stopped"
+      },
+      "when": {
+        "facing": "north",
+        "port": "sensor",
+        "unlinked": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_sensor",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "port": "sensor"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_sensor_eyes_idle",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "port": "sensor",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_sensor_eyes_stopped",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "port": "sensor",
+        "unlinked": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_sensor",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "port": "sensor"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_sensor_eyes_idle",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "port": "sensor",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_sensor_eyes_stopped",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "port": "sensor",
+        "unlinked": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_sensor",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "port": "sensor"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_sensor_eyes_idle",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "port": "sensor",
+        "unlinked": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/cargo_sensor_eyes_stopped",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "port": "sensor",
+        "unlinked": "true"
+      }
     }
   ],
   "variants": {

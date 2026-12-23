@@ -24,8 +24,7 @@ public final class BreakShot {
     private static final int STEP = 30;
     private static final int BREAK = 10;
     private static final int SHOT = BREAK + 3;
-    private static final List<String> BLOCKS = List.of("splitter", "merger", "filter_splitter", "cargo_lift", "cargo_port",
-            "simple_belt", "rapid_belt");
+    private static final List<String> BLOCKS = List.of("cargo_junction", "cargo_lift", "cargo_port", "simple_belt", "rapid_belt");
 
     private static int ticks;
     private static BlockPos spot;

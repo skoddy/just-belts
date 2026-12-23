@@ -2,8 +2,7 @@ package com.skottie.justbelts.compat.jade;
 
 import com.skottie.justbelts.client.compat.jade.JadeLines;
 import com.skottie.justbelts.conveyor.BeltBlock;
-import com.skottie.justbelts.conveyor.MergerBlock;
-import com.skottie.justbelts.conveyor.SplitterBlock;
+import com.skottie.justbelts.conveyor.CargoJunctionBlock;
 
 import snownee.jade.api.IWailaClientRegistration;
 import snownee.jade.api.IWailaCommonRegistration;
@@ -18,8 +17,7 @@ import snownee.jade.api.WailaPlugin;
 public class JustBeltsJadePlugin implements IWailaPlugin {
     @Override
     public void register(IWailaCommonRegistration registration) {
-        registration.registerBlockDataProvider(JadeData.JunctionProvider.INSTANCE, SplitterBlock.class);
-        registration.registerBlockDataProvider(JadeData.JunctionProvider.INSTANCE, MergerBlock.class);
+        registration.registerBlockDataProvider(JadeData.JunctionProvider.INSTANCE, CargoJunctionBlock.class);
         registration.registerBlockDataProvider(JadeData.BeltProvider.INSTANCE, BeltBlock.class);
     }
 

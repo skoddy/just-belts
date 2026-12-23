@@ -17,6 +17,9 @@ public interface Registrar<R> {
 
     <T extends R> RegistryEntry<R, T> register(String name, Function<Identifier, ? extends T> factory);
 
+    /** Whatever is saved with this name loads as {@code entry}. */
+    void alias(String oldName, RegistryEntry<R, ? extends R> entry);
+
     /** In registration order. */
     List<RegistryEntry<R, ? extends R>> entries();
 

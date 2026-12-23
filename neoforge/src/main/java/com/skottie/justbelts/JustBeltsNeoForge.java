@@ -4,7 +4,6 @@ import com.skottie.justbelts.config.ServerConfig;
 import com.skottie.justbelts.conveyor.BeltNamesPayload;
 import com.skottie.justbelts.conveyor.BeltStore;
 import com.skottie.justbelts.conveyor.ConveyorInteraction;
-import com.skottie.justbelts.conveyor.SplitterFiltersPayload;
 import com.skottie.justbelts.manager.BeltManager;
 import com.skottie.justbelts.port.PortStore;
 import com.skottie.justbelts.registry.ModRegistries;
@@ -22,7 +21,6 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
-import net.neoforged.neoforge.event.level.ChunkWatchEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
@@ -42,7 +40,6 @@ public class JustBeltsNeoForge {
         NeoForge.EVENT_BUS.addListener(JustBeltsNeoForge::onPlayerLoggedIn);
         NeoForge.EVENT_BUS.addListener(JustBeltsNeoForge::onPlayerChangedDimension);
         NeoForge.EVENT_BUS.addListener(JustBeltsNeoForge::onPlayerRespawn);
-        NeoForge.EVENT_BUS.addListener(JustBeltsNeoForge::onChunkSent);
         NeoForge.EVENT_BUS.addListener(JustBeltsNeoForge::onRightClickBlock);
     }
 
@@ -81,10 +78,6 @@ public class JustBeltsNeoForge {
         if (event.getEntity() instanceof ServerPlayer player) {
             BeltNamesPayload.sendAll(player);
         }
-    }
-
-    private static void onChunkSent(ChunkWatchEvent.Sent event) {
-        SplitterFiltersPayload.chunkSent(event.getPlayer(), event.getLevel(), event.getPos());
     }
 
     /** Skips the block's interaction but still uses the item ({@link ConveyorInteraction}). */

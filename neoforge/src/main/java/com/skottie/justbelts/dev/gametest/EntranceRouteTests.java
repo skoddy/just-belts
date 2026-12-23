@@ -12,10 +12,7 @@ import com.skottie.justbelts.conveyor.BeltLinks;
 import com.skottie.justbelts.conveyor.BeltRoute;
 import com.skottie.justbelts.conveyor.BeltShape;
 import com.skottie.justbelts.conveyor.BeltBlock;
-import com.skottie.justbelts.conveyor.GateLink;
-import com.skottie.justbelts.conveyor.JunctionBlock;
-import com.skottie.justbelts.conveyor.MergerBlock;
-import com.skottie.justbelts.conveyor.SplitterBlock;
+import com.skottie.justbelts.conveyor.CargoJunctionBlock;
 import com.skottie.justbelts.registry.ModBlocks;
 
 import net.minecraft.core.BlockPos;
@@ -26,7 +23,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Routes starting or ending at cargo ports, splitters, mergers and lifts, including curves directly at the block. Each
+ * Routes starting or ending at junctions and lifts, including curves directly at the block. Each
  * test reports all failures at once.
  */
 final class EntranceRouteTests {
@@ -37,8 +34,7 @@ final class EntranceRouteTests {
     }
 
     static void register() {
-        ModGameTests.add("entrance_routes_at_a_splitter", AREA, 5, EntranceRouteTests::splitter);
-        ModGameTests.add("entrance_routes_at_a_merger", AREA, 5, EntranceRouteTests::merger);
+        ModGameTests.add("entrance_routes_at_a_junction", AREA, 5, EntranceRouteTests::junction);
         ModGameTests.add("entrance_routes_at_a_lift", AREA, 5, EntranceRouteTests::lift);
         ModGameTests.add("entrance_belt_ends_at_junctions", AREA, 5, EntranceRouteTests::beltEnds);
     }
@@ -105,8 +101,8 @@ final class EntranceRouteTests {
         }
         BlockState entranceState = helper.getBlockState(entrance);
         Direction towards = Direction.getApproximateNearest(curve.getX() - entrance.getX(), 0, curve.getZ() - entrance.getZ());
-        if (entranceState.hasProperty(JunctionBlock.SIDES.get(towards))) {
-            misses.equal(entranceState.getValue(JunctionBlock.SIDES.get(towards)), GateLink.LINKED, name + ": its side");
+        if (entranceState.is(ModBlocks.CARGO_JUNCTION.get())) {
+            misses.equal(entranceState.getValue(CargoJunctionBlock.SIDES.get(towards)), out ? CargoJunctionBlock.Side.OUT : CargoJunctionBlock.Side.IN, name + ": its side");
         }
         BeltLinks.Lookup lookup = BeltRoute.lookup(helper.getLevel());
         long pos = absCurve.asLong();
@@ -120,49 +116,45 @@ final class EntranceRouteTests {
         }
     }
 
-    private static void splitter(GameTestHelper helper) {
+    private static void junction(GameTestHelper helper) {
         Misses misses = new Misses(helper);
         ground(helper);
-        helper.setBlock(AT, JunctionBlock.unlinked(ModBlocks.SPLITTER.get().defaultBlockState()).setValue(SplitterBlock.FACING, Direction.NORTH));
-        entrances(misses, Direction.NORTH, List.of(Direction.NORTH, Direction.EAST, Direction.WEST), List.of(Direction.SOUTH));
+        helper.setBlock(AT, ModBlocks.CARGO_JUNCTION.get());
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            out(misses, side);
+            in(misses, side);
+        }
         misses.done();
     }
 
-    private static void merger(GameTestHelper helper) {
-        Misses misses = new Misses(helper);
-        ground(helper);
-        helper.setBlock(AT, JunctionBlock.unlinked(ModBlocks.MERGER.get().defaultBlockState()).setValue(MergerBlock.FACING, Direction.NORTH));
-        entrances(misses, Direction.NORTH, List.of(Direction.NORTH), List.of(Direction.SOUTH, Direction.EAST, Direction.WEST));
-        misses.done();
-    }
-
-    /** Tests all outputs and inputs of the block at {@link #AT}. */
-    private static void entrances(Misses misses, Direction facing, List<Direction> outs, List<Direction> ins) {
+    private static void out(Misses misses, Direction side) {
         GameTestHelper helper = misses.helper();
-        for (Direction side : outs) {
-            BlockPos first = AT.relative(side);
-            String name = "out " + side;
-            BeltRoute.Anchor expected = anchor(helper, first, Optional.of(side));
-            misses.equal(BeltRoute.start(helper.getLevel(), abs(helper, AT), side), expected, name + ": click on its face");
-            misses.equal(BeltRoute.start(helper.getLevel(), abs(helper, first.below()), Direction.UP), expected, name + ": click on the ground");
-            Direction turn = side.getClockWise();
-            route(misses, name + " straight", expected, anchor(helper, first.relative(side, 2), Optional.empty()), side, first, BeltShape.STRAIGHT, AT, true);
-            route(misses, name + " curve", expected, anchor(helper, first.relative(turn, 2), Optional.empty()), turn, first, BeltShape.CURVE_RIGHT, AT, true);
-        }
-        for (Direction side : ins) {
-            BlockPos last = AT.relative(side);
-            Direction way = side.getOpposite();
-            String name = "in " + side;
-            BeltRoute.Anchor expected = anchor(helper, last, Optional.of(way));
-            misses.equal(BeltRoute.end(helper.getLevel(), abs(helper, AT), side), expected, name + ": click on its face");
-            misses.equal(BeltRoute.end(helper.getLevel(), abs(helper, last.below()), Direction.UP), expected, name + ": click on the ground");
-            // coming from the side, i.e. a left curve
-            Direction along = side.getCounterClockWise();
-            BlockPos from = last.relative(along.getOpposite(), 2);
-            route(misses, name + " straight", anchor(helper, last.relative(side, 2), Optional.empty()), expected, way, last, BeltShape.STRAIGHT, AT, false);
-            BeltShape turnIn = way == along.getClockWise() ? BeltShape.CURVE_RIGHT : BeltShape.CURVE_LEFT;
-            route(misses, name + " curve", anchor(helper, from, Optional.empty()), expected, along, last, turnIn, AT, false);
-        }
+        BlockPos first = AT.relative(side);
+        String name = "out " + side;
+        BeltRoute.Anchor expected = anchor(helper, first, Optional.of(side));
+        misses.equal(BeltRoute.start(helper.getLevel(), abs(helper, AT), side), expected, name + ": click on its face");
+        misses.equal(BeltRoute.start(helper.getLevel(), abs(helper, first.below()), Direction.UP), anchor(helper, first, Optional.empty()),
+                name + ": click on the ground");
+        Direction turn = side.getClockWise();
+        route(misses, name + " straight", expected, anchor(helper, first.relative(side, 2), Optional.empty()), side, first, BeltShape.STRAIGHT, AT, true);
+        route(misses, name + " curve", expected, anchor(helper, first.relative(turn, 2), Optional.empty()), turn, first, BeltShape.CURVE_RIGHT, AT, true);
+    }
+
+    private static void in(Misses misses, Direction side) {
+        GameTestHelper helper = misses.helper();
+        BlockPos last = AT.relative(side);
+        Direction way = side.getOpposite();
+        String name = "in " + side;
+        BeltRoute.Anchor expected = anchor(helper, last, Optional.of(way));
+        misses.equal(BeltRoute.end(helper.getLevel(), abs(helper, AT), side), expected, name + ": click on its face");
+        misses.equal(BeltRoute.end(helper.getLevel(), abs(helper, last.below()), Direction.UP), anchor(helper, last, Optional.empty()),
+                name + ": click on the ground");
+        // coming from the side, i.e. a left curve
+        Direction along = side.getCounterClockWise();
+        BlockPos from = last.relative(along.getOpposite(), 2);
+        route(misses, name + " straight", anchor(helper, last.relative(side, 2), Optional.empty()), expected, way, last, BeltShape.STRAIGHT, AT, false);
+        BeltShape turnIn = way == along.getClockWise() ? BeltShape.CURVE_RIGHT : BeltShape.CURVE_LEFT;
+        route(misses, name + " curve", anchor(helper, from, Optional.empty()), expected, along, last, turnIn, AT, false);
     }
 
     private static void lift(GameTestHelper helper) {
@@ -189,49 +181,46 @@ final class EntranceRouteTests {
     }
 
     /**
-     * Belts at every side of a splitter and merger, straight and curved, placed before and after the block. They have
+     * Belts at every side of a junction, straight and curved, placed before and after the block. They have
      * to be connected and must not have caps.
      */
     private static void beltEnds(GameTestHelper helper) {
         Misses misses = new Misses(helper);
-        for (int kind = 0; kind < 3; kind++) {
-            boolean merger = kind == 1;
-            BlockState block = JunctionBlock.unlinked((kind == 0 ? ModBlocks.SPLITTER.get() : merger ? ModBlocks.MERGER.get() : ModBlocks.FILTER_SPLITTER.get())
-                    .defaultBlockState()).setValue(SplitterBlock.FACING, Direction.NORTH);
-            for (Direction side : Direction.Plane.HORIZONTAL) {
-                boolean out = merger ? side == Direction.NORTH : side != Direction.SOUTH;
-                for (boolean curve : new boolean[] {false, true}) {
-                    // a single curve would turn straight, so one at an output is placed after the block, and one at an
-                    // input gets a belt behind it first
-                    for (boolean blockFirst : curve && out ? new boolean[] {true} : new boolean[] {false, true}) {
-                        Direction facing = out ? curve ? side.getClockWise() : side : side.getOpposite();
-                        BeltShape shape = !curve ? BeltShape.STRAIGHT : out ? BeltShape.CURVE_RIGHT : BeltShape.CURVE_LEFT;
-                        BlockState belt = ModBlocks.SIMPLE_BELT.get().defaultBlockState().setValue(BeltBlock.FACING, facing)
-                                .setValue(BeltBlock.SHAPE, shape);
-                        BlockPos at = AT.relative(side);
-                        BlockPos feeder = at.relative(facing.getCounterClockWise());
-                        if (curve && !out) {
-                            helper.setBlock(feeder, ModBlocks.SIMPLE_BELT.get().defaultBlockState()
-                                    .setValue(BeltBlock.FACING, facing.getClockWise()));
-                        }
-                        if (blockFirst) {
-                            helper.setBlock(AT, block);
-                            helper.setBlock(at, belt);
-                        } else {
-                            helper.setBlock(at, belt);
-                            helper.setBlock(AT, block);
-                        }
-                        String name = (kind == 0 ? "splitter " : merger ? "merger " : "filter splitter ") + (out ? "out " : "in ") + side + (curve ? " curve" : " straight")
-                                + (blockFirst ? ", block first" : ", belt first");
-                        BlockState laid = helper.getBlockState(at);
-                        misses.equal(laid.getValue(BeltBlock.SHAPE), shape, name + ": shape");
-                        BeltEnds ends = ModGameTests.ends(helper, helper.absolutePos(at));
-                        misses.equal(out ? ends.back() : ends.front(), BeltEnd.GATE, name + ": end at the block");
-                        misses.equal(helper.getBlockState(AT).getValue(JunctionBlock.SIDES.get(side)), GateLink.LINKED, name + ": side");
-                        helper.setBlock(at, Blocks.AIR);
-                        helper.setBlock(AT, Blocks.AIR);
-                        helper.setBlock(feeder, Blocks.AIR);
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            for (boolean[] way : new boolean[][] {{false, false}, {false, true}, {true, false}, {true, true}}) {
+                boolean out = way[0];
+                boolean curve = way[1];
+                // a single curve would turn straight, so one at an output is placed after the block, and one at an
+                // input gets a belt behind it first
+                for (boolean blockFirst : curve && out ? new boolean[] {true} : new boolean[] {false, true}) {
+                    Direction facing = out ? curve ? side.getClockWise() : side : side.getOpposite();
+                    BeltShape shape = !curve ? BeltShape.STRAIGHT : out ? BeltShape.CURVE_RIGHT : BeltShape.CURVE_LEFT;
+                    BlockState belt = ModBlocks.SIMPLE_BELT.get().defaultBlockState().setValue(BeltBlock.FACING, facing)
+                            .setValue(BeltBlock.SHAPE, shape);
+                    BlockPos at = AT.relative(side);
+                    BlockPos feeder = at.relative(facing.getCounterClockWise());
+                    if (curve && !out) {
+                        helper.setBlock(feeder, ModBlocks.SIMPLE_BELT.get().defaultBlockState()
+                                .setValue(BeltBlock.FACING, facing.getClockWise()));
                     }
+                    if (blockFirst) {
+                        helper.setBlock(AT, ModBlocks.CARGO_JUNCTION.get());
+                        helper.setBlock(at, belt);
+                    } else {
+                        helper.setBlock(at, belt);
+                        helper.setBlock(AT, ModBlocks.CARGO_JUNCTION.get());
+                    }
+                    String name = (out ? "out " : "in ") + side + (curve ? " curve" : " straight")
+                            + (blockFirst ? ", block first" : ", belt first");
+                    BlockState laid = helper.getBlockState(at);
+                    misses.equal(laid.getValue(BeltBlock.SHAPE), shape, name + ": shape");
+                    BeltEnds ends = ModGameTests.ends(helper, helper.absolutePos(at));
+                    misses.equal(out ? ends.back() : ends.front(), BeltEnd.GATE, name + ": end at the block");
+                    misses.equal(helper.getBlockState(AT).getValue(CargoJunctionBlock.SIDES.get(side)),
+                            out ? CargoJunctionBlock.Side.OUT : CargoJunctionBlock.Side.IN, name + ": side");
+                    helper.setBlock(at, Blocks.AIR);
+                    helper.setBlock(AT, Blocks.AIR);
+                    helper.setBlock(feeder, Blocks.AIR);
                 }
             }
         }

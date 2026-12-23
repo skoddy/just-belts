@@ -4,7 +4,7 @@ import java.util.List;
 
 import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.common.Parcel;
-import com.skottie.justbelts.conveyor.FilterSplitterMenu;
+import com.skottie.justbelts.conveyor.CargoJunctionMenu;
 import com.skottie.justbelts.filter.FilterMenu;
 import com.skottie.justbelts.filter.ItemFilter;
 import com.skottie.justbelts.manager.BeltManager;
@@ -127,14 +127,14 @@ final class FilterTests {
     /** The open packet contains the position and the filters. A menu only accepts its own number of filters. */
     private static void opening(GameTestHelper helper) {
         BlockPos pos = new BlockPos(12, -3, 40);
-        List<ItemFilter> filters = List.of(ItemFilter.of(Items.IRON_INGOT), ItemFilter.NONE, ItemFilter.of(Items.STONE, Items.DIRT));
+        List<ItemFilter> filters = List.of(ItemFilter.of(Items.IRON_INGOT), ItemFilter.NONE, ItemFilter.of(Items.STONE, Items.DIRT), ItemFilter.NONE);
         RegistryFriendlyByteBuf written = buffer(helper);
-        FilterSplitterMenu.OPENING.encode(written, new FilterMenu.Opening(pos, filters));
+        CargoJunctionMenu.OPENING.encode(written, new FilterMenu.Opening(pos, filters));
         RegistryFriendlyByteBuf expected = buffer(helper);
         expected.writeBlockPos(pos);
         filters.forEach(filter -> ItemFilter.STREAM_CODEC.encode(expected, filter));
         helper.assertTrue(ByteBufUtil.equals(written, expected), "the position, then each filter");
-        helper.assertValueEqual(FilterSplitterMenu.OPENING.decode(written), new FilterMenu.Opening(pos, filters), "read back as written");
+        helper.assertValueEqual(CargoJunctionMenu.OPENING.decode(written), new FilterMenu.Opening(pos, filters), "read back as written");
         helper.assertValueEqual(written.readableBytes(), 0, "all of it read");
         boolean turnedDown = false;
         try {
@@ -142,7 +142,7 @@ final class FilterTests {
         } catch (IllegalArgumentException wrongCount) {
             turnedDown = true;
         }
-        helper.assertTrue(turnedDown, "a port's menu has one filter, not three");
+        helper.assertTrue(turnedDown, "a port's menu has one filter, not four");
         helper.succeed();
     }
 

@@ -6,9 +6,10 @@ import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.client.conveyor.BeltBendControl;
 import com.skottie.justbelts.client.conveyor.BeltTint;
 import com.skottie.justbelts.client.conveyor.JamLamps;
+import com.skottie.justbelts.client.conveyor.SensorEyes;
 import com.skottie.justbelts.client.filter.CargoPortModels;
+import com.skottie.justbelts.client.filter.CargoJunctionScreen;
 import com.skottie.justbelts.client.filter.CargoPortScreen;
-import com.skottie.justbelts.client.filter.SplitterScreen;
 import com.skottie.justbelts.client.filter.StoreBlockRenderer;
 import com.skottie.justbelts.client.filter.StoreBlockState;
 import com.skottie.justbelts.client.model.NeoForgeBeltModel;
@@ -67,7 +68,7 @@ public class JustBeltsClient {
     }
 
     private static void registerScreens(RegisterMenuScreensEvent event) {
-        event.register(ModMenuTypes.FILTER_SPLITTER.get(), SplitterScreen::new);
+        event.register(ModMenuTypes.CARGO_JUNCTION.get(), CargoJunctionScreen::new);
         event.register(ModMenuTypes.CARGO_PORT.get(), CargoPortScreen::new);
     }
 
@@ -88,7 +89,7 @@ public class JustBeltsClient {
     }
 
     private static void registerStandaloneModels(ModelEvent.RegisterStandalone event) {
-        for (List<Identifier> models : List.of(CargoPortModels.MODELS, JamLamps.MODELS)) {
+        for (List<Identifier> models : List.of(CargoPortModels.MODELS, JamLamps.MODELS, SensorEyes.MODELS)) {
             for (Identifier model : models) {
                 event.register(NeoForgeClientPlatform.standaloneKey(model), SimpleUnbakedStandaloneModel.simpleModelWrapper(model));
             }

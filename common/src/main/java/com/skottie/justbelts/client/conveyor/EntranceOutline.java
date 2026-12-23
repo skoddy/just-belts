@@ -11,7 +11,8 @@ import com.skottie.justbelts.client.render.OutlineDrawer;
 import com.skottie.justbelts.conveyor.BeltShape;
 import com.skottie.justbelts.conveyor.BeltBlock;
 import com.skottie.justbelts.conveyor.CargoLiftBlock;
-import com.skottie.justbelts.conveyor.JunctionBlock;
+import com.skottie.justbelts.conveyor.CargoShredderBlock;
+import com.skottie.justbelts.conveyor.JunctionSides;
 import com.skottie.justbelts.conveyor.LiftPart;
 import com.skottie.justbelts.port.CargoPortBlock;
 
@@ -40,7 +41,7 @@ public final class EntranceOutline {
     public static @Nullable OutlineDrawer extract(BlockGetter level, BlockPos pos, BlockState state) {
         Block block = state.getBlock();
         boolean portBelt = block instanceof BeltBlock && state.getValue(BeltBlock.PORT).store() != null;
-        if (!(block instanceof JunctionBlock || block instanceof CargoPortBlock || portBelt
+        if (!(block instanceof JunctionSides || block instanceof CargoShredderBlock || block instanceof CargoPortBlock || portBelt
                 || block instanceof CargoLiftBlock && state.getValue(CargoLiftBlock.PART) != LiftPart.SHAFT)) {
             return null;
         }
@@ -74,6 +75,9 @@ public final class EntranceOutline {
             LiftPart part = state.getValue(CargoLiftBlock.PART);
             boolean onTop = part == LiftPart.SINGLE || part == LiftPart.bottom(state.getValue(CargoLiftBlock.DOWN));
             hatch(lines, onTop ? 16 : 0, port);
+        } else if (block instanceof CargoShredderBlock) {
+            chamfered(lines, 0, 16, 16, 0);
+            mouth(lines, 0, quarters(state.getValue(CargoShredderBlock.FACING)));
         } else {
             chamfered(lines, 0, 16, 16, 0);
             for (int side = 0; side < 4; side++) {

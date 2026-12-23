@@ -6,8 +6,7 @@ import com.skottie.justbelts.common.ColorLanguage;
 import com.skottie.justbelts.compat.jade.JadeData;
 import com.skottie.justbelts.compat.jade.JadeTexts;
 import com.skottie.justbelts.conveyor.BeltBlock;
-import com.skottie.justbelts.conveyor.MergerBlock;
-import com.skottie.justbelts.conveyor.SplitterBlock;
+import com.skottie.justbelts.conveyor.CargoJunctionBlock;
 import com.skottie.justbelts.port.CargoPortBlock;
 import com.skottie.justbelts.registry.ModBlocks;
 import com.skottie.justbelts.registry.ModItems;
@@ -33,8 +32,7 @@ public final class JadeLines {
 
     public static void register(IWailaClientRegistration registration) {
         registration.registerBlockComponent(Port.INSTANCE, CargoPortBlock.class);
-        registration.registerBlockComponent(Junction.INSTANCE, SplitterBlock.class);
-        registration.registerBlockComponent(Junction.INSTANCE, MergerBlock.class);
+        registration.registerBlockComponent(Junction.INSTANCE, CargoJunctionBlock.class);
         registration.registerBlockComponent(Belt.INSTANCE, BeltBlock.class);
         registration.registerBlockComponent(PortOnBelt.INSTANCE, BeltBlock.class);
         registration.registerBlockIcon(PortOnBelt.INSTANCE, BeltBlock.class);
@@ -67,7 +65,7 @@ public final class JadeLines {
         }
     }
 
-    /** Shows the port's name, role and icon when looking at the port part of a belt block. */
+    /** Shows the port's name, role and icon when looking at the port part of a belt block, or those of a sensor. */
     enum PortOnBelt implements IBlockComponentProvider {
         INSTANCE;
 
@@ -76,8 +74,16 @@ public final class JadeLines {
                     && BeltBlock.hitsPort(accessor.getBlockState(), accessor.getPosition(), hit);
         }
 
+        private static boolean onSensor(BlockAccessor accessor) {
+            return accessor.getHitResult() instanceof BlockHitResult hit
+                    && BeltBlock.hitsSensor(accessor.getBlockState(), accessor.getPosition(), hit);
+        }
+
         @Override
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+            if (onSensor(accessor)) {
+                tooltip.replace(JadeIds.CORE_OBJECT_NAME, IThemeHelper.get().title(ModItems.CARGO_SENSOR.get().getDefaultInstance().getHoverName()));
+            }
             if (onPort(accessor)) {
                 // runs after Jade's name line and replaces it, same style as ObjectNameProvider.addName
                 String title = accessor.getBlockState().getValue(BeltBlock.UNLINKED) ? JadeTexts.PORT_UNLINKED
@@ -88,7 +94,8 @@ public final class JadeLines {
 
         @Override
         public @Nullable Element getIcon(BlockAccessor accessor, IPluginConfig config, Element currentIcon) {
-            return onPort(accessor) ? JadeUI.item(new ItemStack(ModItems.CARGO_PORT.get())) : null;
+            return onPort(accessor) ? JadeUI.item(new ItemStack(ModItems.CARGO_PORT.get()))
+                    : onSensor(accessor) ? JadeUI.item(new ItemStack(ModItems.CARGO_SENSOR.get())) : null;
         }
 
         @Override
@@ -103,6 +110,7 @@ public final class JadeLines {
         @Override
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
             JadeData.JunctionProvider.INSTANCE.decodeFromData(accessor).ifPresent(data -> {
+                tooltip.replace(JadeIds.CORE_OBJECT_NAME, IThemeHelper.get().title(CargoJunctionBlock.title(accessor.getBlockState(), data.filtered())));
                 if (data.buffered() > 0) {
                     line(tooltip, JadeTexts.HOLDING, value(Component.literal(Integer.toString(data.buffered()))));
                 }

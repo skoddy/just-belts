@@ -105,6 +105,8 @@ public final class TooltipParts {
     }
 
     public record Spec(String[] icon, int iconColor, List<Value> values) implements ClientTooltipComponent, Described {
+        private static final int ICON_HEIGHT = 10;
+
         public record Value(Component text, int color) {
         }
 
@@ -124,7 +126,7 @@ public final class TooltipParts {
 
         @Override
         public void extractImage(Font font, int x, int y, int w, int h, GuiGraphicsExtractor graphics) {
-            Pictograms.draw(graphics, x, y + 1, icon, iconColor);
+            Pictograms.draw(graphics, x, y + 1 + (ICON_HEIGHT - icon.length + 1) / 2, icon, iconColor);
             int at = x + 13;
             for (Value value : values) {
                 graphics.text(font, value.text(), at + 4, y + 2, value.color(), true);

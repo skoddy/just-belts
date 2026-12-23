@@ -154,21 +154,35 @@ public final class BeltRoute {
             }
 
             @Override
-            public @Nullable Direction splitterAt(long position) {
+            public int junctionAt(long position) {
                 BlockState state = level.getBlockState(BlockPos.of(position));
-                return state.getBlock() instanceof SplitterBlock ? state.getValue(SplitterBlock.FACING) : null;
+                return state.getBlock() instanceof CargoJunctionBlock ? CargoJunctionBlock.packed(state) : BeltLinks.NONE;
             }
 
             @Override
-            public @Nullable Direction mergerAt(long position) {
+            public @Nullable Direction shredderAt(long position) {
                 BlockState state = level.getBlockState(BlockPos.of(position));
-                return state.getBlock() instanceof MergerBlock ? state.getValue(MergerBlock.FACING) : null;
+                return state.getBlock() instanceof CargoShredderBlock ? state.getValue(CargoShredderBlock.FACING) : null;
             }
 
             @Override
             public int liftAt(long position) {
                 BlockState state = level.getBlockState(BlockPos.of(position));
                 return state.getBlock() instanceof CargoLiftBlock ? CargoLiftBlock.packed(state) : BeltLinks.NONE;
+            }
+
+            @Override
+            public long otherLiftEnd(long position) {
+                long bottom = liftEnd(position, Direction.DOWN);
+                return bottom == position ? liftEnd(position, Direction.UP) : bottom;
+            }
+
+            private long liftEnd(long position, Direction along) {
+                long end = position;
+                while (level.getBlockState(BlockPos.of(BlockPos.offset(end, along))).getBlock() instanceof CargoLiftBlock) {
+                    end = BlockPos.offset(end, along);
+                }
+                return end;
             }
 
             @Override
@@ -190,8 +204,11 @@ public final class BeltRoute {
                 ? new Anchor(start.pos(), start.direction(), Optional.of(clicked)) : start;
     }
 
-    /** Snaps the start to ports, open belt ends and lift outlets. */
+    /** Snaps the start to junctions, ports, open belt ends and lift outlets. */
     private static Anchor startAt(BlockGetter level, BlockPos clicked, Direction face) {
+        if (isJunctionSide(level, clicked, face)) {
+            return new Anchor(clicked.relative(face), Optional.of(face));
+        }
         Direction port = lonePortAt(level, clicked);
         if (port != null) {
             return new Anchor(clicked, Optional.of(port));
@@ -234,7 +251,7 @@ public final class BeltRoute {
             int lift = belts.liftAt(beside);
             return belt != BeltLinks.NONE && BeltLinks.facing(belt) == way && BeltLinks.shape(belt) == BeltShape.STRAIGHT
                     || lift != BeltLinks.NONE && LiftLinks.part(lift) == LiftPart.INLET && LiftLinks.way(lift) == way
-                    || BeltLinks.junctionTakesFrom(belts, beside, way.getOpposite());
+                    || BeltLinks.junctionTakesFrom(belts, beside, way.getOpposite()) || belts.shredderAt(beside) == way.getOpposite();
         });
     }
 
@@ -251,8 +268,11 @@ public final class BeltRoute {
         return Optional.ofNullable(found);
     }
 
-    /** Snaps the end to ports, lifts, open sides and backs of belts, and other inputs nearby. */
+    /** Snaps the end to junctions, ports, lifts, open sides and backs of belts, and other inputs nearby. */
     public static Anchor end(BlockGetter level, BlockPos clicked, Direction face) {
+        if (isJunctionSide(level, clicked, face) || isStoreBesideJunction(level, clicked, face)) {
+            return new Anchor(clicked.relative(face), Optional.of(face.getOpposite()));
+        }
         Direction port = lonePortAt(level, clicked);
         if (port != null) {
             return new Anchor(clicked, Optional.of(port.getOpposite()));
@@ -267,7 +287,7 @@ public final class BeltRoute {
                 return new Anchor(behind, Optional.of(facing));
             }
         }
-        boolean merges = face.getAxis().isHorizontal() && (block instanceof CargoLiftBlock
+        boolean merges = face.getAxis().isHorizontal() && (block instanceof CargoLiftBlock || belts.shredderAt(clicked.asLong()) == face
                 || block instanceof BeltBlock && BeltLinks.takesNewFrom(belts, clicked.asLong(), face));
         BlockPos spot = spot(level, clicked, face);
         Direction spotPort = lonePortAt(level, spot);
@@ -275,6 +295,17 @@ public final class BeltRoute {
             return new Anchor(spot, Optional.of(spotPort.getOpposite()));
         }
         return new Anchor(spot, merges ? Optional.of(face.getOpposite()) : inletFrom(belts, spot));
+    }
+
+    /** The clicked side of a junction decides, whatever else is beside the new belt. */
+    private static boolean isJunctionSide(BlockGetter level, BlockPos clicked, Direction face) {
+        return face.getAxis().isHorizontal() && level.getBlockState(clicked).getBlock() instanceof CargoJunctionBlock;
+    }
+
+    /** An end at a chest or the like, with room for one belt between it and a junction. */
+    private static boolean isStoreBesideJunction(BlockGetter level, BlockPos clicked, Direction face) {
+        return face.getAxis().isHorizontal() && level.getBlockState(clicked).hasBlockEntity() && freeFor(level.getBlockState(clicked.relative(face)))
+                && isJunctionSide(level, clicked.relative(face, 2), face.getOpposite());
     }
 
     /** Clicked block if it can be replaced, otherwise the one next to the clicked face. */
@@ -424,8 +455,8 @@ public final class BeltRoute {
     }
 
     /**
-     * Overlays the planned belts on {@code world}. With {@code replaces}, they hide junctions and lifts in the same
-     * block. Ports are not included.
+     * Overlays the planned belts on {@code world}. With {@code replaces}, they hide junctions, shredders and lifts in the
+     * same block. Ports are not included.
      */
     public static BeltLinks.Lookup withBelts(BeltLinks.Lookup world, Map<Long, Integer> laid, boolean replaces) {
         return new BeltLinks.Lookup() {
@@ -436,18 +467,23 @@ public final class BeltRoute {
             }
 
             @Override
-            public @Nullable Direction splitterAt(long position) {
-                return replaces && laid.containsKey(position) ? null : world.splitterAt(position);
+            public int junctionAt(long position) {
+                return replaces && laid.containsKey(position) ? BeltLinks.NONE : world.junctionAt(position);
             }
 
             @Override
-            public @Nullable Direction mergerAt(long position) {
-                return replaces && laid.containsKey(position) ? null : world.mergerAt(position);
+            public @Nullable Direction shredderAt(long position) {
+                return replaces && laid.containsKey(position) ? null : world.shredderAt(position);
             }
 
             @Override
             public int liftAt(long position) {
                 return replaces && laid.containsKey(position) ? BeltLinks.NONE : world.liftAt(position);
+            }
+
+            @Override
+            public long otherLiftEnd(long position) {
+                return world.otherLiftEnd(position);
             }
         };
     }

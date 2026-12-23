@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:obj",
+  "parent": "minecraft:block/block",
+  "model": "justbelts:models/block/shredder_side_open.obj",
+  "automatic_culling": true,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "justbelts:block/shredder_frame",
+    "chamfer": "justbelts:block/entrance_chamfer",
+    "frame": "justbelts:block/entrance_frame",
+    "shredder_frame": "justbelts:block/shredder_frame",
+    "shredder_hollow": "justbelts:block/shredder_hollow"
+  }
+}

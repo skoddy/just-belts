@@ -23,8 +23,7 @@ import net.minecraft.world.level.block.Block;
 
 /**
  * Cargo port menu: the store's face to use, and for outputs the filter and stack size. All of it is stored in the
- * {@link PortStore}. Also syncs which faces of the store are available and used by other ports, since those can change
- * while the menu is open.
+ * {@link PortStore} and synced while the menu is open, since other players and ports can change it.
  */
 public class CargoPortMenu extends FilterMenu {
     /** Button ids. Far above the stack sizes, so an invalid size is not mistaken for one of these. */
@@ -70,8 +69,6 @@ public class CargoPortMenu extends FilterMenu {
         }
         take.set(1);
         if (inventory.player.level() instanceof ServerLevel level) {
-            take.set(PortStore.in(level).takeAt(pos));
-            exact.set(PortStore.in(level).exactAt(pos) ? 1 : 0);
             look(level);
         }
     }
@@ -79,6 +76,8 @@ public class CargoPortMenu extends FilterMenu {
     /** Reads the current state for syncing. */
     private void look(ServerLevel level) {
         PortStore ports = PortStore.in(level);
+        take.set(ports.takeAt(pos));
+        exact.set(ports.exactAt(pos) ? 1 : 0);
         open.set(ports.openFaces(pos));
         for (int side = 0; side < beside.length; side++) {
             beside[side].set(ports.besideStore(pos, Direction.from2DDataValue(side)));
@@ -190,15 +189,15 @@ public class CargoPortMenu extends FilterMenu {
         PortStore.of(manager).setFilter(pos, manager.filters().idOf(filter));
     }
 
-    /** Closes when the belt changes direction, because inputs and outputs have different screens. */
+    /** Closes when the port goes, or when the belt changes direction, because inputs and outputs have different screens. */
     @Override
     public boolean stillValid(Player player) {
-        return super.stillValid(player) && BeltBlock.feedsStore(player.level().getBlockState(pos)) == input;
+        return super.stillValid(player) && gate() != null && BeltBlock.feedsStore(player.level().getBlockState(pos)) == input;
     }
 
     @Override
     protected boolean isOwn(Block block) {
-        // A belt counts as the port once it took one over; one without a port has no menu to keep open
+        // A belt counts as the port once it took one over
         return block instanceof CargoPortBlock || block instanceof BeltBlock;
     }
 }
