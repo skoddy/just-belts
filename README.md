@@ -3,7 +3,7 @@
 Conveyor belts for Minecraft that move items between chests, furnaces and other blocks with an inventory. For NeoForge
 and Fabric.
 
-![The four belt tiers](.github/overview.png)
+![A Cargo Junction with four belts](.github/overview.png)
 
 - **Belts** in four tiers move 75 to 600 packages per minute. A package holds up to one item stack.
 - **Two clicks** place a route, with curves, ramps and bridges over other belts.
