@@ -7,7 +7,6 @@ import com.skottie.justbelts.conveyor.BeltBendPayload;
 import com.skottie.justbelts.conveyor.BeltBundlePayload;
 import com.skottie.justbelts.conveyor.BeltNamesPayload;
 import com.skottie.justbelts.conveyor.BeltResyncPayload;
-import com.skottie.justbelts.conveyor.SplitterFiltersPayload;
 import com.skottie.justbelts.filter.FilterShownPayload;
 import com.skottie.justbelts.filter.FilterSlotPayload;
 
@@ -21,7 +20,7 @@ import net.minecraft.server.level.ServerPlayer;
  * reference client classes. Handlers run on the main thread.
  */
 public final class ModPayloads {
-    public static final String PROTOCOL_VERSION = "2";
+    public static final String PROTOCOL_VERSION = "3";
 
     public record ToClient<P extends CustomPacketPayload>(CustomPacketPayload.Type<P> type,
             StreamCodec<? super RegistryFriendlyByteBuf, P> codec) {
@@ -34,7 +33,6 @@ public final class ModPayloads {
     public static final List<ToClient<?>> TO_CLIENT = List.of(
             new ToClient<>(BeltBundlePayload.TYPE, BeltBundlePayload.STREAM_CODEC),
             new ToClient<>(BeltNamesPayload.TYPE, BeltNamesPayload.STREAM_CODEC),
-            new ToClient<>(SplitterFiltersPayload.TYPE, SplitterFiltersPayload.STREAM_CODEC),
             new ToClient<>(FilterShownPayload.TYPE, FilterShownPayload.STREAM_CODEC));
 
     public static final List<ToServer<?>> TO_SERVER = List.of(

@@ -4,11 +4,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.skottie.justbelts.client.filter.CargoPortScreen;
-import com.skottie.justbelts.client.filter.SplitterScreen;
+import com.skottie.justbelts.client.filter.CargoJunctionScreen;
 import com.skottie.justbelts.conveyor.BeltBlock;
 import com.skottie.justbelts.conveyor.BeltStore;
-import com.skottie.justbelts.conveyor.FilterSplitterMenu;
-import com.skottie.justbelts.conveyor.SplitterBlock;
+import com.skottie.justbelts.conveyor.CargoJunctionMenu;
 import com.skottie.justbelts.filter.ItemFilter;
 import com.skottie.justbelts.manager.BeltManager;
 import com.skottie.justbelts.port.CargoPortMenu;
@@ -80,16 +79,15 @@ public final class FabricClientShots implements FabricClientGameTest {
             context.waitTicks(5);
             context.runOnClient(minecraft -> minecraft.player.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(filter)));
             context.waitTicks(5);
-            FrameShot.take(context, "justbelts_splitter_outline");
+            FrameShot.take(context, "justbelts_junction_outline");
 
-            world.getServer().runOnServer(server -> FilterSplitterMenu.open(player(server), line.east(FILTER_SPLITTER),
-                    ModBlocks.FILTER_SPLITTER.get().getName()));
-            context.waitForScreen(SplitterScreen.class);
+            world.getServer().runOnServer(server -> CargoJunctionMenu.open(player(server), filter));
+            context.waitForScreen(CargoJunctionScreen.class);
             context.waitTicks(5);
-            FrameShot.take(context, "justbelts_filter_splitter_screen");
+            FrameShot.take(context, "justbelts_junction_screen");
             context.setScreen(() -> null);
 
-            // output port: opens on the filter tab, input port: on the store view
+            // output port, then input port
             portScreen(context, world, line.east(), "justbelts_cargo_port_screen");
             portScreen(context, world, line.east(TARGET_STORE - 1), "justbelts_cargo_port_store_view");
 
@@ -111,7 +109,7 @@ public final class FabricClientShots implements FabricClientGameTest {
     private static void tooltips(ClientGameTestContext context, TestSingleplayerContext world) {
         world.getServer().runOnServer(server -> {
             ServerPlayer player = player(server);
-            player.getInventory().setItem(0, new ItemStack(ModItems.FILTER_SPLITTER.get()));
+            player.getInventory().setItem(0, new ItemStack(ModItems.CARGO_JUNCTION.get()));
             player.getInventory().setItem(1, new ItemStack(ModItems.RAPID_BELT.get(), 16));
         });
         context.waitTicks(2);
@@ -167,13 +165,13 @@ public final class FabricClientShots implements FabricClientGameTest {
         return server.getPlayerList().getPlayers().getFirst();
     }
 
-    /** Two jammed lines: a merger without an output, and a full barrel. */
+    /** Two jammed lines: a junction without an output, and a full barrel. */
     private static void placeJam(ServerLevel level, BlockPos start) {
         for (int row = 0; row <= 4; row += 4) {
             BlockPos from = start.south(row);
             belt(level, from.east(2), Direction.EAST);
             if (row == 0) {
-                level.setBlockAndUpdate(from.east(3), ModBlocks.MERGER.get().defaultBlockState().setValue(SplitterBlock.FACING, Direction.EAST));
+                level.setBlockAndUpdate(from.east(3), ModBlocks.CARGO_JUNCTION.get().defaultBlockState());
             } else {
                 port(level, from.east(3), Direction.WEST, false);
                 level.setBlockAndUpdate(from.east(4), Blocks.BARREL.defaultBlockState());
@@ -201,13 +199,13 @@ public final class FabricClientShots implements FabricClientGameTest {
             }
         }
         BlockPos filter = start.east(FILTER_SPLITTER);
-        level.setBlockAndUpdate(filter, ModBlocks.FILTER_SPLITTER.get().defaultBlockState().setValue(SplitterBlock.FACING, Direction.EAST));
+        level.setBlockAndUpdate(filter, ModBlocks.CARGO_JUNCTION.get().defaultBlockState());
         BeltManager manager = BeltManager.get(level);
         int iron = manager.filters().idOf(ItemFilter.of(Items.RAW_IRON));
         BeltStore.of(manager).graph().setFilter(filter.asLong(), filter.east().asLong(), iron);
         branch(level, filter, Direction.NORTH);
         BlockPos splitter = start.east(SPLITTER);
-        level.setBlockAndUpdate(splitter, ModBlocks.SPLITTER.get().defaultBlockState().setValue(SplitterBlock.FACING, Direction.EAST));
+        level.setBlockAndUpdate(splitter, ModBlocks.CARGO_JUNCTION.get().defaultBlockState());
         branch(level, splitter, Direction.SOUTH);
         port(level, start.east(TARGET_STORE - 1), Direction.WEST, false);
         // a barrel uses its block model in the store view, a chest its block entity renderer

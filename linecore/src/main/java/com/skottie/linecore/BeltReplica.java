@@ -64,13 +64,13 @@ public final class BeltReplica {
     /** {@link Copy#front} of an empty segment. */
     private static final int NO_FRONT = -1;
     /**
-     * Number of steps with free space after which a segment no longer counts as blocking the one before it. Mergers
+     * Number of steps with free space after which a segment no longer counts as blocking the one before it. Junctions
      * need one or two.
      */
     private static final int ROOM_UNTAKEN = 8;
 
     private final Map<Integer, Copy> copies = new HashMap<>();
-    /** By first cell. */
+    /** By first cell. If a second segment starts in the middle of it, only the one from its start. */
     private final Map<Long, Copy> starts = new HashMap<>();
     private final Set<Integer> desynced = new LinkedHashSet<>();
 
@@ -118,7 +118,12 @@ public final class BeltReplica {
             return belt.count() == 0 ? NO_FRONT : belt.distance(0);
         }
 
-        /** Continues the counters of the previous segment ending at the same cell. */
+        /** How far it starts before its first cell. Negative if it starts inside. */
+        int tail() {
+            return belt.length() - lead - BeltGraph.offset(cells.length, offsets);
+        }
+
+        /** Continues the counters of a previous segment ending at the same cell, if its front stands at the same place. */
         void standOn(Copy old) {
             if (front != NO_FRONT && old.front != NO_FRONT && front - lead == old.front - old.lead && belt.item(0) == old.belt.item(0)
                     && last() == old.last()) {
@@ -202,7 +207,7 @@ public final class BeltReplica {
         copies.values().forEach(Copy::step);
         run(bundle.after(), true);
         // match by last cell, a segment with a new first cell still has the same front
-        Map<Long, Copy> before = new HashMap<>();
+        Map<Long, List<Copy>> before = new HashMap<>();
         for (int segment : bundle.gone()) {
             remove(segment, before);
         }
@@ -211,12 +216,9 @@ public final class BeltReplica {
         }
         for (BeltSegment segment : bundle.segments()) {
             Copy copy = new Copy(segment);
-            Copy old = before.get(copy.last());
-            if (old != null) {
-                copy.standOn(old);
-            }
+            before.getOrDefault(copy.last(), List.of()).forEach(copy::standOn);
             copies.put(copy.id, copy);
-            starts.put(copy.cells[0], copy);
+            starts.merge(copy.cells[0], copy, (there, added) -> added.tail() < there.tail() ? there : added);
         }
         int[] checks = bundle.checks();
         for (int i = 0; i < checks.length; i += 3) {
@@ -227,12 +229,12 @@ public final class BeltReplica {
         }
     }
 
-    private void remove(int segment, Map<Long, Copy> removed) {
+    private void remove(int segment, Map<Long, List<Copy>> removed) {
         desynced.remove(segment);
         Copy copy = copies.remove(segment);
         if (copy != null) {
             starts.remove(copy.cells[0], copy);
-            removed.put(copy.last(), copy);
+            removed.computeIfAbsent(copy.last(), key -> new ArrayList<>(1)).add(copy);
         }
     }
 
@@ -337,7 +339,7 @@ public final class BeltReplica {
 
     /**
      * Visits segments whose front cargo has not moved for at least {@code ticks} steps. Cargo waiting for its turn at a
-     * merger does not count: the next segment is full then, but still moving. A segment stays jammed until its front
+     * junction does not count: the next segment is full then, but still moving. A segment stays jammed until its front
      * moves on, partial pickups do not reset it.
      */
     public void forEachJam(int ticks, Ways ways, JamVisitor visitor) {

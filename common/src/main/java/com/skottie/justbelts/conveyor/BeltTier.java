@@ -3,7 +3,7 @@ package com.skottie.justbelts.conveyor;
 /**
  * Belt tiers with color (RGB) and speed in units per tick, for 75, 150, 300 and 600 packages per minute. The speed has
  * to divide {@link com.skottie.linecore.TransportLine#ITEM_SPACING}, so a package always takes a whole number of ticks.
- * Each tier is twice as fast as the previous one, which makes splitters and mergers add up.
+ * Each tier is twice as fast as the previous one, which makes splitting and merging add up.
  */
 public enum BeltTier {
     SIMPLE(0xFF62D87A, 15),

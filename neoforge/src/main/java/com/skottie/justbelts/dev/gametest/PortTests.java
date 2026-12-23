@@ -75,6 +75,7 @@ final class PortTests {
         ModGameTests.add("port_access_none_leaves_the_port_idle", AREA, 10, PortTests::noAccess);
         ModGameTests.add("port_access_face_serves_one_port", AREA, 10, PortTests::onePortPerFace);
         ModGameTests.add("port_access_is_chosen_in_the_menu", AREA, 10, PortTests::accessMenu);
+        ModGameTests.add("port_menu_follows_the_port", AREA, 10, PortTests::menuFollows);
         ModGameTests.add("port_access_new_port_on_a_taken_face_is_not_connected", AREA, 400, PortTests::newPortOnTakenFace);
         ModGameTests.add("port_access_freed_face_waits_to_be_chosen", AREA, 300, PortTests::freedFaceIsNotTaken);
         ModGameTests.add("port_input_waits_for_room_in_its_store", AREA, 600, PortTests::waitsForRoom);
@@ -95,6 +96,7 @@ final class PortTests {
         ModGameTests.add("port_menu_sets_and_empties_filter_slots", AREA, 10, PortTests::filterRules);
         ModGameTests.add("cargo_port_is_set_only_on_a_side_of_an_inventory", AREA, 5, PortTests::portNeedsAnInventory);
         ModGameTests.add("cargo_port_drops_when_its_store_is_broken", AREA, 5, PortTests::portDropsWithItsStore);
+        ModGameTests.add("cargo_port_keeps_junctions_off_its_belt", AREA, 5, PortTests::junctionStaysOff);
     }
 
     private static PortStore ports(GameTestHelper helper) {
@@ -150,6 +152,28 @@ final class PortTests {
         helper.assertItemEntityPresent(ModItems.CARGO_PORT.get(), beltChest.west(), 1.5);
         helper.assertTrue(ports(helper).filterAt(helper.absolutePos(beltChest.west())) == PortStore.NO_FILTER
                 && ports(helper).accessAt(helper.absolutePos(beltChest.west())) == PortStore.NO_ACCESS, "the port is gone from the store");
+        helper.succeed();
+    }
+
+    /** It would replace the belt and the port with it. */
+    private static void junctionStaysOff(GameTestHelper helper) {
+        BlockPos chest = new BlockPos(4, 1, 4);
+        BlockPos at = chest.west();
+        BlockPos absolute = helper.absolutePos(at);
+        helper.setBlock(chest, Blocks.CHEST);
+        port(helper, at, Direction.WEST);
+        belt(helper, at, Direction.WEST);
+        ports(helper).setTake(absolute, FED);
+        BlockState before = helper.getBlockState(at);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack held = new ItemStack(ModItems.CARGO_JUNCTION.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, held);
+        boolean placed = held.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(absolute), Direction.UP, absolute, false))).consumesAction();
+        helper.assertFalse(placed, "it is refused");
+        helper.assertValueEqual(held.getCount(), 1, "left in the hand");
+        helper.assertValueEqual(helper.getBlockState(at), before, "the belt with its port");
+        helper.assertValueEqual(ports(helper).takeAt(absolute), FED, "the port's setting");
         helper.succeed();
     }
 
@@ -696,6 +720,29 @@ final class PortTests {
         });
         helper.runAfterDelay(210, () -> helper.succeedWhen(() -> helper.assertValueEqual(target.countItem(Items.IRON_INGOT), 56 + FED,
                 "the rest went in once it fit")));
+    }
+
+    /** What another player sets shows in an open menu, and the menu closes when the port drops with its store. */
+    private static void menuFollows(GameTestHelper helper) {
+        BlockPos chest = new BlockPos(4, 1, 4);
+        BlockPos at = helper.absolutePos(chest.west());
+        helper.setBlock(chest, Blocks.CHEST);
+        port(helper, chest.west(), Direction.WEST);
+        belt(helper, chest.west(), Direction.WEST);
+        Player player = helper.makeMockPlayer(GameType.CREATIVE);
+        player.setPos(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
+        CargoPortMenu menu = new CargoPortMenu(1, player.getInventory(), at);
+        CargoPortMenu other = new CargoPortMenu(2, player.getInventory(), at);
+        helper.assertFalse(menu.input(), "an output");
+        helper.assertTrue(other.clickMenuButton(player, 16) && other.clickMenuButton(player, CargoPortMenu.EXACTLY), "the other menu sets it");
+        menu.broadcastChanges();
+        helper.assertValueEqual(menu.take(), 16, "the open menu shows the size");
+        helper.assertTrue(menu.exact(), "and the mode");
+        helper.assertTrue(menu.stillValid(player), "open while the port is there");
+        helper.setBlock(chest, Blocks.AIR);
+        helper.assertBlockPresent(ModBlocks.SIMPLE_BELT.get(), chest.west());
+        helper.assertFalse(menu.stillValid(player), "closed without the port");
+        helper.succeed();
     }
 
     /** The package size is sent as a menu button id. Only 1 to 64 is accepted. Saved with the port. */

@@ -11,9 +11,9 @@ import com.skottie.justbelts.conveyor.BeltShape;
 import com.skottie.justbelts.conveyor.BeltStore;
 import com.skottie.justbelts.conveyor.BeltTier;
 import com.skottie.justbelts.conveyor.BeltBlock;
+import com.skottie.justbelts.conveyor.CargoJunctionBlock;
 import com.skottie.justbelts.conveyor.CargoLiftBlock;
 import com.skottie.justbelts.conveyor.GateLink;
-import com.skottie.justbelts.conveyor.JunctionBlock;
 import com.skottie.justbelts.dev.creative.CreativeItemSourceBlockEntity;
 import com.skottie.justbelts.dev.TestStructures;
 import com.skottie.justbelts.filter.ItemFilter;
@@ -21,7 +21,6 @@ import com.skottie.justbelts.manager.BeltManager;
 import com.skottie.justbelts.platform.ItemKey;
 import com.skottie.justbelts.port.PortRole;
 import com.skottie.justbelts.port.PortStore;
-import com.skottie.justbelts.registry.ModBlocks;
 import com.skottie.linecore.BeltGraph;
 import com.skottie.linecore.TransportLine;
 
@@ -343,7 +342,7 @@ final class TestStructureTests {
     private static void liftLinks(GameTestHelper helper) {
         TestStructures.ALL.get("lift_links").place(helper.getLevel(), helper.absolutePos(LINE_ORIGIN));
         GateLink[][] ends = {{GateLink.JOINED, GateLink.JOINED}, {GateLink.NONE, GateLink.LINKED}, {GateLink.LINKED, GateLink.WRONG},
-                {GateLink.JOINED, GateLink.WRONG}};
+                {GateLink.JOINED, GateLink.JOINED}};
         helper.runAfterDelay(5, () -> {
             for (int row = 0; row < ends.length; row++) {
                 BlockPos bottom = LINE_ORIGIN.south(row * TestStructures.LIFT_LINK_SPACING).east();
@@ -352,12 +351,15 @@ final class TestStructureTests {
             }
             BlockPos down = LINE_ORIGIN.south(TestStructures.LIFT_LINK_SPACING).east();
             helper.assertBlockProperty(down, CargoLiftBlock.DOWN, true);
-            helper.assertBlockProperty(LINE_ORIGIN.east(2).above(), JunctionBlock.SIDES.get(Direction.WEST), GateLink.JOINED);
-            helper.assertBlockProperty(LINE_ORIGIN.south(3 * TestStructures.LIFT_LINK_SPACING).east(2).above(), JunctionBlock.SIDES.get(Direction.WEST),
-                    GateLink.WRONG);
+            helper.assertBlockProperty(LINE_ORIGIN.east(2).above(), CargoJunctionBlock.SIDES.get(Direction.WEST), CargoJunctionBlock.Side.IN);
+            // the junction placed last decides
+            BlockPos turned = LINE_ORIGIN.south(3 * TestStructures.LIFT_LINK_SPACING);
+            helper.assertBlockProperty(turned.east(), CargoLiftBlock.DOWN, true);
+            helper.assertBlockProperty(turned, CargoJunctionBlock.SIDES.get(Direction.EAST), CargoJunctionBlock.Side.IN);
+            helper.assertBlockProperty(turned.east(2).above(), CargoJunctionBlock.SIDES.get(Direction.WEST), CargoJunctionBlock.Side.OUT);
             BlockPos pair = LINE_ORIGIN.south(4 * TestStructures.LIFT_LINK_SPACING);
-            helper.assertBlockProperty(pair, JunctionBlock.SIDES.get(Direction.EAST), GateLink.WRONG);
-            helper.assertBlockProperty(pair.east(), JunctionBlock.SIDES.get(Direction.WEST), GateLink.WRONG);
+            helper.assertBlockProperty(pair, CargoJunctionBlock.SIDES.get(Direction.EAST), CargoJunctionBlock.Side.NONE);
+            helper.assertBlockProperty(pair.east(), CargoJunctionBlock.SIDES.get(Direction.WEST), CargoJunctionBlock.Side.NONE);
             helper.succeed();
         });
     }
@@ -366,10 +368,9 @@ final class TestStructureTests {
         TestStructures.ALL.get("lamp_crafter").place(helper.getLevel(), helper.absolutePos(LINE_ORIGIN));
         helper.runAfterDelay(5, () -> {
             BlockPos row = LINE_ORIGIN.east();
-            helper.assertBlockProperty(row, JunctionBlock.SIDES.get(Direction.WEST), GateLink.LINKED);
-            helper.assertBlockProperty(row.south(2), JunctionBlock.SIDES.get(Direction.WEST), GateLink.LINKED);
-            helper.assertBlockProperty(row.south(4), JunctionBlock.SIDES.get(Direction.WEST), GateLink.WRONG);
-            helper.assertTrue(helper.getBlockState(row.south(2)).is(ModBlocks.MERGER.get()), "the orange lamp is a merger's output");
+            helper.assertBlockProperty(row, CargoJunctionBlock.SIDES.get(Direction.WEST), CargoJunctionBlock.Side.IN);
+            helper.assertBlockProperty(row.south(2), CargoJunctionBlock.SIDES.get(Direction.WEST), CargoJunctionBlock.Side.OUT);
+            helper.assertBlockProperty(row.south(4).above(), CargoLiftBlock.LINK, GateLink.WRONG);
             for (int crafter = 1; crafter < TestStructures.LAMP_CRAFTER_ROWS; crafter += 2) {
                 helper.assertBlockProperty(row.south(crafter), BlockStateProperties.TRIGGERED, true);
             }

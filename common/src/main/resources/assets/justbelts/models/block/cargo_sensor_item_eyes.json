@@ -1,0 +1,66 @@
+{
+  "loader": "neoforge:obj",
+  "parent": "minecraft:block/block",
+  "model": "justbelts:models/block/cargo_sensor_item_eyes.obj",
+  "automatic_culling": true,
+  "shade_quads": false,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "justbelts:block/sensor_eye_idle",
+    "beam_idle": "justbelts:block/sensor_beam_idle",
+    "eye_idle": "justbelts:block/sensor_eye_idle"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.35,
+        1.35,
+        1.35
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.4,
+        0.4,
+        0.4
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    }
+  }
+}

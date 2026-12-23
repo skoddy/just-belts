@@ -37,6 +37,11 @@ public final class FabricRegistrar<R> implements Registrar<R> {
     }
 
     @Override
+    public void alias(String oldName, RegistryEntry<R, ? extends R> entry) {
+        registry.addAlias(JustBelts.id(oldName), entry.id());
+    }
+
+    @Override
     public List<RegistryEntry<R, ? extends R>> entries() {
         return Collections.unmodifiableList(entries);
     }

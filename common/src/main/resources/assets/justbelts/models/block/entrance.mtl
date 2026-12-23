@@ -77,6 +77,41 @@ newmtl lamp_jam
 map_Kd #lamp_jam
 Kd 1 1 1
 Ka 1 1 1
+newmtl shredder_frame
+map_Kd #shredder_frame
+Kd 1 1 1
+newmtl shredder_hollow
+map_Kd #shredder_hollow
+Kd 1 1 1
+newmtl shredder_copper
+map_Kd #shredder_copper
+Kd 1 1 1
+newmtl shredder_steel
+map_Kd #shredder_steel
+Kd 1 1 1
+newmtl shredder_core
+map_Kd #shredder_core
+Kd 1 1 1
+newmtl eye_idle
+map_Kd #eye_idle
+Kd 1 1 1
+Ka 1 1 1
+newmtl eye_bright
+map_Kd #eye_bright
+Kd 1 1 1
+Ka 1 1 1
+newmtl eye_stopped
+map_Kd #eye_stopped
+Kd 1 1 1
+Ka 1 1 1
+newmtl beam_idle
+map_Kd #beam_idle
+Kd 1 1 1
+Ka 1 1 1
+newmtl beam_stopped
+map_Kd #beam_stopped
+Kd 1 1 1
+Ka 1 1 1
 newmtl marks_0
 map_Kd #marks_0
 Kd 1 1 1

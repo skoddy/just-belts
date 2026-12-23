@@ -27,7 +27,7 @@ public final class ItemShot {
     private static final int START = 100;
     /** In ticks. */
     private static final int STEP = 40;
-    private static final List<Item> ITEMS = List.of(ModItems.SPLITTER.get(), ModItems.MERGER.get(), ModItems.FILTER_SPLITTER.get(),
+    private static final List<Item> ITEMS = List.of(ModItems.CARGO_JUNCTION.get(), ModItems.CARGO_SHREDDER.get(), ModItems.CARGO_SENSOR.get(),
             ModItems.CARGO_LIFT.get(), ModItems.CARGO_PORT.get(), ModItems.SIMPLE_BELT.get());
 
     private static int ticks;

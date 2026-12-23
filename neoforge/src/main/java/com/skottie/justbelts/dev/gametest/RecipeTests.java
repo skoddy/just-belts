@@ -3,10 +3,12 @@ package com.skottie.justbelts.dev.gametest;
 import java.util.List;
 import java.util.Optional;
 
+import com.skottie.justbelts.registry.ModCreativeTabs;
 import com.skottie.justbelts.registry.ModItems;
 import com.skottie.justbelts.registry.RegistryEntry;
 
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -15,13 +17,14 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 
-/** Every survival item has a recipe. */
+/** Every item has a recipe and is in the creative tab, except for the hidden ones. */
 final class RecipeTests {
     private RecipeTests() {
     }
 
     static void register() {
         ModGameTests.add("recipe_for_every_item", 5, RecipeTests::everyItem);
+        ModGameTests.add("recipe_hidden_items_are_not_in_the_creative_tab", 5, RecipeTests::creativeTab);
         ModGameTests.add("recipe_crafts_belts_and_the_next_tier", 5, RecipeTests::crafts);
     }
 
@@ -30,7 +33,19 @@ final class RecipeTests {
             boolean found = helper.getLevel().recipeAccess().getRecipes().stream()
                     .anyMatch(holder -> holder.value() instanceof CraftingRecipe recipe && holder.id().identifier().getNamespace().equals(item.id().getNamespace())
                             && holder.id().identifier().getPath().equals(item.id().getPath()));
-            helper.assertTrue(found, "a recipe for " + item.id());
+            helper.assertTrue(found != ModItems.HIDDEN.contains(item), (found ? "no recipe for " : "a recipe for ") + item.id());
+        }
+        helper.succeed();
+    }
+
+    private static void creativeTab(GameTestHelper helper) {
+        CreativeModeTab tab = ModCreativeTabs.MAIN.get();
+        tab.buildContents(new CreativeModeTab.ItemDisplayParameters(helper.getLevel().enabledFeatures(), true, helper.getLevel().registryAccess()));
+        for (RegistryEntry<Item, ? extends Item> item : ModItems.ITEMS.entries()) {
+            boolean shown = tab.getDisplayItems().stream().anyMatch(stack -> stack.is(item.get()));
+            boolean found = tab.getSearchTabDisplayItems().stream().anyMatch(stack -> stack.is(item.get()));
+            boolean hidden = ModItems.HIDDEN.contains(item);
+            helper.assertTrue(shown != hidden && found != hidden, item.id() + (hidden ? " hidden" : " shown") + " in the creative tab and its search");
         }
         helper.succeed();
     }
@@ -49,10 +64,13 @@ final class RecipeTests {
         ItemStack swift = craft(helper, 3, 3, List.of(belt, belt, belt, belt, new ItemStack(Items.GOLD_INGOT), belt, belt, belt, belt));
         helper.assertTrue(swift.is(ModItems.SWIFT_BELT.get()) && swift.getCount() == 8, "eight Swift Belts, got " + swift);
         ItemStack copper = new ItemStack(Items.COPPER_INGOT);
-        ItemStack splitter = craft(helper, 3, 2, List.of(ItemStack.EMPTY, belt, ItemStack.EMPTY, iron, copper, iron));
-        helper.assertTrue(splitter.is(ModItems.SPLITTER.get()), "a Splitter, got " + splitter);
-        ItemStack merger = craft(helper, 3, 2, List.of(copper, iron, copper, ItemStack.EMPTY, belt, ItemStack.EMPTY));
-        helper.assertTrue(merger.is(ModItems.MERGER.get()), "a Merger, got " + merger);
+        ItemStack junction = craft(helper, 3, 2, List.of(ItemStack.EMPTY, belt, ItemStack.EMPTY, iron, copper, iron));
+        helper.assertTrue(junction.is(ModItems.CARGO_JUNCTION.get()) && junction.getCount() == 1, "one Cargo Junction, got " + junction);
+        ItemStack flint = new ItemStack(Items.FLINT);
+        ItemStack shredder = craft(helper, 3, 1, List.of(flint, new ItemStack(ModItems.CARGO_JUNCTION.get()), flint));
+        helper.assertTrue(shredder.isEmpty(), "no hidden Cargo Shredder, got " + shredder);
+        ItemStack sensors = craft(helper, 3, 1, List.of(copper, new ItemStack(Items.REDSTONE), copper));
+        helper.assertTrue(sensors.isEmpty(), "no hidden Cargo Sensor, got " + sensors);
         helper.succeed();
     }
 }

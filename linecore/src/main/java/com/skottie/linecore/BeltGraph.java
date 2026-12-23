@@ -37,10 +37,8 @@ public final class BeltGraph {
     public static final int END_MARGIN = TransportLine.ITEM_SPACING / 2;
     /** Max number of lines to search when aligning new cargo with the traffic. */
     static final int BEAT_REACH = 6;
-    /** Packages a splitter can hold. */
-    public static final int SPLITTER_BUFFER = 9;
-    /** Packages a merger can hold. */
-    public static final int MERGER_BUFFER = 1;
+    /** Packages a junction with one input can hold. With more inputs it holds one, a crossing one per lane. */
+    public static final int JUNCTION_BUFFER = 9;
 
     /** Takes cargo off the belt at the end of a cell. */
     @FunctionalInterface
@@ -62,6 +60,11 @@ public final class BeltGraph {
          */
         default int part(int cargo) {
             return cargo;
+        }
+
+        /** Whether the cargo it was just asked about has to stay where it is. Call {@link BeltGraph#wake} when it may go on. */
+        default boolean holds() {
+            return false;
         }
     }
 
@@ -87,9 +90,9 @@ public final class BeltGraph {
 
     /** Save format. Cells are referenced by row, cargo of the same line is stored together. */
     public record Saved(long[] pos, long[] next, long[] from, int[] cargoCells, int[] cargoDistances, int[] cargo,
-                        long[] splitters, long[] filterSplitters, long[] filterOutputs, int[] filterCargo,
-                        long[] bufferSplitters, int[] bufferCargo, long[] heldGates, int[] heldCargo,
-                        long[] phaseGates, int[] gatePhases, long ticks, long[] mergers) {
+                        long[] junctions, long[] filterJunctions, long[] filterOutputs, int[] filterCargo,
+                        long[] bufferJunctions, int[] bufferCargo, long[] heldGates, int[] heldCargo,
+                        long[] phaseGates, int[] gatePhases, long ticks, long[] bufferSides) {
     }
 
     final IdPool ids = new IdPool();
@@ -104,7 +107,9 @@ public final class BeltGraph {
     boolean[] dead = new boolean[16];
     Line[] lineOf = new Line[16];
     final Map<Long, Integer> cellAt = new HashMap<>();
-    final Map<Long, Junction> splitters = new HashMap<>();
+    final Map<Long, Junction> junctions = new HashMap<>();
+    /** Where a junction went away since the last rebuild. A belt there again keeps its cargo, as after a refused placement. */
+    final Set<Long> takenBack = new HashSet<>();
     /** Junctions directly fed by a junction, sorted ({@link #setLinks}). */
     final Map<Long, long[]> links = new HashMap<>();
     /** By junction position and side. */
@@ -115,6 +120,8 @@ public final class BeltGraph {
     private final List<Feeder> waitingFeeders = new ArrayList<>();
     /** Junctions with a non-empty buffer. */
     final List<Junction> holding = new ArrayList<>();
+    /** How many junctions are letting something out at the moment, each for the one before it. */
+    int sending;
     final Map<Long, List<Taker>> takers = new HashMap<>();
     final Map<Long, Integer> feedPoints = new HashMap<>();
     /** Cells connected to a cargo port at their edge, with the distance the line extends beyond it. */
@@ -125,8 +132,10 @@ public final class BeltGraph {
     private int kindMask = -1;
     /** See {@link #setCargoMatcher}. */
     CargoMatcher matcher = (filter, cargo) -> filter == (cargo & kindMask);
-    /** See {@link #setOutletKey}. */
-    LongBinaryOperator outletKey = (junction, first) -> first;
+    /** See {@link #setSideKey}. */
+    LongBinaryOperator sideKey = (junction, cell) -> cell;
+    /** See {@link #setLanes}. */
+    private LongBinaryOperator lanes = (junction, side) -> 0;
     final LongUnaryOperator region;
     final List<Line> lines = new ArrayList<>();
     final Map<Integer, Line> lineById = new HashMap<>();
@@ -167,7 +176,7 @@ public final class BeltGraph {
     /**
      * Adds or updates a belt. Existing cargo is kept.
      * @param nextPos cell this belt feeds
-     * @param fromPos cell behind it, used if that is a splitter
+     * @param fromPos cell behind it, used if that is a junction
      * @param speed   units per tick, has to divide the item spacing, 0 for a stopped belt
      */
     public void setBelt(long pos, long nextPos, long fromPos, int speed) {
@@ -220,23 +229,79 @@ public final class BeltGraph {
         return cellAt.size();
     }
 
-    public void addSplitter(long position) {
-        splitters.computeIfAbsent(position, key -> new Junction(this, key, SPLITTER_BUFFER));
+    /** Adds a junction. It takes from its inputs in turn, regardless of their speed. */
+    public void addJunction(long position) {
+        junctions.computeIfAbsent(position, key -> new Junction(this, key));
         dirty = true;
     }
 
-    /** Adds a merger. It takes from its inputs in turn, regardless of their speed. */
-    public void addMerger(long position) {
-        splitters.computeIfAbsent(position, key -> new Junction(this, key, MERGER_BUFFER));
-        dirty = true;
+    /**
+     * Not saved, has to be set again after {@link #load}.
+     * @param firstIn, firstOut sides that go first with {@link JunctionRule#PRIORITY}, otherwise ignored
+     */
+    public void setRule(long position, JunctionRule rule, long firstIn, long firstOut) {
+        Junction junction = junctions.get(position);
+        if (junction != null && (junction.rule != rule || junction.firstIn != firstIn || junction.firstOut != firstOut)) {
+            junction.setRule(rule, firstIn, firstOut);
+            wakeInputs(junction);
+        }
     }
 
-    /** Removes a splitter or merger. Its buffer goes to the {@code lost} visitor. */
-    public void removeSplitter(long position) {
-        Junction splitter = splitters.remove(position);
-        if (splitter != null) {
-            splitter.buffer.forEach(cargo -> lost.visit(position, 0, cargo));
-            holding.remove(splitter);
+    /**
+     * Outputs of a junction that only get what no other one takes, whatever the rule. Named by their first position, not by
+     * their side: a ramp below one of them is not meant. Not saved.
+     */
+    public void setLast(long position, Set<Long> outputs) {
+        Junction junction = junctions.get(position);
+        if (junction != null && !junction.last.equals(outputs)) {
+            junction.last = Set.copyOf(outputs);
+            wakeInputs(junction);
+        }
+    }
+
+    /** Whether the filters of a junction count at the moment. Not saved. */
+    public void setFiltering(long position, boolean filtering) {
+        Junction junction = junctions.get(position);
+        if (junction != null && junction.filtering != filtering) {
+            junction.filtering = filtering;
+            wakeInputs(junction);
+        }
+    }
+
+    /** Packages a junction holds with one input, {@link #JUNCTION_BUFFER} by default. Not saved. */
+    public void setRoom(long position, int room) {
+        Junction junction = junctions.get(position);
+        if (junction != null) {
+            junction.room = room;
+        }
+    }
+
+    private void wakeInputs(Junction junction) {
+        // a rebuild wakes every line anyway
+        if (!dirty) {
+            junction.wakeInputs();
+        }
+        wakeBeside(junction);
+    }
+
+    private void wakeBeside(Junction junction) {
+        if (!dirty) {
+            junction.wakeBeside();
+        }
+    }
+
+    public JunctionRule rule(long position) {
+        Junction junction = junctions.get(position);
+        return junction == null ? JunctionRule.BALANCE : junction.rule;
+    }
+
+    /** Removes a junction. Its buffer goes to the {@code lost} visitor. */
+    public void removeJunction(long position) {
+        Junction junction = junctions.remove(position);
+        if (junction != null) {
+            junction.held.forEach(held -> lost.visit(position, 0, held.cargo()));
+            holding.remove(junction);
+            takenBack.add(position);
         }
         links.remove(position);
         // let its feeders notice that it is gone
@@ -307,7 +372,7 @@ public final class BeltGraph {
     public boolean feedJunction(long junction, long side, int cargo) {
         flush();
         Feeder feeder = feeder(junction, side);
-        Junction into = splitters.get(junction);
+        Junction into = junctions.get(junction);
         return feeder != null && into != null && into.inlets.contains(feeder) && into.feed(feeder, cargo);
     }
 
@@ -354,38 +419,79 @@ public final class BeltGraph {
     }
 
     /**
-     * Maps a junction and the first cell of an output line to the position used in {@link #setFilter}. Needed for ramps
-     * that start one block below the junction. Not saved, has to be set again after {@link #load}.
+     * Maps a junction and the cell of a line next to it to the side used in {@link #setFilter} and {@link #setRule}.
+     * Needed for ramps, whose cell is one block below the side. Not saved, has to be set again after {@link #load}.
      */
-    public void setOutletKey(LongBinaryOperator outletKey) {
-        this.outletKey = outletKey;
+    public void setSideKey(LongBinaryOperator sideKey) {
+        this.sideKey = sideKey;
     }
 
-    /** Limits an output of a splitter to matching cargo. That cargo no longer uses the other outputs. */
+    /**
+     * Maps a junction and one of its sides to the lane (0 or 1) that side belongs to with {@link JunctionRule#CROSSING}.
+     * Not saved, has to be set again after {@link #load}.
+     */
+    public void setLanes(LongBinaryOperator lanes) {
+        this.lanes = lanes;
+    }
+
+    int laneOf(long junction, long side) {
+        return (int) lanes.applyAsLong(junction, side);
+    }
+
+    /** Limits an output of a junction to matching cargo. That cargo no longer uses the other outputs. */
     public void setFilter(long position, long output, int filter) {
-        Junction splitter = splitters.get(position);
-        if (splitter != null) {
-            splitter.filters.put(output, filter);
+        Junction junction = junctions.get(position);
+        if (junction != null) {
+            junction.filters.put(output, filter);
+            wakeBeside(junction);
         }
     }
 
     public void clearFilter(long position, long output) {
-        Junction splitter = splitters.get(position);
-        if (splitter != null) {
-            splitter.filters.remove(output);
+        Junction junction = junctions.get(position);
+        if (junction != null) {
+            junction.filters.remove(output);
+            wakeBeside(junction);
         }
     }
 
     /** Filters by output position. */
     public Map<Long, Integer> filters(long position) {
-        Junction splitter = splitters.get(position);
-        return splitter == null ? Map.of() : Collections.unmodifiableMap(splitter.filters);
+        Junction junction = junctions.get(position);
+        return junction == null ? Map.of() : Collections.unmodifiableMap(junction.filters);
     }
 
     /** Number of packages in a junction's buffer. */
     public int buffered(long position) {
-        Junction splitter = splitters.get(position);
-        return splitter == null ? 0 : splitter.buffer.size();
+        Junction junction = junctions.get(position);
+        return junction == null ? 0 : junction.held.size();
+    }
+
+    /**
+     * What a junction waits with if nothing has left it for at least {@code ticks}, otherwise {@link #NO_CARGO}.
+     * @param lane 0 or 1 with {@link JunctionRule#CROSSING}, otherwise ignored
+     */
+    public int waiting(long position, int lane, int ticks) {
+        Junction junction = junctions.get(position);
+        Junction.Held oldest = junction == null ? null : junction.oldest(1 << lane);
+        return oldest == null || junction.waited(lane) < ticks ? NO_CARGO : oldest.cargo();
+    }
+
+    /**
+     * Cargo that reached the taker in the center of this belt and has not moved on by half a block, {@link #NO_CARGO} without
+     * any. The taker itself is only asked when it arrives, but a queue ahead can keep it there.
+     */
+    public int atTaker(long position) {
+        flush();
+        Integer cell = cellAt.get(position);
+        Line line = cell == null ? null : lineOf[cell];
+        if (line == null || line.takers.length == 0 || edges.containsKey(position)) {
+            return NO_CARGO;
+        }
+        if (line.belt.count() > 0 && line.belt.distance(0) == 0) {
+            return line.belt.item(0);
+        }
+        return line.next != null && line.next.holdsAtStart() ? line.next.belt.item(line.next.belt.count() - 1) : NO_CARGO;
     }
 
     /** Adds a taker at the center of the belt. */
@@ -479,10 +585,10 @@ public final class BeltGraph {
 
     /** For tests. */
     public void putAt(long position, int cellDistance, int cargo) {
-        flush();
-        Integer cell = cellAt.get(position);
-        if (cell != null && lineOf[cell] != null) {
-            Line line = lineOf[cell];
+        List<Line> lines = linesOn(position);
+        if (!lines.isEmpty()) {
+            int cell = cellAt.get(position);
+            Line line = lines.size() > 1 && cellDistance < cellLength[cell] / 2 ? lines.getFirst() : lines.getLast();
             line.belt.insertAt(cargo, line.distanceOf(cell, cellDistance));
             line.version++;
             changed.add(line.id);
@@ -492,38 +598,72 @@ public final class BeltGraph {
 
     /** Removes the cargo nearest to the end of the block, or returns {@link #NO_CARGO}. */
     public int take(long position) {
-        flush();
-        Integer cell = cellAt.get(position);
-        if (cell == null || lineOf[cell] == null) {
-            return NO_CARGO;
+        Line beyond = beyondTaker(position);
+        if (beyond != null) {
+            int last = beyond.belt.count() - 1;
+            int cargo = beyond.belt.item(last);
+            beyond.belt.removeAt(last);
+            beyond.version++;
+            changed.add(beyond.id);
+            wake(beyond);
+            wake(lineOf[cellAt.get(position)]);
+            return cargo;
         }
-        Line line = lineOf[cell];
-        int item = nextOn(line, cell, 0);
-        if (item < 0) {
-            return NO_CARGO;
+        for (Line line : linesOn(position)) {
+            int item = nextOn(line, cellAt.get(position), 0);
+            if (item >= 0) {
+                int cargo = line.belt.item(item);
+                line.belt.removeAt(item);
+                line.version++;
+                changed.add(line.id);
+                wake(line);
+                return cargo;
+            }
         }
-        int cargo = line.belt.item(item);
-        line.belt.removeAt(item);
-        line.version++;
-        changed.add(line.id);
-        wake(line);
-        return cargo;
+        return NO_CARGO;
     }
 
     /** Cargo on this block, nearest to the end first. */
     public int[] cargoOn(long position) {
-        flush();
-        Integer cell = cellAt.get(position);
-        if (cell == null || lineOf[cell] == null) {
-            return new int[0];
-        }
-        Line line = lineOf[cell];
-        int[] found = new int[0];
-        for (int item = nextOn(line, cell, 0); item >= 0; item = nextOn(line, cell, item + 1)) {
-            found = Arrays.copyOf(found, found.length + 1);
-            found[found.length - 1] = line.belt.item(item);
+        Line beyond = beyondTaker(position);
+        int[] found = beyond == null ? new int[0] : new int[] {beyond.belt.item(beyond.belt.count() - 1)};
+        for (Line line : linesOn(position)) {
+            int cell = cellAt.get(position);
+            for (int item = nextOn(line, cell, 0); item >= 0; item = nextOn(line, cell, item + 1)) {
+                found = Arrays.copyOf(found, found.length + 1);
+                found[found.length - 1] = line.belt.item(item);
+            }
         }
         return found;
+    }
+
+    /** The line that starts in the center of this cell, behind a taker, if its last cargo has not left the cell yet. Otherwise null. */
+    private Line beyondTaker(long position) {
+        flush();
+        Integer cell = cellAt.get(position);
+        Line line = cell == null ? null : lineOf[cell];
+        boolean ends = line != null && line.takers.length > 0 && line.cells[line.cells.length - 1] == cell && !edges.containsKey(position);
+        return ends && line.next != null && !line.next.secondHalf && line.next.holdsAtStart() ? line.next : null;
+    }
+
+    private boolean startsBehindTaker(Line line) {
+        for (Line up : line.upstream) {
+            if (beyondTaker(pos[up.cells[up.cells.length - 1]]) == line) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The lines this cell belongs to, the one ahead first. Two if a taker in its center comes right before a junction. */
+    private List<Line> linesOn(long position) {
+        flush();
+        Integer cell = cellAt.get(position);
+        Line line = cell == null ? null : lineOf[cell];
+        if (line == null) {
+            return List.of();
+        }
+        return line.next != null && line.next.secondHalf && line.next.cells[0] == cell ? List.of(line.next, line) : List.of(line);
     }
 
     /** Index of the first item on {@code cell}, starting at {@code from}, or -1. */
@@ -531,7 +671,9 @@ public final class BeltGraph {
         TransportLine belt = line.belt;
         for (int item = from; item < belt.count(); item++) {
             int onCells = belt.distance(item) - line.lead;
-            if (onCells >= 0 && line.cells[line.cells.length - 1 - cellsBack(onCells, line.cells.length, line.offsets)] == cell) {
+            // the last one can still be in the cell of a taker behind this line, see beyondTaker
+            boolean before = item == belt.count() - 1 && !line.secondHalf && line.holdsAtStart() && startsBehindTaker(line);
+            if (onCells >= 0 && !before && line.cells[line.cells.length - 1 - cellsBack(onCells, line.cells.length, line.offsets)] == cell) {
                 return item;
             }
         }
@@ -603,7 +745,7 @@ public final class BeltGraph {
         int count = waitingFeeders.size();
         for (int i = 0; i < count; i++) {
             Feeder feeder = waitingFeeders.get(i);
-            Junction junction = splitters.get(feeder.junction);
+            Junction junction = junctions.get(feeder.junction);
             if (!feeder.waiters.isEmpty() && (junction == null || !junction.inlets.contains(feeder) || junction.hasRoomFor(feeder))) {
                 callBack(feeder);
             }
@@ -653,7 +795,7 @@ public final class BeltGraph {
             holding.get(i).drain();
         }
         holding.removeIf(junction -> {
-            junction.listed = !junction.buffer.isEmpty();
+            junction.listed = !junction.held.isEmpty();
             return !junction.listed;
         });
         gates.values().forEach(Gate::release);
@@ -678,8 +820,8 @@ public final class BeltGraph {
         line.stepped = ticks;
         if (line.next != null && line.next.awake) {
             step(line.next);
-        } else if (line.splitter != null) {
-            for (Line output : line.splitter.outputs) {
+        } else if (line.junction != null) {
+            for (Line output : line.junction.outputs) {
                 if (output.awake) {
                     step(output);
                 }
@@ -836,6 +978,7 @@ public final class BeltGraph {
     void flush() {
         if (dirty) {
             new LineBuilder(this).rebuild();
+            takenBack.clear();
         }
     }
 

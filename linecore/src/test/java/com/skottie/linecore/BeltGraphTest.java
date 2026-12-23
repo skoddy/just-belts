@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -379,6 +380,22 @@ class BeltGraphTest {
         }
         // center of belt 0 to center of belt 3
         assertEquals((2_000 - 3 * TICKS_PER_BLOCK) / TICKS_PER_CARGO, arrived[0], 2);
+    }
+
+    /** As when a claim takes back a junction that was set onto a belt. */
+    @Test
+    void aBeltPutBackAtOnceKeepsItsCargo() {
+        straight(0, 4);
+        graph.addFeedPoint(0);
+        graph.feed(0, 1);
+        ticks(2 * TICKS_PER_BLOCK);
+        List<String> before = cargo();
+        graph.removeBelt(2);
+        graph.addJunction(2);
+        graph.removeJunction(2);
+        graph.setBelt(2, 3, 1, SPEED);
+        assertEquals(before, cargo());
+        assertTrue(lost.isEmpty());
     }
 
     @Test
@@ -908,7 +925,8 @@ class BeltGraphTest {
         long[] next = {1, 2, 3, 4, BeltGraph.NOWHERE};
         long[] from = {BeltGraph.NOWHERE, 0, 1, 2, 3};
         graph.load(new BeltGraph.Saved(cells, next, from, new int[] {0, 0}, new int[] {100, 110}, new int[] {1, 2},
-                new long[0], new long[0], new long[0], new int[0], new long[0], new int[0], new long[0], new int[0], new long[0], new int[0], 0, new long[0]), position -> SPEED);
+                new long[0], new long[0], new long[0], new int[0], new long[0], new int[0], new long[0], new int[0], new long[0], new int[0], 0,
+                new long[0]), position -> SPEED);
         for (int tick = 0; tick < 2 * TICKS_PER_BLOCK; tick++) {
             graph.tick();
         }
@@ -1064,9 +1082,9 @@ class BeltGraphTest {
     }
 
     @Test
-    void aSplitterHandsOverBetweenSpeeds() {
+    void aJunctionHandsOverBetweenSpeeds() {
         belts(0, 3, -1, 120);
-        graph.addSplitter(4);
+        graph.addJunction(4);
         graph.setBelt(5, 6, 4, 20);
         belts(6, 9, 9, 20);
         graph.addFeedPoint(0);
@@ -1196,29 +1214,29 @@ class BeltGraphTest {
         assertEquals(1, graph.awakeLines());
     }
 
-    private static final long SPLITTER = 100;
+    private static final long JUNCTION = 100;
 
-    /** Input belt 0, splitter, output belts 10, 11 and so on. */
-    private void splitter(int outputs) {
-        graph.addSplitter(SPLITTER);
-        graph.setBelt(0, SPLITTER, BeltGraph.NOWHERE, SPEED);
+    /** Input belt 0, junction, output belts 10, 11 and so on. */
+    private void junction(int outputs) {
+        graph.addJunction(JUNCTION);
+        graph.setBelt(0, JUNCTION, BeltGraph.NOWHERE, SPEED);
         graph.addFeedPoint(0);
         for (long output = 10; output < 10 + outputs; output++) {
-            graph.setBelt(output, BeltGraph.NOWHERE, SPLITTER, SPEED);
+            graph.setBelt(output, BeltGraph.NOWHERE, JUNCTION, SPEED);
         }
     }
 
-    /** Feeds one cargo and waits until it has passed the center of the splitter. */
+    /** Feeds one cargo and waits until it has passed the center of the junction. */
     private void feedOneAndPass(long input, int cargo) {
         assertTrue(graph.feed(input, cargo));
         ticks((BLOCK + BeltGraph.HALF_BLOCK) / SPEED + 1);
     }
 
     @Test
-    void cargoCrossesTheSplitterBlock() {
-        splitter(1);
+    void cargoCrossesTheJunctionBlock() {
+        junction(1);
         assertTrue(graph.feed(0, 7));
-        // one block from the center of the input belt to the center of the splitter
+        // one block from the center of the input belt to the center of the junction
         int toMiddle = BLOCK;
         ticks((toMiddle - BeltGraph.HALF_BLOCK / 2) / SPEED);
         assertEquals(List.of("0:-60:7"), cargo());
@@ -1232,8 +1250,8 @@ class BeltGraphTest {
     }
 
     @Test
-    void aSplitterSharesEvenly() {
-        splitter(2);
+    void aJunctionSharesEvenly() {
+        junction(2);
         feedOneAndPass(0, 1);
         feedOneAndPass(0, 2);
         ticks(2);
@@ -1244,8 +1262,8 @@ class BeltGraphTest {
     }
 
     @Test
-    void aRebuildKeepsTheSplittersTurns() {
-        splitter(3);
+    void aRebuildKeepsTheJunctionsTurns() {
+        junction(3);
         feedOneAndPass(0, 1);
         graph.setBelt(500, BeltGraph.NOWHERE, BeltGraph.NOWHERE, SPEED);
         feedOneAndPass(0, 2);
@@ -1257,9 +1275,39 @@ class BeltGraphTest {
         assertEquals(1, countOn(12, 12));
     }
 
+    /** A belt and a ramp falling away below it leave at the same side. */
     @Test
-    void aSplitterSkipsABlockedOutput() {
-        splitter(2);
+    void outputsAtTheSameSideTakeTurnsToo() {
+        for (int outputs = 2; outputs <= 3; outputs++) {
+            BeltGraph graph = new BeltGraph((pos, distance, cargo) -> {
+            });
+            graph.setSideKey((junction, cell) -> cell == 11 ? 10 : cell);
+            graph.addJunction(JUNCTION);
+            graph.setBelt(0, JUNCTION, BeltGraph.NOWHERE, SPEED);
+            graph.addFeedPoint(0);
+            int[] taken = new int[outputs];
+            for (int output = 0; output < outputs; output++) {
+                int index = output;
+                graph.setBelt(10 + output, BeltGraph.NOWHERE, JUNCTION, SPEED);
+                graph.addTaker(10 + output, cargo -> ++taken[index] > 0);
+            }
+            for (int tick = 0; tick < 300 * TICKS_PER_CARGO; tick++) {
+                graph.feed(0, 1);
+                graph.tick();
+                if (tick % 1000 == 0) {
+                    // a rebuild keeps the turns
+                    graph.setBelt(500, BeltGraph.NOWHERE, BeltGraph.NOWHERE, SPEED);
+                }
+            }
+            for (int output = 0; output < outputs; output++) {
+                assertTrue(Math.abs(taken[output] - 300 / outputs) <= 3, "each gets its share: " + Arrays.toString(taken));
+            }
+        }
+    }
+
+    @Test
+    void aJunctionSkipsABlockedOutput() {
+        junction(2);
         int[] taken = new int[1];
         graph.addTaker(10, cargo -> ++taken[0] > 0);
         for (int cargo = 0; cargo < 10; cargo++) {
@@ -1275,8 +1323,8 @@ class BeltGraphTest {
 
     @Test
     void aFilterSendsItsCargoThroughItsOutputOnly() {
-        splitter(2);
-        graph.setFilter(SPLITTER, 11, 5);
+        junction(2);
+        graph.setFilter(JUNCTION, 11, 5);
         feedOneAndPass(0, 5);
         feedOneAndPass(0, 6);
         feedOneAndPass(0, 5);
@@ -1290,9 +1338,9 @@ class BeltGraphTest {
 
     @Test
     void cargoNoFilterNamesWaits() {
-        splitter(2);
-        graph.setFilter(SPLITTER, 10, 5);
-        graph.setFilter(SPLITTER, 11, 6);
+        junction(2);
+        graph.setFilter(JUNCTION, 10, 5);
+        graph.setFilter(JUNCTION, 11, 6);
         assertTrue(graph.feed(0, 7));
         ticks(5 * TICKS_PER_BLOCK);
         assertEquals(0, countOn(10, 10));
@@ -1302,9 +1350,9 @@ class BeltGraphTest {
 
     @Test
     void aFilterLooksAtTheKindOnly() {
-        splitter(2);
+        junction(2);
         graph.setKindMask(0xFF);
-        graph.setFilter(SPLITTER, 11, 5);
+        graph.setFilter(JUNCTION, 11, 5);
         feedOneAndPass(0, 5 | 0x300);
         feedOneAndPass(0, 6 | 0x300);
         feedOneAndPass(0, 5);
@@ -1319,9 +1367,9 @@ class BeltGraphTest {
 
     @Test
     void aMatcherDecidesWhatAFilterLetsThrough() {
-        splitter(2);
+        junction(2);
         graph.setCargoMatcher((filter, cargo) -> filter == 100 && cargo % 2 == 0);
-        graph.setFilter(SPLITTER, 11, 100);
+        graph.setFilter(JUNCTION, 11, 100);
         feedOneAndPass(0, 4);
         feedOneAndPass(0, 5);
         feedOneAndPass(0, 6);
@@ -1337,8 +1385,8 @@ class BeltGraphTest {
     /** Cargo that matches a filter must not affect the turn order of the other outputs. */
     @Test
     void theOutputsWithoutAFilterTakeTurnsWhateverPassesBetween() {
-        splitter(3);
-        graph.setFilter(SPLITTER, 11, 5);
+        junction(3);
+        graph.setFilter(JUNCTION, 11, 5);
         for (int round = 0; round < 2; round++) {
             feedOneAndPass(0, 5);
             feedOneAndPass(0, 6);
@@ -1351,9 +1399,9 @@ class BeltGraphTest {
 
     @Test
     void matchingOutputsShareInTurn() {
-        splitter(3);
-        graph.setFilter(SPLITTER, 10, 5);
-        graph.setFilter(SPLITTER, 11, 5);
+        junction(3);
+        graph.setFilter(JUNCTION, 10, 5);
+        graph.setFilter(JUNCTION, 11, 5);
         for (int round = 0; round < 4; round++) {
             feedOneAndPass(0, 5);
         }
@@ -1365,8 +1413,8 @@ class BeltGraphTest {
 
     @Test
     void theRestTakesTurnsBesideAFilteredOutput() {
-        splitter(3);
-        graph.setFilter(SPLITTER, 10, 5);
+        junction(3);
+        graph.setFilter(JUNCTION, 10, 5);
         int[] order = {6, 5, 6, 5, 6, 6};
         for (int cargo : order) {
             feedOneAndPass(0, cargo);
@@ -1386,28 +1434,28 @@ class BeltGraphTest {
     }
 
     @Test
-    void aFullSplitterBuffersNineBeforeTheInputStops() {
-        splitter(1);
+    void aFullJunctionBuffersNineBeforeTheInputStops() {
+        junction(1);
         fillUp(5);
-        // two on the output, the input is queued up to the center of the splitter
-        assertEquals(BeltGraph.SPLITTER_BUFFER, graph.buffered(SPLITTER));
+        // two on the output, the input is queued up to the center of the junction
+        assertEquals(BeltGraph.JUNCTION_BUFFER, graph.buffered(JUNCTION));
         assertEquals(2, countOn(10, 10));
         assertEquals(2, countOn(0, 0));
         assertEquals(0, graph.awakeLines());
     }
 
     @Test
-    void aSplitterWithoutOutputsFillsItsBufferToo() {
-        graph.addSplitter(SPLITTER);
-        graph.setBelt(0, SPLITTER, BeltGraph.NOWHERE, SPEED);
+    void aJunctionWithoutOutputsFillsItsBufferToo() {
+        graph.addJunction(JUNCTION);
+        graph.setBelt(0, JUNCTION, BeltGraph.NOWHERE, SPEED);
         graph.addFeedPoint(0);
         fillUp(5);
-        assertEquals(BeltGraph.SPLITTER_BUFFER, graph.buffered(SPLITTER));
+        assertEquals(BeltGraph.JUNCTION_BUFFER, graph.buffered(JUNCTION));
     }
 
     @Test
     void theBufferEmptiesOldestFirstOnceAnOutputHasRoom() {
-        splitter(1);
+        junction(1);
         boolean[] open = new boolean[1];
         List<Integer> passed = new ArrayList<>();
         graph.addTaker(10, cargo -> open[0] && passed.add(cargo));
@@ -1415,17 +1463,17 @@ class BeltGraphTest {
             feedOneAndPass(0, cargo);
             ticks(TICKS_PER_CARGO);
         }
-        assertEquals(10, graph.buffered(SPLITTER) + 1);
+        assertEquals(10, graph.buffered(JUNCTION) + 1);
         open[0] = true;
         graph.wake(10);
         ticks(30 * TICKS_PER_CARGO);
-        assertEquals(0, graph.buffered(SPLITTER));
+        assertEquals(0, graph.buffered(JUNCTION));
         assertEquals(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10), passed);
     }
 
     @Test
-    void aFullBeltGoesThroughASplitterAtItsFullRate() {
-        splitter(1);
+    void aFullBeltGoesThroughAJunctionAtItsFullRate() {
+        junction(1);
         int[] passed = new int[1];
         graph.addTaker(10, cargo -> ++passed[0] > 0);
         for (int tick = 0; tick < 300 * TICKS_PER_CARGO; tick++) {
@@ -1433,23 +1481,23 @@ class BeltGraphTest {
             ticks(1);
         }
         assertTrue(passed[0] >= 295, "passed " + passed[0]);
-        assertEquals(0, graph.buffered(SPLITTER));
+        assertEquals(0, graph.buffered(JUNCTION));
     }
 
     @Test
-    void aRemovedSplitterLosesItsBuffer() {
-        splitter(1);
+    void aRemovedJunctionLosesItsBuffer() {
+        junction(1);
         fillUp(5);
         assertTrue(lost.isEmpty());
-        graph.removeSplitter(SPLITTER);
-        assertEquals(BeltGraph.SPLITTER_BUFFER, lost.size());
+        graph.removeJunction(JUNCTION);
+        assertEquals(BeltGraph.JUNCTION_BUFFER, lost.size());
     }
 
     @Test
-    void aSplitterBuiltOntoABeltTakesItsCargoIn() {
+    void aJunctionBuiltOntoABeltTakesItsCargoIn() {
         straight(0, 2);
         graph.putAt(1, BeltGraph.HALF_BLOCK, 7);
-        graph.addSplitter(1);
+        graph.addJunction(1);
         graph.removeBelt(1);
         graph.setBelt(0, 1, BeltGraph.NOWHERE, SPEED);
         graph.setBelt(2, BeltGraph.NOWHERE, 1, SPEED);
@@ -1463,13 +1511,13 @@ class BeltGraphTest {
 
     @Test
     void aBlockedFilteredOutputHoldsTheInputUp() {
-        splitter(2);
-        graph.setFilter(SPLITTER, 11, 5);
+        junction(2);
+        graph.setFilter(JUNCTION, 11, 5);
         fillUp(5);
-        assertEquals(BeltGraph.SPLITTER_BUFFER, graph.buffered(SPLITTER));
+        assertEquals(BeltGraph.JUNCTION_BUFFER, graph.buffered(JUNCTION));
         assertTrue(cargo().stream().noneMatch(entry -> entry.startsWith("10:")));
         assertTrue(cargo().stream().anyMatch(entry -> entry.startsWith("0:")));
-        graph.clearFilter(SPLITTER, 11);
+        graph.clearFilter(JUNCTION, 11);
         ticks(2 * TICKS_PER_BLOCK);
         assertTrue(cargo().stream().anyMatch(entry -> entry.startsWith("10:")));
     }
@@ -1478,25 +1526,25 @@ class BeltGraphTest {
     void aLoadedGraphIsTheSame() {
         straight(0, 5);
         graph.addFeedPoint(0);
-        graph.addSplitter(SPLITTER);
-        graph.setFilter(SPLITTER, 11, 5);
-        graph.setBelt(5, SPLITTER, 4, SPEED);
-        graph.setBelt(10, BeltGraph.NOWHERE, SPLITTER, SPEED);
-        graph.setBelt(11, BeltGraph.NOWHERE, SPLITTER, SPEED);
+        graph.addJunction(JUNCTION);
+        graph.setFilter(JUNCTION, 11, 5);
+        graph.setBelt(5, JUNCTION, 4, SPEED);
+        graph.setBelt(10, BeltGraph.NOWHERE, JUNCTION, SPEED);
+        graph.setBelt(11, BeltGraph.NOWHERE, JUNCTION, SPEED);
         for (int cargo = 0; cargo < 12; cargo++) {
             graph.feed(0, cargo % 6);
             ticks(TICKS_PER_CARGO + 3);
         }
         ticks(200);
         // the unfiltered output is full, the rest is in the buffer
-        assertTrue(graph.buffered(SPLITTER) > 0);
+        assertTrue(graph.buffered(JUNCTION) > 0);
         assertTrue(cargo().stream().anyMatch(entry -> entry.startsWith("1") && Integer.parseInt(entry.split(":")[1]) > BLOCK));
         BeltGraph loaded = new BeltGraph((pos, distance, cargo) -> {
         });
         loaded.load(graph.save(), position -> SPEED);
         assertEquals(cargo(), cargo(loaded));
         assertEquals(graph.belts(), loaded.belts());
-        assertEquals(graph.buffered(SPLITTER), loaded.buffered(SPLITTER));
+        assertEquals(graph.buffered(JUNCTION), loaded.buffered(JUNCTION));
         for (int tick = 0; tick < 100; tick++) {
             graph.tick();
             loaded.tick();
@@ -1505,25 +1553,25 @@ class BeltGraphTest {
     }
 
     @Test
-    void aRemovedSplitterLeavesCargoOnItsOutputHalfOnTheOutput() {
-        splitter(1);
+    void aRemovedJunctionLeavesCargoOnItsOutputHalfOnTheOutput() {
+        junction(1);
         graph.feed(0, 1);
         ticks(TICKS_PER_CARGO + 2);
-        // one block to the center of the splitter, then 40 into the output half
+        // one block to the center of the junction, then 40 into the output half
         assertEquals(List.of("10:320:1"), cargo());
-        graph.removeSplitter(SPLITTER);
+        graph.removeJunction(JUNCTION);
         assertEquals(List.of("10:" + BLOCK + ":1"), cargo());
         assertTrue(lost.isEmpty());
     }
 
     @Test
-    void aRemovedSplitterLeavesCargoOnItsInputHalfOnTheInput() {
-        splitter(1);
+    void aRemovedJunctionLeavesCargoOnItsInputHalfOnTheInput() {
+        junction(1);
         graph.feed(0, 1);
         ticks(8);
         // 40 into the input half
         assertEquals(List.of("0:-40:1"), cargo());
-        graph.removeSplitter(SPLITTER);
+        graph.removeJunction(JUNCTION);
         // the input belt is a dead end now, so the cargo stops at its center
         assertEquals(List.of("0:" + BeltGraph.END_MARGIN + ":1"), cargo());
         assertTrue(lost.isEmpty());
@@ -1599,21 +1647,21 @@ class BeltGraphTest {
         assertEquals(ids[0], tick.gone()[0]);
     }
 
-    private static final long MERGER = 200;
+    private static final long MERGING = 200;
 
     /**
-     * Merger with up to three input belts at the given speeds (0 for none). A taker at the end counts the cargo by
+     * Junction with up to three input belts at the given speeds (0 for none). A taker at the end counts the cargo by
      * kind.
      */
-    private void merger(Map<Integer, Integer> taken, int... speeds) {
-        graph.addMerger(MERGER);
+    private void merging(Map<Integer, Integer> taken, int... speeds) {
+        graph.addJunction(MERGING);
         for (int input = 0; input < speeds.length; input++) {
             if (speeds[input] > 0) {
-                graph.setBelt(input, MERGER, BeltGraph.NOWHERE, speeds[input]);
+                graph.setBelt(input, MERGING, BeltGraph.NOWHERE, speeds[input]);
                 graph.addFeedPoint(input);
             }
         }
-        graph.setBelt(20, 21, MERGER, SPEED);
+        graph.setBelt(20, 21, MERGING, SPEED);
         graph.setBelt(21, BeltGraph.NOWHERE, 20, SPEED);
         graph.addTaker(21, cargo -> {
             taken.merge(cargo, 1, Integer::sum);
@@ -1632,9 +1680,9 @@ class BeltGraphTest {
     }
 
     @Test
-    void aMergerTakesFromItsInputsByTurns() {
+    void aMergingJunctionTakesFromItsInputsByTurns() {
         Map<Integer, Integer> taken = new HashMap<>();
-        merger(taken, SPEED, SPEED, SPEED);
+        merging(taken, SPEED, SPEED, SPEED);
         feedAll(300 * TICKS_PER_CARGO, 3);
         int total = taken.values().stream().mapToInt(Integer::intValue).sum();
         for (int input = 0; input < 3; input++) {
@@ -1647,7 +1695,7 @@ class BeltGraphTest {
     @Test
     void aSlowInputGetsAsManyTurnsAsAFastOne() {
         Map<Integer, Integer> taken = new HashMap<>();
-        merger(taken, SPEED, SPEED / 2);
+        merging(taken, SPEED, SPEED / 2);
         feedAll(300 * TICKS_PER_CARGO, 2);
         int fast = taken.getOrDefault(0, 0);
         int slow = taken.getOrDefault(1, 0);
@@ -1658,7 +1706,7 @@ class BeltGraphTest {
     @Test
     void anInputWithNothingOnItIsPassedOver() {
         Map<Integer, Integer> taken = new HashMap<>();
-        merger(taken, SPEED, SPEED, SPEED);
+        merging(taken, SPEED, SPEED, SPEED);
         for (int tick = 0; tick < 300 * TICKS_PER_CARGO; tick++) {
             graph.feed(1, 1);
             graph.tick();
@@ -1668,32 +1716,32 @@ class BeltGraphTest {
     }
 
     @Test
-    void aMergerHoldsOneWhileItsOutputIsFull() {
-        graph.addMerger(MERGER);
-        graph.setBelt(0, MERGER, BeltGraph.NOWHERE, SPEED);
+    void aMergingJunctionHoldsOneWhileItsOutputIsFull() {
+        graph.addJunction(MERGING);
+        graph.setBelt(0, MERGING, BeltGraph.NOWHERE, SPEED);
         graph.addFeedPoint(0);
-        graph.setBelt(1, MERGER, BeltGraph.NOWHERE, SPEED);
+        graph.setBelt(1, MERGING, BeltGraph.NOWHERE, SPEED);
         graph.addFeedPoint(1);
-        graph.setBelt(20, BeltGraph.NOWHERE, MERGER, SPEED);
+        graph.setBelt(20, BeltGraph.NOWHERE, MERGING, SPEED);
         fillUp(5);
-        assertEquals(BeltGraph.MERGER_BUFFER, graph.buffered(MERGER));
+        assertEquals(1, graph.buffered(MERGING));
         assertEquals(0, graph.awakeLines());
         // the buffer is saved
         BeltGraph loaded = new BeltGraph((pos, distance, cargo) -> {
         });
         loaded.load(graph.save(), position -> SPEED);
-        assertEquals(BeltGraph.MERGER_BUFFER, loaded.buffered(MERGER));
+        assertEquals(1, loaded.buffered(MERGING));
     }
 
     private static final long SECOND = 101;
 
-    /** A splitter feeding another splitter directly. The second one has outputs 30 and 31 with takers. */
-    private void twoSplitters(Map<Integer, Integer> taken) {
-        graph.addSplitter(SPLITTER);
-        graph.setBelt(0, SPLITTER, BeltGraph.NOWHERE, SPEED);
+    /** A junction feeding another one directly. The second one has outputs 30 and 31 with takers. */
+    private void twoJunctions(Map<Integer, Integer> taken) {
+        graph.addJunction(JUNCTION);
+        graph.setBelt(0, JUNCTION, BeltGraph.NOWHERE, SPEED);
         graph.addFeedPoint(0);
-        graph.addSplitter(SECOND);
-        graph.setLinks(SPLITTER, SECOND);
+        graph.addJunction(SECOND);
+        graph.setLinks(JUNCTION, SECOND);
         for (long output = 30; output <= 31; output++) {
             long belt = output;
             graph.setBelt(belt, BeltGraph.NOWHERE, SECOND, SPEED);
@@ -1705,9 +1753,9 @@ class BeltGraphTest {
     }
 
     @Test
-    void aSplitterHandsStraightIntoTheSplitterBesideIt() {
+    void aJunctionHandsStraightIntoTheJunctionBesideIt() {
         Map<Integer, Integer> taken = new HashMap<>();
-        twoSplitters(taken);
+        twoJunctions(taken);
         for (int tick = 0; tick < 200 * TICKS_PER_CARGO; tick++) {
             graph.feed(0, 1);
             graph.tick();
@@ -1718,58 +1766,58 @@ class BeltGraphTest {
     }
 
     @Test
-    void aFullSplitterBesideItFillsTheFirstOnesBufferToo() {
-        graph.addSplitter(SPLITTER);
-        graph.setBelt(0, SPLITTER, BeltGraph.NOWHERE, SPEED);
+    void aFullJunctionBesideItFillsTheFirstOnesBufferToo() {
+        graph.addJunction(JUNCTION);
+        graph.setBelt(0, JUNCTION, BeltGraph.NOWHERE, SPEED);
         graph.addFeedPoint(0);
-        graph.addSplitter(SECOND);
-        graph.setLinks(SPLITTER, SECOND);
+        graph.addJunction(SECOND);
+        graph.setLinks(JUNCTION, SECOND);
         fillUp(5);
-        assertEquals(BeltGraph.SPLITTER_BUFFER, graph.buffered(SECOND));
-        assertEquals(BeltGraph.SPLITTER_BUFFER, graph.buffered(SPLITTER));
+        assertEquals(BeltGraph.JUNCTION_BUFFER, graph.buffered(SECOND));
+        assertEquals(BeltGraph.JUNCTION_BUFFER, graph.buffered(JUNCTION));
         assertEquals(0, graph.awakeLines());
     }
 
     @Test
     void aFilterNamesTheJunctionBesideIt() {
         Map<Integer, Integer> taken = new HashMap<>();
-        twoSplitters(taken);
-        graph.setBelt(10, BeltGraph.NOWHERE, SPLITTER, SPEED);
+        twoJunctions(taken);
+        graph.setBelt(10, BeltGraph.NOWHERE, JUNCTION, SPEED);
         List<Integer> onBelt = new ArrayList<>();
         graph.addTaker(10, onBelt::add);
-        graph.setFilter(SPLITTER, SECOND, 5);
+        graph.setFilter(JUNCTION, SECOND, 5);
         for (int cargo = 0; cargo < 8; cargo++) {
             feedOneAndPass(0, cargo % 2 == 0 ? 5 : 6);
             ticks(TICKS_PER_CARGO);
         }
         ticks(4 * TICKS_PER_BLOCK);
-        // all 5s went through the second splitter, all 6s to belt 10
+        // all 5s went through the second junction, all 6s to belt 10
         assertEquals(4, taken.values().stream().mapToInt(Integer::intValue).sum());
         assertEquals(List.of(6, 6, 6, 6), onBelt);
     }
 
     @Test
-    void aSplitterBesideAMergerTakesItsTurnsThere() {
+    void aJunctionBesideAMergingOneTakesItsTurnsThere() {
         Map<Integer, Integer> taken = new HashMap<>();
-        // inputs: belt 1 and splitter 100
-        merger(taken, 0, SPEED);
-        graph.addSplitter(SPLITTER);
-        graph.setBelt(0, SPLITTER, BeltGraph.NOWHERE, SPEED);
+        // inputs: belt 1 and junction 100
+        merging(taken, 0, SPEED);
+        graph.addJunction(JUNCTION);
+        graph.setBelt(0, JUNCTION, BeltGraph.NOWHERE, SPEED);
         graph.addFeedPoint(0);
-        graph.setLinks(SPLITTER, MERGER);
+        graph.setLinks(JUNCTION, MERGING);
         feedAll(300 * TICKS_PER_CARGO, 2);
-        int fromSplitter = taken.getOrDefault(0, 0);
+        int fromJunction = taken.getOrDefault(0, 0);
         int fromBelt = taken.getOrDefault(1, 0);
-        assertTrue(fromSplitter + fromBelt >= 280, "the output ran full: " + taken);
-        assertTrue(Math.abs(fromSplitter - fromBelt) <= 3, "both had their turns: " + taken);
+        assertTrue(fromJunction + fromBelt >= 280, "the output ran full: " + taken);
+        assertTrue(Math.abs(fromJunction - fromBelt) <= 3, "both had their turns: " + taken);
     }
 
     @Test
-    void aTakerAtASplittersSideTakesItsShare() {
-        splitter(1);
+    void aTakerAtAJunctionsSideTakesItsShare() {
+        junction(1);
         graph.addTaker(10, cargo -> true);
         List<Integer> beside = new ArrayList<>();
-        graph.addJunctionTaker(SPLITTER, 50, cargo -> beside.add(cargo));
+        graph.addJunctionTaker(JUNCTION, 50, cargo -> beside.add(cargo));
         for (int cargo = 0; cargo < 6; cargo++) {
             feedOneAndPass(0, cargo);
             ticks(TICKS_PER_CARGO);
@@ -1780,10 +1828,10 @@ class BeltGraphTest {
 
     @Test
     void aTakerThatWillNotTakeLeavesTheCargoToTheOtherOutputs() {
-        splitter(1);
+        junction(1);
         List<Integer> onBelt = new ArrayList<>();
         graph.addTaker(10, onBelt::add);
-        graph.addJunctionTaker(SPLITTER, 50, new BeltGraph.Taker() {
+        graph.addJunctionTaker(JUNCTION, 50, new BeltGraph.Taker() {
             @Override
             public boolean take(int cargo) {
                 return true;
@@ -1799,21 +1847,21 @@ class BeltGraphTest {
             ticks(TICKS_PER_CARGO);
         }
         ticks(4 * TICKS_PER_BLOCK);
-        assertEquals(0, graph.buffered(SPLITTER));
+        assertEquals(0, graph.buffered(JUNCTION));
         assertEquals(List.of(0, 1, 2, 3), onBelt);
     }
 
     @Test
-    void aFeederAtAMergersSideTakesItsTurns() {
+    void aFeederAtTheSideOfAMergingJunctionTakesItsTurns() {
         Map<Integer, Integer> taken = new HashMap<>();
-        merger(taken, SPEED);
-        graph.addJunctionFeeder(MERGER, 50);
+        merging(taken, SPEED);
+        graph.addJunctionFeeder(MERGING, 50);
         Runnable[] pump = new Runnable[1];
         pump[0] = () -> {
-            while (graph.feedJunction(MERGER, 50, 9)) {
+            while (graph.feedJunction(MERGING, 50, 9)) {
                 // try the next one
             }
-            graph.whenJunctionRoom(MERGER, 50, pump[0]);
+            graph.whenJunctionRoom(MERGING, 50, pump[0]);
         };
         pump[0].run();
         feedAll(300 * TICKS_PER_CARGO, 1);
@@ -1825,33 +1873,33 @@ class BeltGraphTest {
 
     @Test
     void aFeederAloneFillsAnOutput() {
-        graph.addSplitter(SPLITTER);
-        graph.addJunctionFeeder(SPLITTER, 50);
-        graph.setBelt(10, BeltGraph.NOWHERE, SPLITTER, SPEED);
+        graph.addJunction(JUNCTION);
+        graph.addJunctionFeeder(JUNCTION, 50);
+        graph.setBelt(10, BeltGraph.NOWHERE, JUNCTION, SPEED);
         int fed = 0;
         for (int tick = 0; tick < 100 * TICKS_PER_CARGO; tick++) {
-            if (graph.feedJunction(SPLITTER, 50, 3)) {
+            if (graph.feedJunction(JUNCTION, 50, 3)) {
                 fed++;
             }
             graph.tick();
         }
-        // output belt, output half of the splitter, and the buffer
-        assertEquals(2 + BeltGraph.SPLITTER_BUFFER, fed);
-        assertFalse(graph.feedJunction(SPLITTER, 51, 3), "no feeder at that side");
+        // output belt, output half of the junction, and the buffer
+        assertEquals(2 + BeltGraph.JUNCTION_BUFFER, fed);
+        assertFalse(graph.feedJunction(JUNCTION, 51, 3), "no feeder at that side");
     }
 
     @Test
     void aRemovedJunctionCallsItsWaitingFeedersBack() {
-        graph.addSplitter(SPLITTER);
-        graph.addJunctionFeeder(SPLITTER, 50);
-        while (graph.feedJunction(SPLITTER, 50, 3)) {
+        graph.addJunction(JUNCTION);
+        graph.addJunctionFeeder(JUNCTION, 50);
+        while (graph.feedJunction(JUNCTION, 50, 3)) {
             graph.tick();
         }
         boolean[] called = new boolean[1];
-        graph.whenJunctionRoom(SPLITTER, 50, () -> called[0] = true);
+        graph.whenJunctionRoom(JUNCTION, 50, () -> called[0] = true);
         ticks(5);
         assertFalse(called[0]);
-        graph.removeSplitter(SPLITTER);
+        graph.removeJunction(JUNCTION);
         assertTrue(called[0]);
     }
 }

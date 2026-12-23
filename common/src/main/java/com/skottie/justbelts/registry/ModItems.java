@@ -1,14 +1,17 @@
 package com.skottie.justbelts.registry;
 
+import java.util.List;
 import java.util.function.Function;
 
 import com.skottie.justbelts.conveyor.BeltItem;
+import com.skottie.justbelts.conveyor.CargoJunctionItem;
 import com.skottie.justbelts.conveyor.CargoLiftItem;
-import com.skottie.justbelts.conveyor.SplitterItem;
+import com.skottie.justbelts.conveyor.CargoSensorItem;
 import com.skottie.justbelts.port.CargoPortItem;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 
 public final class ModItems {
@@ -24,17 +27,27 @@ public final class ModItems {
             properties -> new BeltItem(ModBlocks.LIGHTSPEED_BELT.get(), properties.useBlockDescriptionPrefix()));
     public static final RegistryEntry<Item, CargoLiftItem> CARGO_LIFT = registerItem("cargo_lift",
             properties -> new CargoLiftItem(ModBlocks.CARGO_LIFT.get(), properties.useBlockDescriptionPrefix()));
-    public static final RegistryEntry<Item, SplitterItem> SPLITTER = registerItem("splitter",
-            properties -> new SplitterItem(ModBlocks.SPLITTER.get(), properties.useBlockDescriptionPrefix(), false));
-    public static final RegistryEntry<Item, SplitterItem> FILTER_SPLITTER = registerItem("filter_splitter",
-            properties -> new SplitterItem(ModBlocks.FILTER_SPLITTER.get(), properties.useBlockDescriptionPrefix(), false));
-    public static final RegistryEntry<Item, SplitterItem> MERGER = registerItem("merger",
-            properties -> new SplitterItem(ModBlocks.MERGER.get(), properties.useBlockDescriptionPrefix(), true));
+    public static final RegistryEntry<Item, CargoJunctionItem> CARGO_JUNCTION = registerItem("cargo_junction",
+            properties -> new CargoJunctionItem(ModBlocks.CARGO_JUNCTION.get(), properties.useBlockDescriptionPrefix()));
+    public static final RegistryEntry<Item, BlockItem> CARGO_SHREDDER = registerItem("cargo_shredder",
+            properties -> new BlockItem(ModBlocks.CARGO_SHREDDER.get(), properties.useBlockDescriptionPrefix()));
+    public static final RegistryEntry<Item, CargoSensorItem> CARGO_SENSOR = registerItem("cargo_sensor", CargoSensorItem::new);
 
     public static final RegistryEntry<Item, CargoPortItem> CARGO_PORT = registerItem("cargo_port",
             properties -> new CargoPortItem(ModBlocks.CARGO_PORT.get(), properties.useBlockDescriptionPrefix()));
 
+    /** Not released yet: no recipe and not in the creative tab, only commands give them. */
+    public static final List<RegistryEntry<Item, ? extends Item>> HIDDEN = List.of(CARGO_SHREDDER, CARGO_SENSOR);
+
+    static {
+        ModBlocks.OLD_JUNCTIONS.forEach(name -> ITEMS.alias(name, CARGO_JUNCTION));
+    }
+
     private ModItems() {
+    }
+
+    public static boolean hidden(Item item) {
+        return HIDDEN.stream().anyMatch(entry -> entry.get() == item);
     }
 
     /** The id has to be in the properties before the item is created, it defines the description key and model. */

@@ -1,0 +1,14 @@
+{
+  "loader": "neoforge:obj",
+  "parent": "minecraft:block/block",
+  "model": "justbelts:models/block/shredder_rollers.obj",
+  "automatic_culling": true,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "justbelts:block/shredder_copper",
+    "shredder_copper": "justbelts:block/shredder_copper",
+    "shredder_core": "justbelts:block/shredder_core",
+    "shredder_steel": "justbelts:block/shredder_steel"
+  }
+}

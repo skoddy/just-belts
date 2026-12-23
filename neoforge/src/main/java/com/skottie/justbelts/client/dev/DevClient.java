@@ -29,5 +29,6 @@ public final class DevClient {
         NeoForge.EVENT_BUS.addListener(ItemShot::onClientTick);
         NeoForge.EVENT_BUS.addListener(BreakShot::onClientTick);
         NeoForge.EVENT_BUS.addListener(JadeShot::onClientTick);
+        NeoForge.EVENT_BUS.addListener(GuiShot::onClientTick);
     }
 }

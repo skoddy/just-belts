@@ -1,0 +1,13 @@
+{
+  "loader": "neoforge:obj",
+  "parent": "minecraft:block/block",
+  "model": "justbelts:models/block/cargo_sensor.obj",
+  "automatic_culling": true,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "justbelts:block/entrance_hull",
+    "dark": "justbelts:block/entrance_dark",
+    "hull": "justbelts:block/entrance_hull"
+  }
+}

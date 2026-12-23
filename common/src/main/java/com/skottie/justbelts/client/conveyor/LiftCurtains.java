@@ -1,15 +1,19 @@
 package com.skottie.justbelts.client.conveyor;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.client.render.Quads;
 import com.skottie.justbelts.conveyor.BeltBlock;
+import com.skottie.justbelts.conveyor.CargoJunctionBlock;
 import com.skottie.justbelts.conveyor.CargoLiftBlock;
 import com.skottie.justbelts.conveyor.LiftLinks;
 import com.skottie.justbelts.conveyor.LiftPart;
@@ -32,7 +36,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Animated curtains in the gates of lifts, splitters, mergers and cargo ports, and the flaps in lift hatches. Client
+ * Animated curtains in the gates of lifts, junctions and cargo ports, and the flaps in lift hatches. Client
  * only. Each strip is a damped spring, pushed by passing packages.
  * <p>Blocks without a linked belt have a static curtain in their block model.
  */
@@ -42,6 +46,12 @@ final class LiftCurtains {
      * model.
      */
     private static final SpriteId RUBBER = Sheets.BLOCKS_MAPPER.apply(JustBelts.id("gate_strip"));
+    /** The same with a sign painted on it. */
+    private static final Map<CargoJunctionBlock.Sign, SpriteId> SIGNS = new EnumMap<>(Map.of(
+            CargoJunctionBlock.Sign.EQUAL, Sheets.BLOCKS_MAPPER.apply(JustBelts.id("gate_strip_equal")),
+            CargoJunctionBlock.Sign.ONE, Sheets.BLOCKS_MAPPER.apply(JustBelts.id("gate_strip_one")),
+            CargoJunctionBlock.Sign.TWO, Sheets.BLOCKS_MAPPER.apply(JustBelts.id("gate_strip_two")),
+            CargoJunctionBlock.Sign.CROSS, Sheets.BLOCKS_MAPPER.apply(JustBelts.id("gate_strip_cross"))));
     private static final SpriteId FLAP = Sheets.BLOCKS_MAPPER.apply(JustBelts.id("gate_flap"));
     /** Order matches {@link Quads#blockBox}. */
     private static final Direction[] FACES = {Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST, Direction.UP, Direction.DOWN};
@@ -114,7 +124,8 @@ final class LiftCurtains {
     }
 
     /** A curtain to draw. {@code inwards} is the swing direction (inlet or outlet). */
-    record Curtain(float x, float y, float z, float yaw, float[] swing, boolean inwards, int light, float[] shade, float bottom) {
+    record Curtain(float x, float y, float z, float yaw, float[] swing, boolean inwards, int light, float[] shade, float bottom,
+            CargoJunctionBlock.@Nullable Sign sign) {
     }
 
     /** A hatch to draw. {@code swing} has the three flaps of the north row, then the south row. */
@@ -122,10 +133,10 @@ final class LiftCurtains {
     }
 
     /**
-     * A gate of a splitter, merger or cargo port. {@code lit} is the block the light is taken from, {@code wall} the
+     * A gate of a junction or cargo port. {@code lit} is the block the light is taken from, {@code wall} the
      * distance to the back plate ({@link #ENTRANCE_WALL}, {@link #PORT_WALL}).
      */
-    record Hood(BlockPos pos, Direction side, boolean inwards, BlockPos lit, float wall) {
+    record Hood(BlockPos pos, Direction side, boolean inwards, BlockPos lit, float wall, CargoJunctionBlock.@Nullable Sign sign) {
     }
 
     record Ports(List<Curtain> curtains, List<Hatch> hatches) {
@@ -186,7 +197,7 @@ final class LiftCurtains {
             float foot = linked(level, pos) ? BOTTOM : BOTTOM_FREE;
             curtains.add(new Curtain((float) (pos.getX() - camera.x), (float) (pos.getY() - camera.y), (float) (pos.getZ() - camera.z),
                     yaw, stopped(sway.angle, inwards, foot, ENTRANCE_WALL), inwards, LevelRenderer.getLightCoords(level, pos.relative(side)),
-                    shade(level, yaw), foot));
+                    shade(level, yaw), foot, null));
             // the hatch is at the top of the lower housing and at the bottom of the upper one
             boolean upwards = !LiftLinks.down(lift);
             boolean bottom = LiftLinks.part(lift) == LiftPart.bottom(LiftLinks.down(lift));
@@ -213,7 +224,7 @@ final class LiftCurtains {
             float yaw = -hood.side().toYRot() + 180;
             curtains.add(new Curtain((float) (pos.getX() - camera.x), (float) (pos.getY() - camera.y), (float) (pos.getZ() - camera.z),
                     yaw, stopped(sway.angle, hood.inwards(), BOTTOM, hood.wall()), hood.inwards(), LevelRenderer.getLightCoords(level, hood.lit()),
-                    shade(level, yaw), BOTTOM));
+                    shade(level, yaw), BOTTOM, hood.sign()));
         }
         SWAYS.values().removeIf(sway -> sway.seen != frame);
         HATCH_SWAYS.values().removeIf(sway -> sway.seen != frame);
@@ -355,6 +366,7 @@ final class LiftCurtains {
         TextureAtlasSprite rubber = Minecraft.getInstance().getAtlasManager().get(RUBBER);
         TextureAtlasSprite flapSprite = Minecraft.getInstance().getAtlasManager().get(FLAP);
         for (Curtain curtain : ports.curtains()) {
+            TextureAtlasSprite sprite = curtain.sign() == null ? rubber : Minecraft.getInstance().getAtlasManager().get(SIGNS.get(curtain.sign()));
             poses.pushPose();
             poses.translate(curtain.x() + 0.5F, curtain.y(), curtain.z() + 0.5F);
             poses.mulPose(rotation.rotationY((float) Math.toRadians(curtain.yaw())));
@@ -367,7 +379,7 @@ final class LiftCurtains {
                 poses.mulPose(rotation.rotationX(curtain.inwards() ? -curtain.swing()[strip] : curtain.swing()[strip]));
                 poses.translate(0, -TOP, -PLANE);
                 float z0 = PLANE - OUT[strip] - THICKNESS / 2;
-                collector.submitCustomGeometry(poses, solid, (pose, buffer) -> Quads.blockBox(pose, buffer, curtain.light(), rubber,
+                collector.submitCustomGeometry(poses, solid, (pose, buffer) -> Quads.blockBox(pose, buffer, curtain.light(), sprite,
                         curtain.shade(), x0, curtain.bottom(), z0, x0 + STRIP_WIDTH, TOP, z0 + THICKNESS));
                 poses.popPose();
             }

@@ -37,7 +37,7 @@ public final class BeltTint {
         for (int side = 0; side < 4; side++) {
             sides.add(source(BeltTier.SIMPLE.dim(), Direction.from2DDataValue(side)));
         }
-        register.accept(sides, new Block[] {ModBlocks.SPLITTER.get(), ModBlocks.FILTER_SPLITTER.get(), ModBlocks.MERGER.get(), ModBlocks.CARGO_LIFT.get()});
+        register.accept(sides, new Block[] {ModBlocks.CARGO_JUNCTION.get(), ModBlocks.CARGO_SHREDDER.get(), ModBlocks.CARGO_LIFT.get()});
     }
 
     /** Color of the belt at {@code side}, or {@code dim} if there is none. */

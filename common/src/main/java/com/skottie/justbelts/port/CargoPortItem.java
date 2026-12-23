@@ -32,7 +32,7 @@ public class CargoPortItem extends BlockItem {
         BlockState belt = level.getBlockState(at);
         Player player = context.getPlayer();
         if (player == null || !face.getAxis().isHorizontal() || !(belt.getBlock() instanceof BeltBlock)
-                || belt.getValue(BeltBlock.PORT) != CargoPortSide.NONE || belt.getValue(BeltBlock.SHAPE).isRamp()) {
+                || belt.getValue(BeltBlock.PORT).store() != null || belt.getValue(BeltBlock.SHAPE).isRamp()) {
             return super.useOn(context);
         }
         if (!PortStore.hasInventory(level, context.getClickedPos())) {
@@ -43,6 +43,7 @@ public class CargoPortItem extends BlockItem {
             if (!PlayerPlacement.place(server, player, List.of(new PlayerPlacement.Spot(at, withPort)), face)) {
                 return InteractionResult.FAIL;
             }
+            BeltBlock.dropSensor(belt, server, at, player);
             var sound = getBlock().defaultBlockState().getSoundType();
             level.playSound(null, at, getPlaceSound(getBlock().defaultBlockState()), SoundSource.BLOCKS,
                     (sound.getVolume() + 1) / 2, sound.getPitch() * 0.8F);

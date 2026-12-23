@@ -1,6 +1,5 @@
 package com.skottie.justbelts.datagen;
 
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
@@ -21,7 +20,6 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapedRecipePattern;
-import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.level.ItemLike;
 import net.neoforged.neoforge.common.Tags;
 
@@ -47,15 +45,13 @@ public final class ModRecipes extends RecipeProvider {
                 Ingredient.of(items.getOrThrow(Tags.Items.GEMS_DIAMOND)));
         upgrade("lightspeed_belt", ModItems.LIGHTSPEED_BELT.get(), Ingredient.of(ModItems.RAPID_BELT.get()),
                 Ingredient.of(items.getOrThrow(Tags.Items.ENDER_PEARLS)));
-        // the pattern shows the block: one belt in, two out for splitters, the reverse for mergers
-        shaped("splitter", ModItems.SPLITTER.get(), 1, Map.of('B', belt, 'I', iron, 'C', copper),
+        shaped("cargo_junction", ModItems.CARGO_JUNCTION.get(), 1, Map.of('B', belt, 'I', iron, 'C', copper),
                 " B ",
                 "ICI");
-        shapeless("filter_splitter", ModItems.FILTER_SPLITTER.get(),
-                List.of(Ingredient.of(ModItems.SPLITTER.get()), Ingredient.of(Items.COMPARATOR)));
-        shaped("merger", ModItems.MERGER.get(), 1, Map.of('B', belt, 'I', iron, 'C', copper),
-                "CIC",
-                " B ");
+        shaped("cargo_shredder", ModItems.CARGO_SHREDDER.get(), 1, Map.of('F', Ingredient.of(Items.FLINT), 'J', Ingredient.of(ModItems.CARGO_JUNCTION.get())),
+                "FJF");
+        shaped("cargo_sensor", ModItems.CARGO_SENSOR.get(), 2, Map.of('C', copper, 'R', redstone),
+                "CRC");
         shaped("cargo_lift", ModItems.CARGO_LIFT.get(), 2, Map.of(
                 'I', iron, 'B', belt, 'P', Ingredient.of(Items.PISTON)),
                 "IBI",
@@ -77,13 +73,11 @@ public final class ModRecipes extends RecipeProvider {
 
     private void shaped(String name, ItemLike result, int count, Map<Character, Ingredient> key,
             String... rows) {
+        if (ModItems.hidden(result.asItem())) {
+            return;
+        }
         output.accept(key(name), new ShapedRecipe(new Recipe.CommonInfo(true), book(), ShapedRecipePattern.of(key, rows),
                 new ItemStackTemplate(result.asItem(), count)), null);
-    }
-
-    private void shapeless(String name, ItemLike result, List<Ingredient> ingredients) {
-        output.accept(key(name), new ShapelessRecipe(new Recipe.CommonInfo(true), book(), new ItemStackTemplate(result.asItem(), 1),
-                ingredients), null);
     }
 
     private static CraftingRecipe.CraftingBookInfo book() {

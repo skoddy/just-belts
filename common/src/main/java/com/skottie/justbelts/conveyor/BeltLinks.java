@@ -1,8 +1,12 @@
 package com.skottie.justbelts.conveyor;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.jspecify.annotations.Nullable;
 
 import com.skottie.linecore.BeltGraph;
+import com.skottie.linecore.JunctionRule;
 import com.skottie.linecore.TransportLine;
 
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -22,14 +26,19 @@ public final class BeltLinks {
     public interface Lookup {
         int beltAt(long pos);
 
-        /** Facing of the splitter, or null. Input at the back, outputs on the other three sides. */
-        default @Nullable Direction splitterAt(long pos) {
+        /** Packed by {@link JunctionLinks}. {@link #NONE} if there is no cargo junction. */
+        default int junctionAt(long pos) {
+            return NONE;
+        }
+
+        /** Side at which the shredder takes packages, null if there is no shredder. */
+        default @Nullable Direction shredderAt(long pos) {
             return null;
         }
 
-        /** Facing of the merger, or null. Output at the front, inputs on the other three sides. */
-        default @Nullable Direction mergerAt(long pos) {
-            return null;
+        /** The other end of the lift that has an end at {@code pos}. */
+        default long otherLiftEnd(long pos) {
+            return pos;
         }
 
         /** Packed by {@link LiftLinks}. {@link #NONE} if there is no working lift. */
@@ -119,7 +128,7 @@ public final class BeltLinks {
         if (aheadBelt == NONE && entersLift(belts, ahead, facing)) {
             return ahead;
         }
-        if (aheadBelt == NONE && junctionAt(belts, ahead)) {
+        if (aheadBelt == NONE && entranceAt(belts, ahead)) {
             return entersJunction(belts, ahead, facing) ? ahead : BeltGraph.NOWHERE;
         }
         long below = BlockPos.offset(ahead, Direction.DOWN);
@@ -145,6 +154,11 @@ public final class BeltLinks {
                     if (was != BeltGraph.NOWHERE && was != pos && next(after, beside, belt, true) == pos) {
                         return true;
                     }
+                    // a ramp one block lower loses its side of a junction
+                    if (before.junctionAt(was) != NONE && next(after, beside, belt) != was
+                            || before.junctionAt(from(before, beside, belt)) != NONE && from(after, beside, belt) == BeltGraph.NOWHERE) {
+                        return true;
+                    }
                 }
             }
         }
@@ -161,8 +175,9 @@ public final class BeltLinks {
         return from == giver || from == BlockPos.offset(giver, Direction.UP);
     }
 
+    /** Also a shredder, which only takes packages at one side. */
     private static boolean entersJunction(Lookup belts, long pos, Direction facing) {
-        return junctionTakesFrom(belts, pos, facing.getOpposite());
+        return junctionTakesFrom(belts, pos, facing.getOpposite()) || belts.shredderAt(pos) == facing.getOpposite();
     }
 
     private static boolean entersLift(Lookup belts, long pos, Direction facing) {
@@ -181,37 +196,62 @@ public final class BeltLinks {
         };
     }
 
-    /** Same, but only if a junction there has an output on this side. */
+    /** Same, but only if a junction there has an output on this side. A shredder never gives anything. */
     public static long from(Lookup belts, long pos, int belt) {
         long from = from(pos, belt);
-        Direction merger = belts.mergerAt(from);
-        if (merger != null) {
-            long output = BlockPos.offset(from, merger);
-            return pos == output || pos == BlockPos.offset(output, Direction.DOWN) ? from : BeltGraph.NOWHERE;
+        if (belts.shredderAt(from) != null) {
+            return BeltGraph.NOWHERE;
         }
-        Direction splitter = belts.splitterAt(from);
-        if (splitter == null) {
-            return from;
+        if (junctionAt(belts, from)) {
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                long beside = BlockPos.offset(from, side);
+                if (pos == beside || pos == BlockPos.offset(beside, Direction.DOWN)) {
+                    return junctionGivesTo(belts, from, side) ? from : BeltGraph.NOWHERE;
+                }
+            }
+            return BeltGraph.NOWHERE;
         }
-        long input = BlockPos.offset(from, splitter.getOpposite());
-        return pos == input || pos == BlockPos.offset(input, Direction.DOWN) ? BeltGraph.NOWHERE : from;
+        return from;
+    }
+
+    /**
+     * What the belt with an end at this side of a block does: {@link JunctionLinks#IN} if it leads there, {@link JunctionLinks#OUT}
+     * if it leads away, {@link JunctionLinks#FREE} without one. Ramps can be one block lower, a belt on the same level goes first.
+     */
+    public static int leads(Lookup belts, long pos, Direction side) {
+        int level = leads(belts, pos, side, 0);
+        return level != JunctionLinks.FREE ? level : leads(belts, pos, side, 1);
+    }
+
+    /** Whether {@link #leads} means a ramp one block lower. */
+    static boolean leadsBelow(Lookup belts, long pos, Direction side) {
+        return leads(belts, pos, side, 0) == JunctionLinks.FREE && leads(belts, pos, side, 1) != JunctionLinks.FREE;
+    }
+
+    private static int leads(Lookup belts, long pos, Direction side, int down) {
+        long at = BlockPos.offset(BlockPos.offset(pos, side), 0, -down, 0);
+        int belt = belts.beltAt(at);
+        if (belt == NONE) {
+            return JunctionLinks.FREE;
+        }
+        if (facing(belt) == side.getOpposite() && (shape(belt) == BeltShape.RAMP_UP) == (down == 1)) {
+            return JunctionLinks.IN;
+        }
+        return from(at, belt) == pos ? JunctionLinks.OUT : JunctionLinks.FREE;
+    }
+
+    /** Belts decide by themselves, so this is right even before the junction noticed them. */
+    private static int junctionSide(Lookup belts, long pos, Direction side) {
+        int leads = leads(belts, pos, side);
+        return leads != JunctionLinks.FREE ? leads : JunctionLinks.side(belts.junctionAt(pos), side);
     }
 
     public static boolean junctionGivesTo(Lookup belts, long pos, Direction side) {
-        Direction splitter = belts.splitterAt(pos);
-        if (splitter != null) {
-            return side != splitter.getOpposite();
-        }
-        return belts.mergerAt(pos) == side;
+        return junctionAt(belts, pos) && junctionSide(belts, pos, side) == JunctionLinks.OUT;
     }
 
     public static boolean junctionTakesFrom(Lookup belts, long pos, Direction side) {
-        Direction splitter = belts.splitterAt(pos);
-        if (splitter != null) {
-            return side == splitter.getOpposite();
-        }
-        Direction merger = belts.mergerAt(pos);
-        return merger != null && merger != side;
+        return junctionAt(belts, pos) && junctionSide(belts, pos, side) == JunctionLinks.IN;
     }
 
     /** Whether an output of one junction directly touches an input of the other. */
@@ -220,15 +260,25 @@ public final class BeltLinks {
     }
 
     public static boolean junctionAt(Lookup belts, long pos) {
-        return belts.splitterAt(pos) != null || belts.mergerAt(pos) != null;
+        return belts.junctionAt(pos) != NONE;
+    }
+
+    /** A junction or a shredder. Packages that belts lead there disappear inside the block. */
+    public static boolean entranceAt(Lookup belts, long pos) {
+        return junctionAt(belts, pos) || belts.shredderAt(pos) != null;
     }
 
     /**
      * Shape of a level belt based on what feeds it. A curve stays a curve while its side is still fed, so placing
      * another belt never breaks a running line. Otherwise it only curves if nothing comes from behind and exactly one
-     * side feeds it. Ports and junction outputs keep an existing curve but never create one.
+     * side feeds it. Ports keep an existing curve but never create one.
+     * <p>A belt that starts at a cargo junction keeps its shape. So does a curve with a cargo junction behind it: turned straight
+     * it would suddenly start there.
      */
     public static BeltShape levelShape(Lookup belts, long pos, Direction facing, BeltShape now) {
+        if (belts.junctionAt(from(pos, pack(facing, now))) != NONE) {
+            return now;
+        }
         boolean left = feeds(belts, pos, facing.getCounterClockWise());
         boolean right = feeds(belts, pos, facing.getClockWise());
         if (now == BeltShape.CURVE_LEFT && gives(belts, pos, facing.getCounterClockWise())
@@ -236,12 +286,11 @@ public final class BeltLinks {
             return now;
         }
         long behind = BlockPos.offset(pos, facing.getOpposite());
-        Direction splitter = belts.splitterAt(behind);
-        if (gives(belts, pos, facing.getOpposite()) || splitter != null && splitter != facing.getOpposite() || belts.mergerAt(behind) == facing) {
+        if (gives(belts, pos, facing.getOpposite())) {
             return BeltShape.STRAIGHT;
         }
         if (left == right) {
-            return BeltShape.STRAIGHT;
+            return now.isCurve() && belts.junctionAt(behind) != NONE ? now : BeltShape.STRAIGHT;
         }
         return left ? BeltShape.CURVE_LEFT : BeltShape.CURVE_RIGHT;
     }
@@ -258,7 +307,7 @@ public final class BeltLinks {
         Direction facing = facing(belt);
         long behind = BlockPos.offset(pos, facing.getOpposite());
         return !feeds(belts, pos, facing.getOpposite()) && !feeds(belts, pos, facing.getCounterClockWise()) && !feeds(belts, pos, facing.getClockWise())
-                && belts.splitterAt(behind) == null && belts.mergerAt(behind) == null;
+                && !junctionAt(belts, behind);
     }
 
     /** Shape of the input end. Ports always count as connected. */
@@ -305,7 +354,7 @@ public final class BeltLinks {
         Direction facing = facing(belt);
         long next = next(belts, pos, belt);
         int other = next == BeltGraph.NOWHERE ? NONE : belts.beltAt(next);
-        if (next != BeltGraph.NOWHERE && (junctionAt(belts, next) || belts.liftAt(next) != NONE)) {
+        if (next != BeltGraph.NOWHERE && (entranceAt(belts, next) || belts.liftAt(next) != NONE)) {
             return BeltEnd.GATE;
         }
         if (shape.isRamp()) {
@@ -343,14 +392,14 @@ public final class BeltLinks {
         return BlockPos.getX(from) == BlockPos.getX(ramp) && BlockPos.getZ(from) == BlockPos.getZ(ramp);
     }
 
-    /** Whether a belt, port or junction output feeds this belt from {@code side}. */
+    /** Whether a belt or port feeds this belt from {@code side}. */
     private static boolean gives(Lookup belts, long pos, Direction side) {
-        return feeds(belts, pos, side) || belts.portAt(pos, side) || junctionGivesTo(belts, BlockPos.offset(pos, side), side.getOpposite());
+        return feeds(belts, pos, side) || belts.portAt(pos, side);
     }
 
     /**
-     * Next blocks after a line that ends at {@code last}, looking through directly connected junctions. Empty if the
-     * line ends there or feeds a store.
+     * Next blocks after a line that ends at {@code last}, looking through directly connected junctions, in a crossing only
+     * along its lane. Empty if the line ends there or feeds a store.
      */
     public static long[] after(Lookup belts, long last) {
         int lift = belts.liftAt(last);
@@ -366,18 +415,20 @@ public final class BeltLinks {
             return new long[] {next};
         }
         LongArrayList found = new LongArrayList(3);
-        LongArrayList junctions = new LongArrayList(1);
-        junctions.add(next);
+        List<Entered> junctions = new ArrayList<>(1);
+        junctions.add(Entered.of(belts, next, facing(belt)));
         for (int i = 0; i < junctions.size(); i++) {
-            long junction = junctions.getLong(i);
+            long junction = junctions.get(i).junction;
+            Direction lane = junctions.get(i).lane;
             for (Direction side : Direction.Plane.HORIZONTAL) {
                 long beside = BlockPos.offset(junction, side);
-                if (!junctionGivesTo(belts, junction, side)) {
+                if (lane != null && side != lane || !junctionGivesTo(belts, junction, side)) {
                     continue;
                 }
                 if (junctionAt(belts, beside)) {
-                    if (junctionFeedsJunction(belts, junction, side) && !junctions.contains(beside)) {
-                        junctions.add(beside);
+                    Entered entered = Entered.of(belts, beside, side);
+                    if (junctionFeedsJunction(belts, junction, side) && !junctions.contains(entered)) {
+                        junctions.add(entered);
                     }
                 } else if (entersLift(belts, beside, side) || takesOut(belts, beside, junction)) {
                     found.add(beside);
@@ -387,6 +438,14 @@ public final class BeltLinks {
             }
         }
         return found.toLongArray();
+    }
+
+    /** @param lane way through a crossing, null for other junctions */
+    private record Entered(long junction, @Nullable Direction lane) {
+        static Entered of(Lookup belts, long junction, Direction way) {
+            int packed = belts.junctionAt(junction);
+            return new Entered(junction, packed != NONE && JunctionLinks.rule(packed) == JunctionRule.CROSSING ? way : null);
+        }
     }
 
     private static boolean takesOut(Lookup belts, long pos, long junction) {

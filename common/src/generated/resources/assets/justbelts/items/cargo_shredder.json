@@ -1,0 +1,31 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "justbelts:block/shredder_body"
+      },
+      {
+        "type": "minecraft:model",
+        "model": "justbelts:block/shredder_sides_plain_rest"
+      },
+      {
+        "type": "minecraft:model",
+        "model": "justbelts:block/shredder_side_open"
+      },
+      {
+        "type": "minecraft:model",
+        "model": "justbelts:block/shredder_rollers"
+      },
+      {
+        "type": "minecraft:model",
+        "model": "justbelts:block/entrance_lamp_in"
+      },
+      {
+        "type": "minecraft:model",
+        "model": "justbelts:block/entrance_glass_in"
+      }
+    ]
+  }
+}

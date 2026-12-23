@@ -1,9 +1,6 @@
 package com.skottie.justbelts.dev.gametest;
 
 import com.skottie.justbelts.conveyor.BeltEnds;
-import com.skottie.justbelts.conveyor.JunctionBlock;
-import com.skottie.justbelts.conveyor.SplitterItem;
-import com.skottie.justbelts.filter.FilterSlotPayload;
 import net.minecraft.server.level.ServerPlayer;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,14 +16,11 @@ import com.skottie.justbelts.conveyor.BeltStore;
 import com.skottie.justbelts.conveyor.BeltTier;
 import com.skottie.justbelts.conveyor.BeltBlock;
 import com.skottie.justbelts.conveyor.BeltItem;
+import com.skottie.justbelts.conveyor.CargoJunctionBlock;
 import com.skottie.justbelts.conveyor.CargoLiftBlock;
-import com.skottie.justbelts.conveyor.FilterSplitterMenu;
 import com.skottie.justbelts.conveyor.GateLink;
 import com.skottie.justbelts.conveyor.LiftPart;
-import com.skottie.justbelts.conveyor.MergerBlock;
-import com.skottie.justbelts.conveyor.SplitterBlock;
 import com.skottie.justbelts.dev.TestStructures;
-import com.skottie.justbelts.filter.ItemFilter;
 import com.skottie.justbelts.manager.BeltManager;
 import com.skottie.justbelts.platform.ItemKey;
 import com.skottie.justbelts.port.CargoPortSide;
@@ -48,13 +42,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Conveyor belts, lifts, splitters and mergers in the world. The graph itself has unit tests. */
+/** Conveyor belts, lifts and junctions in the world. The graph itself has unit tests. */
 final class ConveyorTests {
     private static final Identifier AREA = JustBelts.id(ModGameTests.emptyName(9));
     /** Lifts are tall, and {@code belt_lift} extends 15 blocks to the east. */
@@ -100,19 +93,13 @@ final class ConveyorTests {
         ModGameTests.add("belt_route_too_steep_says_so", AREA, 5, ConveyorTests::routeTooSteep);
         ModGameTests.add("belt_route_too_long_still_shows_its_bridge", AREA, 5, ConveyorTests::routeTooLongShowsItsBridge);
         ModGameTests.add("belt_speed_follows_its_block", AREA, 100, ConveyorTests::speedFollowsTheBlock);
-        ModGameTests.add("splitter_takes_from_behind_only", AREA, 5, ConveyorTests::splitterPorts);
-        ModGameTests.add("splitter_replaces_a_straight_belt", AREA, 60, ConveyorTests::splitterOntoBelt);
-        ModGameTests.add("splitter_stays_off_other_belts", AREA, 5, ConveyorTests::splitterRefused);
-        ModGameTests.add("splitter_drops_what_it_holds", AREA, 60, ConveyorTests::splitterDropsItsBuffer);
+        ModGameTests.add("junction_replaces_a_belt", AREA, 60, ConveyorTests::junctionOntoBelt);
+        ModGameTests.add("junction_drops_what_it_holds", AREA, 60, ConveyorTests::junctionDropsItsBuffer);
         ModGameTests.add("splitter_halves_a_full_belt_onto_two_of_the_tier_below", AREA, 300, ConveyorTests::splitterHalvesAFullBelt);
-        ModGameTests.add("filter_splitter_screen_sets_filters", AREA, 5, ConveyorTests::filterScreen);
-        ModGameTests.add("merger_takes_from_behind_and_the_sides", AREA, 5, ConveyorTests::mergerPorts);
-        ModGameTests.add("merger_replaces_a_level_belt", AREA, 60, ConveyorTests::mergerOntoBelt);
         ModGameTests.add("junction_gate_ignores_a_curve_bending_away", AREA, 5, ConveyorTests::curveBesideJunction);
-        ModGameTests.add("loaded_belt_takes_a_splitter_or_merger_by_a_click", AREA, 5, ConveyorTests::clickOntoLoadedBelt);
+        ModGameTests.add("loaded_belt_takes_a_junction_by_a_click", AREA, 5, ConveyorTests::clickOntoLoadedBelt);
         ModGameTests.add("lone_belt_points_to_the_edge_aimed_at", AREA, 5, ConveyorTests::loneBeltByAim);
         ModGameTests.add("belt_click_on_a_chest_starts_a_route", AREA, 5, ConveyorTests::beltClickOnAChest);
-        ModGameTests.add("merger_drops_what_it_holds", AREA, 60, ConveyorTests::mergerDropsWhatItHolds);
         ModGameTests.add("lift_joins_the_blocks_it_touches", LIFT_AREA, 5, ConveyorTests::liftJoins);
         ModGameTests.add("lift_opens_towards_its_bottom_port", LIFT_AREA, 5, ConveyorTests::liftOpenSide);
         ModGameTests.add("lift_stops_at_its_height", LIFT_AREA, 5, ConveyorTests::liftHeight);
@@ -126,7 +113,7 @@ final class ConveyorTests {
         ModGameTests.add("lift_turns_with_the_belt_that_feeds_it", LIFT_AREA, 200, ConveyorTests::liftTurns);
         ModGameTests.add("lift_lamps_light_with_a_linked_belt", LIFT_AREA, 5, ConveyorTests::liftLamps);
         ModGameTests.add("lift_takes_its_way_from_the_first_link", LIFT_AREA, 100, ConveyorTests::liftWayFromFirstLink);
-        ModGameTests.add("lift_lamps_with_splitters_and_mergers", LIFT_AREA, 100, ConveyorTests::liftLampsWithJunctions);
+        ModGameTests.add("lift_lamps_with_junctions", LIFT_AREA, 100, ConveyorTests::liftLampsWithJunctions);
         ModGameTests.add("lift_rejoined_starts_anew", LIFT_AREA, 300, ConveyorTests::liftRejoins);
         ModGameTests.add("lift_rejoined_going_down_starts_anew", LIFT_AREA, 300, ConveyorTests::liftRejoinsDown);
         ModGameTests.add("lift_holds_at_an_open_outlet", LIFT_AREA, 300, ConveyorTests::liftHolds);
@@ -213,38 +200,30 @@ final class ConveyorTests {
         });
     }
 
-    /** Splitters and mergers at the ports of a lift. Matching sides are lit, mismatched ones are red on both blocks. */
+    /** Junctions at both ports of a lift. The one that is placed last decides about its way. */
     private static void liftLampsWithJunctions(GameTestHelper helper) {
         BlockPos bottom = START.east();
         BlockPos top = bottom.above();
         column(helper, bottom, Direction.UP, 2);
-        helper.setBlock(START, ModBlocks.SPLITTER.get().defaultBlockState().setValue(SplitterBlock.FACING, Direction.EAST));
-        helper.setBlock(top.east(), ModBlocks.MERGER.get().defaultBlockState().setValue(SplitterBlock.FACING, Direction.EAST));
+        helper.setBlock(START, TestStructures.splitter(Direction.EAST));
+        helper.setBlock(top.east(), TestStructures.merger(Direction.EAST));
         helper.runAfterDelay(2, () -> {
-            assertLift(helper, bottom, LiftPart.INLET, false, "the splitter feeds the bottom");
+            assertLift(helper, bottom, LiftPart.INLET, false, "the first junction feeds the bottom");
             assertLink(helper, bottom, GateLink.JOINED, "its output lights the inlet");
-            helper.assertBlockProperty(START, JunctionBlock.SIDES.get(Direction.EAST), GateLink.JOINED);
-            assertLink(helper, top, GateLink.JOINED, "the merger's input lights the outlet");
-            helper.assertBlockProperty(top.east(), JunctionBlock.SIDES.get(Direction.WEST), GateLink.JOINED);
+            assertSide(helper, START, Direction.EAST, CargoJunctionBlock.Side.OUT, "the first junction gives");
+            assertLink(helper, top, GateLink.JOINED, "the other's input lights the outlet");
+            assertSide(helper, top.east(), Direction.WEST, CargoJunctionBlock.Side.IN, "the other one takes");
             // break and place again, like a player would
             helper.setBlock(top.east(), Blocks.AIR);
-            helper.setBlock(top.east(), ModBlocks.MERGER.get().defaultBlockState().setValue(SplitterBlock.FACING, Direction.WEST));
-        });
-        helper.runAfterDelay(5, () -> {
-            assertLift(helper, bottom, LiftPart.INLET, false, "fed at both ends the way stays");
-            assertLink(helper, top, GateLink.WRONG, "the merger's output at the outlet is red");
-            helper.assertBlockProperty(top.east(), JunctionBlock.SIDES.get(Direction.WEST), GateLink.WRONG);
-            assertLink(helper, bottom, GateLink.JOINED, "the inlet stays lit");
-            // break and place again, like a player would
-            helper.setBlock(START, Blocks.AIR);
-            helper.setBlock(START, ModBlocks.SPLITTER.get().defaultBlockState().setValue(SplitterBlock.FACING, Direction.WEST));
+            helper.setBlock(top.east(), TestStructures.merger(Direction.WEST));
         });
         int beat = TransportLine.ITEM_SPACING / BeltTier.SIMPLE.speed();
         helper.runAfterDelay(beat + 8, () -> {
-            // both ends now point down, so the lift turns around
-            assertLift(helper, bottom, LiftPart.OUTLET, true, "turned by both ends");
-            assertLink(helper, bottom, GateLink.JOINED, "the splitter's input at the outlet");
-            assertLink(helper, top, GateLink.JOINED, "the merger's output at the inlet");
+            assertLift(helper, bottom, LiftPart.OUTLET, true, "turned");
+            assertSide(helper, top.east(), Direction.WEST, CargoJunctionBlock.Side.OUT, "the upper junction gives now");
+            assertSide(helper, START, Direction.EAST, CargoJunctionBlock.Side.IN, "the lower one takes");
+            assertLink(helper, bottom, GateLink.JOINED, "the outlet is lit");
+            assertLink(helper, top, GateLink.JOINED, "the inlet is lit");
             helper.succeed();
         });
     }
@@ -719,10 +698,6 @@ final class ConveyorTests {
         });
     }
 
-    private static BlockState splitter(Block block, Direction facing) {
-        return block.defaultBlockState().setValue(SplitterBlock.FACING, facing);
-    }
-
     /** Number of belts checked by {@link #onOutput}. */
     private static final int OUTPUT_LENGTH = 4;
 
@@ -737,27 +712,6 @@ final class ConveyorTests {
             }
         });
         return count[0];
-    }
-
-    private static void splitterPorts(GameTestHelper helper) {
-        BlockPos at = START.east(2);
-        helper.setBlock(at, splitter(ModBlocks.SPLITTER.get(), Direction.EAST));
-        helper.setBlock(at.west(), belt(Direction.EAST, BeltShape.STRAIGHT));
-        helper.setBlock(at.east(), belt(Direction.WEST, BeltShape.STRAIGHT));
-        helper.setBlock(at.north(), belt(Direction.SOUTH, BeltShape.STRAIGHT));
-        helper.setBlock(at.south(), belt(Direction.SOUTH, BeltShape.STRAIGHT));
-        BeltLinks.Lookup lookup = BeltRoute.lookup(helper.getLevel());
-        long splitter = abs(helper, at);
-        helper.assertValueEqual(BeltLinks.next(lookup, abs(helper, at.west()), lookup.beltAt(abs(helper, at.west()))), splitter, "from behind");
-        helper.assertValueEqual(BeltLinks.next(lookup, abs(helper, at.east()), lookup.beltAt(abs(helper, at.east()))), BeltGraph.NOWHERE, "from ahead");
-        helper.assertValueEqual(BeltLinks.next(lookup, abs(helper, at.north()), lookup.beltAt(abs(helper, at.north()))), BeltGraph.NOWHERE, "from the side");
-        helper.assertValueEqual(BeltLinks.from(lookup, abs(helper, at.south()), lookup.beltAt(abs(helper, at.south()))), splitter, "out of an output");
-        helper.setBlock(at.west(), belt(Direction.WEST, BeltShape.STRAIGHT));
-        helper.assertValueEqual(BeltLinks.from(lookup, abs(helper, at.west()), lookup.beltAt(abs(helper, at.west()))), BeltGraph.NOWHERE, "not out of the input");
-        // a belt from the side must not turn the output into a curve
-        helper.setBlock(at.south().east(), belt(Direction.WEST, BeltShape.STRAIGHT));
-        helper.assertValueEqual(helper.getBlockState(at.south()).getValue(BeltBlock.SHAPE), BeltShape.STRAIGHT, "an output stays straight");
-        helper.succeed();
     }
 
     private static UseOnContext clickWith(GameTestHelper helper, Player player, ItemStack stack, BlockPos relative) {
@@ -785,16 +739,16 @@ final class ConveyorTests {
         helper.succeed();
     }
 
-    /** Placing a splitter on a belt replaces it, keeps its direction and returns the belt. */
-    private static void splitterOntoBelt(GameTestHelper helper) {
+    /** Placing a junction on a belt replaces it, keeps its direction, takes what leads to its side and returns the belt. */
+    private static void junctionOntoBelt(GameTestHelper helper) {
         straight(helper, START, Direction.EAST, 5);
         BlockPos at = START.east(2);
         belts(helper).graph().putAt(abs(helper, at), BeltGraph.HALF_BLOCK, cargoId(helper));
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        ModItems.SPLITTER.get().useOn(clickWith(helper, player, new ItemStack(ModItems.SPLITTER.get()), at));
-        helper.assertTrue(helper.getBlockState(at).is(ModBlocks.SPLITTER.get()), "the splitter stands");
-        helper.assertValueEqual(helper.getBlockState(at).getValue(SplitterBlock.FACING), Direction.EAST, "it runs the belt's way");
-        helper.assertValueEqual(player.getInventory().countItem(ModItems.SPLITTER.get()), 0, "the splitter left the inventory");
+        helper.setBlock(at.north(), belt(Direction.SOUTH, BeltShape.STRAIGHT));
+        ModItems.CARGO_JUNCTION.get().useOn(clickWith(helper, player, new ItemStack(ModItems.CARGO_JUNCTION.get()), at));
+        CargoJunctionTests.assertSides(helper, at, CargoJunctionBlock.Side.IN, CargoJunctionBlock.Side.OUT, CargoJunctionBlock.Side.NONE, CargoJunctionBlock.Side.IN);
+        helper.assertValueEqual(player.getInventory().countItem(ModItems.CARGO_JUNCTION.get()), 0, "the junction left the inventory");
         helper.assertValueEqual(player.getInventory().countItem(ModItems.SIMPLE_BELT.get()), 1, "the belt came back");
         helper.assertValueEqual(belts(helper).graph().lineCount() > 0 ? belts(helper).graph().buffered(abs(helper, at)) : -1, 1, "the cargo went in");
         helper.runAfterDelay(2 * TICKS_PER_BLOCK, () -> {
@@ -806,7 +760,7 @@ final class ConveyorTests {
     }
 
     /**
-     * Placing a splitter or merger on a loaded belt moves the cargo into its buffer instead of the inventory. Only an
+     * Placing a junction on a loaded belt moves the cargo into its buffer instead of the inventory. Only an
      * empty hand takes cargo.
      */
     private static void clickOntoLoadedBelt(GameTestHelper helper) {
@@ -822,8 +776,7 @@ final class ConveyorTests {
     }
 
     private static void clickOntoLoadedBelt(GameTestHelper helper, ServerPlayer player) {
-        List<ItemStack> held = List.of(new ItemStack(ModItems.SPLITTER.get()), new ItemStack(ModItems.MERGER.get()), new ItemStack(Items.COBBLESTONE),
-                ItemStack.EMPTY);
+        List<ItemStack> held = List.of(new ItemStack(ModItems.CARGO_JUNCTION.get()), new ItemStack(Items.COBBLESTONE), ItemStack.EMPTY);
         for (int row = 0; row < held.size(); row++) {
             BlockPos start = START.south(2 * row);
             straight(helper, start, Direction.EAST, 4);
@@ -842,7 +795,7 @@ final class ConveyorTests {
                 continue;
             }
             helper.assertValueEqual(taken, 0, name + ": the item stays");
-            if (stack.getItem() instanceof SplitterItem) {
+            if (stack.is(ModItems.CARGO_JUNCTION.get())) {
                 helper.assertFalse(helper.getBlockState(at).is(ModBlocks.SIMPLE_BELT.get()), name + ": stands in the belt's place");
                 // lineCount applies pending changes, buffered does not
                 belts(helper).graph().lineCount();
@@ -915,31 +868,10 @@ final class ConveyorTests {
         helper.succeed();
     }
 
-    private static void splitterRefused(GameTestHelper helper) {
-        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        BlockPos ramp = START.east();
-        helper.setBlock(START, belt(Direction.EAST, BeltShape.STRAIGHT));
-        helper.setBlock(ramp, belt(Direction.EAST, BeltShape.RAMP_UP));
-        helper.assertFalse(ModItems.SPLITTER.get().useOn(clickWith(helper, player, new ItemStack(ModItems.SPLITTER.get()), ramp)).consumesAction(), "no ramps");
-        helper.assertTrue(helper.getBlockState(ramp).is(ModBlocks.SIMPLE_BELT.get()), "the ramp stays");
-        BlockPos curve = START.south(3).east();
-        helper.setBlock(curve, belt(Direction.SOUTH, BeltShape.STRAIGHT));
-        helper.setBlock(curve.west(), belt(Direction.EAST, BeltShape.STRAIGHT));
-        helper.assertFalse(ModItems.SPLITTER.get().useOn(clickWith(helper, player, new ItemStack(ModItems.SPLITTER.get()), curve)).consumesAction(), "no curves");
-        helper.assertTrue(helper.getBlockState(curve).is(ModBlocks.SIMPLE_BELT.get()), "the curve stays");
-        // a belt pointing at the side of another one does not affect the splitter
-        straight(helper, START.north(3), Direction.EAST, 3);
-        BlockPos beside = START.north(3).east();
-        helper.setBlock(beside.north(), belt(Direction.SOUTH, BeltShape.STRAIGHT));
-        helper.assertTrue(ModItems.SPLITTER.get().useOn(clickWith(helper, player, new ItemStack(ModItems.SPLITTER.get()), beside)).consumesAction(),
-                "a belt pointing at its side");
-        helper.succeed();
-    }
-
-    private static void splitterDropsItsBuffer(GameTestHelper helper) {
+    private static void junctionDropsItsBuffer(GameTestHelper helper) {
         BlockPos at = START.east();
         helper.setBlock(START, belt(Direction.EAST, BeltShape.STRAIGHT));
-        helper.setBlock(at, splitter(ModBlocks.SPLITTER.get(), Direction.EAST));
+        helper.setBlock(at, TestStructures.splitter(Direction.EAST));
         BeltGraph graph = belts(helper).graph();
         graph.addFeedPoint(abs(helper, START));
         graph.feed(abs(helper, START), cargoId(helper));
@@ -960,7 +892,7 @@ final class ConveyorTests {
                 .setValue(BeltBlock.SHAPE, BeltShape.STRAIGHT);
         helper.setBlock(START, fast);
         helper.setBlock(START.east(), fast);
-        helper.setBlock(at, splitter(ModBlocks.SPLITTER.get(), Direction.EAST));
+        helper.setBlock(at, TestStructures.splitter(Direction.EAST));
         straight(helper, at.north(), Direction.NORTH, 3);
         straight(helper, at.south(), Direction.SOUTH, 3);
         BeltGraph graph = belts(helper).graph();
@@ -998,175 +930,39 @@ final class ConveyorTests {
         });
     }
 
-    /** Counts the sides with the given link state. */
-    private static int sides(BlockState state, GateLink link) {
-        return (int) JunctionBlock.SIDES.values().stream().filter(side -> state.getValue(side) == link).count();
-    }
-
-    private static BlockState merger(Direction facing) {
-        return ModBlocks.MERGER.get().defaultBlockState().setValue(MergerBlock.FACING, facing);
-    }
-
-    private static void mergerPorts(GameTestHelper helper) {
-        BlockPos at = START.east(2);
-        helper.setBlock(at, merger(Direction.EAST));
-        helper.assertValueEqual(sides(helper.getBlockState(at), GateLink.NONE), 4, "alone no belt stands at any side");
-        helper.setBlock(at.west(), belt(Direction.EAST, BeltShape.STRAIGHT));
-        helper.assertValueEqual(sides(helper.getBlockState(at), GateLink.LINKED), 1, "a belt in links its side");
-        helper.setBlock(at.north(), belt(Direction.SOUTH, BeltShape.STRAIGHT));
-        helper.setBlock(at.south(), belt(Direction.NORTH, BeltShape.STRAIGHT));
-        helper.setBlock(at.east(), belt(Direction.WEST, BeltShape.STRAIGHT));
-        helper.assertValueEqual(sides(helper.getBlockState(at), GateLink.LINKED), 3, "the three belts running in link their sides");
-        helper.assertValueEqual(sides(helper.getBlockState(at), GateLink.WRONG), 1, "the belt running into the output is set the wrong way");
-        BeltLinks.Lookup lookup = BeltRoute.lookup(helper.getLevel());
-        long merger = abs(helper, at);
-        helper.assertValueEqual(BeltLinks.next(lookup, abs(helper, at.west()), lookup.beltAt(abs(helper, at.west()))), merger, "from behind");
-        helper.assertValueEqual(BeltLinks.next(lookup, abs(helper, at.north()), lookup.beltAt(abs(helper, at.north()))), merger, "from the left");
-        helper.assertValueEqual(BeltLinks.next(lookup, abs(helper, at.south()), lookup.beltAt(abs(helper, at.south()))), merger, "from the right");
-        helper.assertValueEqual(BeltLinks.next(lookup, abs(helper, at.east()), lookup.beltAt(abs(helper, at.east()))), BeltGraph.NOWHERE, "from ahead");
-        helper.setBlock(at.east(), belt(Direction.EAST, BeltShape.STRAIGHT));
-        helper.assertValueEqual(BeltLinks.from(lookup, abs(helper, at.east()), lookup.beltAt(abs(helper, at.east()))), merger, "out ahead");
-        helper.assertValueEqual(sides(helper.getBlockState(at), GateLink.LINKED), 4, "turned to lead out, it links too");
-        helper.setBlock(at.north(), belt(Direction.NORTH, BeltShape.STRAIGHT));
-        helper.assertValueEqual(BeltLinks.from(lookup, abs(helper, at.north()), lookup.beltAt(abs(helper, at.north()))), BeltGraph.NOWHERE, "not out of a side");
-        for (BlockPos beside : List.of(at.west(), at.north(), at.south(), at.east())) {
-            helper.setBlock(beside, Blocks.AIR);
-        }
-        helper.assertValueEqual(sides(helper.getBlockState(at), GateLink.NONE), 4, "without belts it is alone again");
-        helper.succeed();
-    }
-
-    /**
-     * Curves and ramps next to a splitter or merger only link if they actually lead into or out of it. Curves pointing
-     * away are ignored, wrong directions are shown in red.
-     */
+    /** Curves and ramps beside a junction only use its side if they lead into it or away from it. */
     private static void curveBesideJunction(GameTestHelper helper) {
-        BlockPos splitter = START.east(2);
-        BlockPos merger = START.east(5);
-        helper.setBlock(splitter, ModBlocks.SPLITTER.get().defaultBlockState().setValue(SplitterBlock.FACING, Direction.NORTH));
-        helper.setBlock(merger, merger(Direction.EAST));
-        for (BlockPos at : List.of(splitter, merger)) {
-            BlockPos curve = at.south();
-            helper.setBlock(curve, belt(Direction.SOUTH, BeltShape.STRAIGHT));
-            helper.setBlock(curve.west(), belt(Direction.EAST, BeltShape.STRAIGHT));
-            helper.assertValueEqual(helper.getBlockState(curve).getValue(BeltBlock.SHAPE), BeltShape.CURVE_RIGHT, "the belt bends away");
-            helper.assertBlockProperty(at, JunctionBlock.SIDES.get(Direction.SOUTH), GateLink.NONE);
-        }
-        BlockPos into = splitter.north();
+        BlockPos at = START.east(2);
+        helper.setBlock(at, ModBlocks.CARGO_JUNCTION.get());
+        BlockPos curve = at.south();
+        helper.setBlock(curve, belt(Direction.SOUTH, BeltShape.STRAIGHT));
+        helper.setBlock(curve.west(), belt(Direction.EAST, BeltShape.STRAIGHT));
+        assertSide(helper, at, Direction.SOUTH, CargoJunctionBlock.Side.OUT, "a belt that led away before stays");
+        helper.setBlock(at, Blocks.AIR);
+        helper.setBlock(curve, Blocks.AIR);
+        helper.setBlock(curve, belt(Direction.SOUTH, BeltShape.STRAIGHT));
+        helper.assertValueEqual(helper.getBlockState(curve).getValue(BeltBlock.SHAPE), BeltShape.CURVE_RIGHT, "the belt bends away");
+        helper.setBlock(at, ModBlocks.CARGO_JUNCTION.get());
+        assertSide(helper, at, Direction.SOUTH, CargoJunctionBlock.Side.NONE, "a curve that passes by");
+        BlockPos into = at.north();
         helper.setBlock(into, belt(Direction.SOUTH, BeltShape.STRAIGHT));
         helper.setBlock(into.west(), belt(Direction.EAST, BeltShape.STRAIGHT));
         helper.assertValueEqual(helper.getBlockState(into).getValue(BeltBlock.SHAPE), BeltShape.CURVE_RIGHT, "the belt bends in");
-        helper.assertBlockProperty(splitter, JunctionBlock.SIDES.get(Direction.NORTH), GateLink.WRONG);
-        // ramps one block below: leading away from the input, into the input, into an output
-        BlockPos below = splitter.south().below();
-        helper.setBlock(splitter.south(), Blocks.AIR);
-        helper.setBlock(splitter.south().west(), Blocks.AIR);
+        assertSide(helper, at, Direction.NORTH, CargoJunctionBlock.Side.IN, "a curve that leads in");
+        BlockPos below = curve.below();
+        helper.setBlock(curve, Blocks.AIR);
+        helper.setBlock(curve.west(), Blocks.AIR);
         helper.setBlock(below, belt(Direction.SOUTH, BeltShape.RAMP_DOWN));
-        helper.assertBlockProperty(splitter, JunctionBlock.SIDES.get(Direction.SOUTH), GateLink.WRONG);
+        assertSide(helper, at, Direction.SOUTH, CargoJunctionBlock.Side.OUT, "a ramp down from it");
         helper.setBlock(below, belt(Direction.NORTH, BeltShape.RAMP_UP));
-        helper.assertBlockProperty(splitter, JunctionBlock.SIDES.get(Direction.SOUTH), GateLink.LINKED);
+        assertSide(helper, at, Direction.SOUTH, CargoJunctionBlock.Side.IN, "a ramp up to it");
         helper.setBlock(below, belt(Direction.EAST, BeltShape.RAMP_UP));
-        helper.assertBlockProperty(splitter, JunctionBlock.SIDES.get(Direction.SOUTH), GateLink.NONE);
-        helper.setBlock(splitter.east().below(), belt(Direction.WEST, BeltShape.RAMP_UP));
-        helper.assertBlockProperty(splitter, JunctionBlock.SIDES.get(Direction.EAST), GateLink.WRONG);
+        assertSide(helper, at, Direction.SOUTH, CargoJunctionBlock.Side.NONE, "a ramp that passes by");
         helper.succeed();
     }
 
-    /**
-     * Placing a merger on a belt or curve replaces it, keeps its direction and returns the belt. Not possible on ramps.
-     */
-    private static void mergerOntoBelt(GameTestHelper helper) {
-        straight(helper, START, Direction.EAST, 5);
-        BlockPos at = START.east(2);
-        helper.setBlock(at.north(), belt(Direction.SOUTH, BeltShape.STRAIGHT));
-        belts(helper).graph().putAt(abs(helper, at), BeltGraph.HALF_BLOCK, cargoId(helper));
-        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        helper.assertTrue(ModItems.MERGER.get().useOn(clickWith(helper, player, new ItemStack(ModItems.MERGER.get()), at)).consumesAction(), "on a join");
-        helper.assertTrue(helper.getBlockState(at).is(ModBlocks.MERGER.get()), "the merger stands");
-        helper.assertValueEqual(helper.getBlockState(at).getValue(MergerBlock.FACING), Direction.EAST, "it runs the belt's way");
-        helper.assertValueEqual(player.getInventory().countItem(ModItems.SIMPLE_BELT.get()), 1, "the belt came back");
-        BeltLinks.Lookup lookup = BeltRoute.lookup(helper.getLevel());
-        helper.assertValueEqual(BeltLinks.next(lookup, abs(helper, at.north()), lookup.beltAt(abs(helper, at.north()))), abs(helper, at), "the side belt runs in");
-
-        BlockPos curve = START.south(3).east();
-        helper.setBlock(curve, belt(Direction.SOUTH, BeltShape.STRAIGHT));
-        helper.setBlock(curve.west(), belt(Direction.EAST, BeltShape.STRAIGHT));
-        helper.assertTrue(ModItems.MERGER.get().useOn(clickWith(helper, player, new ItemStack(ModItems.MERGER.get()), curve)).consumesAction(), "on a curve");
-        helper.assertValueEqual(helper.getBlockState(curve).getValue(MergerBlock.FACING), Direction.SOUTH, "it runs the curve's way");
-
-        BlockPos ramp = START.north(3).east();
-        helper.setBlock(ramp.west(), belt(Direction.EAST, BeltShape.STRAIGHT));
-        helper.setBlock(ramp, belt(Direction.EAST, BeltShape.RAMP_UP));
-        helper.assertFalse(ModItems.MERGER.get().useOn(clickWith(helper, player, new ItemStack(ModItems.MERGER.get()), ramp)).consumesAction(), "no ramps");
-        helper.assertTrue(helper.getBlockState(ramp).is(ModBlocks.SIMPLE_BELT.get()), "the ramp stays");
-        helper.runAfterDelay(2 * TICKS_PER_BLOCK, () -> {
-            helper.assertValueEqual(belts(helper).graph().buffered(abs(helper, at)), 0, "the cargo went on");
-            helper.assertValueEqual(onOutput(helper, helper.absolutePos(at), Direction.EAST, cargoId(helper)), 1, "onto the belt ahead");
-            helper.assertItemEntityNotPresent(Items.IRON_INGOT, at, 3);
-            helper.succeed();
-        });
-    }
-
-    private static void mergerDropsWhatItHolds(GameTestHelper helper) {
-        BlockPos at = START.east();
-        helper.setBlock(START, belt(Direction.EAST, BeltShape.STRAIGHT));
-        helper.setBlock(at, merger(Direction.EAST));
-        BeltGraph graph = belts(helper).graph();
-        graph.addFeedPoint(abs(helper, START));
-        graph.feed(abs(helper, START), cargoId(helper));
-        helper.runAfterDelay(TICKS_PER_BLOCK + 2, () -> {
-            helper.assertValueEqual(graph.buffered(abs(helper, at)), BeltGraph.MERGER_BUFFER, "held for want of an output");
-            helper.setBlock(at, Blocks.AIR);
-        });
-        helper.runAfterDelay(TICKS_PER_BLOCK + 5, () -> {
-            helper.assertItemEntityPresent(Items.IRON_INGOT, at, 2);
-            helper.succeed();
-        });
-    }
-
-    /** Four slots per output, stored as one filter id in the graph. */
-    private static void filterScreen(GameTestHelper helper) {
-        BlockPos at = START.east(2);
-        helper.setBlock(at, splitter(ModBlocks.FILTER_SPLITTER.get(), Direction.EAST));
-        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        BlockPos splitter = helper.absolutePos(at);
-        BeltManager manager = BeltManager.get(helper.getLevel());
-        FilterSplitterMenu menu = new FilterSplitterMenu(1, player.getInventory(), splitter);
-        helper.assertValueEqual(menu.slots.size(), 36, "no slots but the player's: the filters' slots are the window's");
-        FilterSlotPayload.run(player, menu, 0, 0, Items.IRON_INGOT);
-        FilterSlotPayload.run(player, menu, 2, -1, Items.WATER_BUCKET);
-        ItemFilter iron = ItemFilter.of(Items.IRON_INGOT);
-        ItemFilter bucket = ItemFilter.of(Items.WATER_BUCKET);
-        var filters = BeltStore.of(manager).graph().filters(splitter.asLong());
-        helper.assertValueEqual(filters.get(splitter.north().asLong()), manager.filters().idOf(iron), "left of east");
-        helper.assertValueEqual(filters.get(splitter.south().asLong()), manager.filters().idOf(bucket),
-                "a bucket filters buckets: no fluid rides on a belt");
-        FilterSplitterMenu again = new FilterSplitterMenu(2, player.getInventory(), splitter);
-        helper.assertValueEqual(again.shown(0), iron, "a new window shows the filter");
-        helper.assertTrue(again.shown(1).isNone(), "the front has none");
-        helper.assertValueEqual(again.shown(2), bucket, "and the bucket");
-        FilterSlotPayload.run(player, again, 0, 2, Items.GOLD_INGOT);
-        FilterSlotPayload.run(player, again, 0, 3, Items.GOLD_INGOT);
-        FilterSlotPayload.run(player, again, 0, -1, Items.IRON_INGOT);
-        int left = BeltStore.of(manager).graph().filters(splitter.asLong()).get(splitter.north().asLong());
-        int gold = manager.items().idOf(ItemKey.of(Items.GOLD_INGOT));
-        helper.assertTrue(manager.filters().passes(left, cargoId(helper)) && manager.filters().passes(left, gold),
-                "left lets through the iron and the gold");
-        helper.assertFalse(manager.filters().passes(left, manager.items().idOf(ItemKey.of(Items.STONE))), "and nothing else");
-        FilterSplitterMenu third = new FilterSplitterMenu(3, player.getInventory(), splitter);
-        ItemFilter both = new ItemFilter(List.of(Items.IRON_INGOT, Items.AIR, Items.GOLD_INGOT, Items.AIR));
-        helper.assertValueEqual(third.shown(0), both, "the gold in the slot it was put into, an item already there not again");
-        FilterSlotPayload.run(player, third, 0, 0, Items.AIR);
-        helper.assertValueEqual(third.shown(0), new ItemFilter(List.of(Items.AIR, Items.AIR, Items.GOLD_INGOT, Items.AIR)), "the iron is out");
-        helper.assertValueEqual(manager.filters().filter(BeltStore.of(manager).graph().filters(splitter.asLong()).get(splitter.north().asLong())),
-                third.shown(0), "in the graph too");
-        helper.assertFalse(third.setFilter(player, FilterSplitterMenu.OUTPUTS, both), "a filter it does not have is turned down");
-        helper.assertFalse(third.setFilter(player, -1, both), "and one before the first");
-        FilterSlotPayload.run(player, third, 0, 2, Items.AIR);
-        helper.assertValueEqual(BeltStore.of(manager).graph().filters(splitter.asLong()).size(), 1, "an empty filter clears the output: the right one is left");
-        FilterSlotPayload.run(player, third, 2, 0, Items.AIR);
-        helper.assertValueEqual(BeltStore.of(manager).graph().filters(splitter.asLong()).size(), 0, "and then that one");
-        helper.succeed();
+    private static void assertSide(GameTestHelper helper, BlockPos at, Direction side, CargoJunctionBlock.Side expected, String message) {
+        helper.assertValueEqual(helper.getBlockState(at).getValue(CargoJunctionBlock.SIDES.get(side)), expected, message);
     }
 
     private static BlockState belt(Direction facing, BeltShape shape) {

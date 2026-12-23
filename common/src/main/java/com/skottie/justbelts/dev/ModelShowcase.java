@@ -5,7 +5,9 @@ import java.util.function.Supplier;
 
 import com.skottie.justbelts.conveyor.BeltBlock;
 import com.skottie.justbelts.conveyor.BeltShape;
-import com.skottie.justbelts.conveyor.SplitterBlock;
+import com.skottie.justbelts.conveyor.BeltStore;
+import com.skottie.justbelts.conveyor.CargoJunctionBlock;
+import com.skottie.justbelts.conveyor.CargoShredderBlock;
 import com.skottie.justbelts.port.CargoPortBlock;
 import com.skottie.justbelts.port.CargoPortSide;
 import com.skottie.justbelts.registry.ModBlocks;
@@ -15,6 +17,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Scene with every block model, used to compare rendering between NeoForge ({@code ./gradlew runTest
@@ -23,8 +26,9 @@ import net.minecraft.world.level.block.Blocks;
  * <ul>
  * <li>x 0-5, z 0-10: one line per belt tier with caps, curves and straight pieces</li>
  * <li>x 0-5, z 13 and 15: ramps</li>
- * <li>x 8-10: splitter (z 1), filter splitter (z 5), merger (z 9)</li>
+ * <li>x 8-25, z 13-18: cargo junctions with balance, twice priority and crossing (z 14), the same without belts (z 18)</li>
  * <li>x 13-16: lift (z 1), cargo port on a chest (z 6), belt with a port (z 9)</li>
+ * <li>x 19-21: cargo shredder with a belt (z 6), the same without (z 9)</li>
  * </ul>
  */
 public final class ModelShowcase {
@@ -51,9 +55,16 @@ public final class ModelShowcase {
         slopes(level, pos.south(13), ModBlocks.SIMPLE_BELT.get());
         slopes(level, pos.south(15), ModBlocks.LIGHTSPEED_BELT.get());
 
-        junction(level, pos.east(9).south(1), ModBlocks.SPLITTER.get(), true);
-        junction(level, pos.east(9).south(5), ModBlocks.FILTER_SPLITTER.get(), true);
-        junction(level, pos.east(9).south(9), ModBlocks.MERGER.get(), false);
+        List<CargoJunctionBlock.Rule> rules = List.of(CargoJunctionBlock.Rule.BALANCE, CargoJunctionBlock.Rule.PRIORITY,
+                CargoJunctionBlock.Rule.PRIORITY, CargoJunctionBlock.Rule.CROSSING);
+        for (int step = 0; step < rules.size(); step++) {
+            BlockPos at = pos.east(9 + 5 * step).south(14);
+            BlockState junction = ModBlocks.CARGO_JUNCTION.get().defaultBlockState().setValue(CargoJunctionBlock.RULE, rules.get(step));
+            junction(level, at, junction);
+            level.setBlockAndUpdate(at.south(4), junction);
+        }
+        first(level, pos.east(14).south(14), Direction.WEST, Direction.NORTH);
+        first(level, pos.east(19).south(14), Direction.SOUTH, Direction.EAST);
 
         BlockPos lift = pos.east(14).south(1);
         belt(level, lift.west(), ModBlocks.SIMPLE_BELT.get(), Direction.EAST, BeltShape.STRAIGHT);
@@ -74,6 +85,15 @@ public final class ModelShowcase {
         for (int step = 2; step <= 3; step++) {
             belt(level, source.east(step), ModBlocks.SIMPLE_BELT.get(), Direction.EAST, BeltShape.STRAIGHT);
         }
+
+        BlockPos shredder = pos.east(20).south(6);
+        belt(level, shredder.south(), ModBlocks.SIMPLE_BELT.get(), Direction.NORTH, BeltShape.STRAIGHT);
+        BlockPos sensor = pos.east(16).south(11);
+        belt(level, sensor, ModBlocks.SIMPLE_BELT.get(), Direction.EAST, BeltShape.STRAIGHT);
+        level.setBlockAndUpdate(sensor, level.getBlockState(sensor).setValue(BeltBlock.PORT, CargoPortSide.SENSOR));
+        for (BlockPos at : List.of(shredder, shredder.south(3))) {
+            level.setBlockAndUpdate(at, ModBlocks.CARGO_SHREDDER.get().defaultBlockState().setValue(CargoShredderBlock.FACING, Direction.SOUTH));
+        }
     }
 
     /** Level, ramp up, level, ramp down, level. */
@@ -86,14 +106,19 @@ public final class ModelShowcase {
         belt(level, start.east(4), belt, Direction.EAST, BeltShape.STRAIGHT);
     }
 
-    /** A junction facing east with a belt on every side. */
-    private static void junction(ServerLevel level, BlockPos pos, Block block, boolean splits) {
+    /** Two lines cross, from the west and from the south. */
+    private static void junction(ServerLevel level, BlockPos pos, BlockState junction) {
         Block belt = ModBlocks.SIMPLE_BELT.get();
+        level.setBlockAndUpdate(pos, junction);
         belt(level, pos.west(), belt, Direction.EAST, BeltShape.STRAIGHT);
-        level.setBlockAndUpdate(pos, block.defaultBlockState().setValue(SplitterBlock.FACING, Direction.EAST));
+        belt(level, pos.south(), belt, Direction.NORTH, BeltShape.STRAIGHT);
         belt(level, pos.east(), belt, Direction.EAST, BeltShape.STRAIGHT);
-        belt(level, pos.north(), belt, splits ? Direction.NORTH : Direction.SOUTH, BeltShape.STRAIGHT);
-        belt(level, pos.south(), belt, splits ? Direction.SOUTH : Direction.NORTH, BeltShape.STRAIGHT);
+        belt(level, pos.north(), belt, Direction.NORTH, BeltShape.STRAIGHT);
+    }
+
+    private static void first(ServerLevel level, BlockPos junction, Direction input, Direction output) {
+        BeltStore.in(level).setFirst(junction, input);
+        BeltStore.in(level).setFirst(junction, output);
     }
 
     private static void belt(ServerLevel level, BlockPos pos, Block belt, Direction facing, BeltShape shape) {

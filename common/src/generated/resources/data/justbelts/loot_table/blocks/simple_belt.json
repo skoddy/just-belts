@@ -15,6 +15,30 @@
         }
       ],
       "rolls": 1.0
+    },
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "conditions": [
+            {
+              "block": "justbelts:simple_belt",
+              "condition": "minecraft:block_state_property",
+              "properties": {
+                "port": "sensor"
+              }
+            }
+          ],
+          "name": "justbelts:cargo_sensor"
+        }
+      ],
+      "rolls": 1.0
     }
   ],
   "random_sequence": "justbelts:blocks/simple_belt"

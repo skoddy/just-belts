@@ -32,7 +32,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
 /**
- * Belts, lifts, splitters, mergers and cargo ports of one level as plain data, independent of chunks. Blocks report
+ * Belts, lifts, junctions and cargo ports of one level as plain data, independent of chunks. Blocks report
  * changes here. When a chunk loads, its blocks are checked against this data.
  * <p>Saved in {@code <dimension>/data/justbelts/belts.dat}. The contents are split into {@link EntryStore}s, which the
  * mod's entry point registers ({@link #stores}).
@@ -228,6 +228,11 @@ public final class BeltManager extends SavedData {
 
     private void tick(ServerLevel level) {
         reconcile(level);
+        advance(level);
+    }
+
+    /** One tick without a look at the chunks. Public for tests that decode a manager with {@link #CODEC}. */
+    public void advance(ServerLevel level) {
         if (!started) {
             started = true;
             stores.forEach(EntryStore::afterLoad);
