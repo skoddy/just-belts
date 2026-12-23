@@ -56,7 +56,13 @@ public final class JamLamps {
     private JamLamps() {
     }
 
-    private record Lamp(float x, float y, float z, float yaw, Identifier model) {
+    /** A standalone model in place of a block, relative to the camera. */
+    record Lamp(float x, float y, float z, float yaw, Identifier model) {
+        /** @param north where the model's north side points */
+        static Lamp at(BlockPos pos, Vec3 camera, Direction north, Identifier model) {
+            return new Lamp((float) (pos.getX() - camera.x), (float) (pos.getY() - camera.y), (float) (pos.getZ() - camera.z),
+                    -north.toYRot() + 180, model);
+        }
     }
 
     public static void onExtract(LevelRenderState levelState) {
@@ -75,8 +81,7 @@ public final class JamLamps {
                 BlockPos pos = input.pos();
                 // port models are built for a store to the north
                 Direction north = input.port() ? input.side().getOpposite() : input.side();
-                lamps.add(new Lamp((float) (pos.getX() - camera.x), (float) (pos.getY() - camera.y), (float) (pos.getZ() - camera.z),
-                        -north.toYRot() + 180, input.port() ? PORT : ENTRANCE));
+                lamps.add(Lamp.at(pos, camera, north, input.port() ? PORT : ENTRANCE));
             }
             ClientPlatform.INSTANCE.putRenderData(levelState, LAMPS, lamps);
         }
@@ -96,9 +101,12 @@ public final class JamLamps {
 
     public static void onSubmit(LevelRenderState levelState, PoseStack poses, SubmitNodeCollector collector) {
         List<Lamp> lamps = ClientPlatform.INSTANCE.renderData(levelState, LAMPS);
-        if (lamps == null) {
-            return;
+        if (lamps != null) {
+            submit(lamps, poses, collector);
         }
+    }
+
+    static void submit(List<Lamp> lamps, PoseStack poses, SubmitNodeCollector collector) {
         Matrix4f rotation = new Matrix4f();
         for (Lamp lamp : lamps) {
             BlockStateModelPart model = ClientPlatform.INSTANCE.standaloneModel(lamp.model());

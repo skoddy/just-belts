@@ -3,13 +3,14 @@
 Conveyor belts for Minecraft that move items between chests, furnaces and other blocks with an inventory. For NeoForge
 and Fabric.
 
-![A line with a filter splitter, two lifts and a splitter](.github/overview.png)
+![Belts with two lifts](.github/overview.png)
 
 - **Belts** in four tiers move 75 to 600 packages per minute. A package holds up to one item stack.
 - **Two clicks** place a route, with curves, ramps and bridges over other belts.
 - **Cargo Ports** connect belts to any block with an item inventory.
 - **Cargo Lifts** move packages up or down.
-- **Splitters** divide a belt, **Filter Splitters** sort by item, **Mergers** join belts.
+- **Cargo Junctions** split, sort, join, balance and cross belts. Lay the belts, and the block knows what is in and what
+  is out.
 - Belts keep moving in unloaded chunks.
 
 Jade, JEI, Sodium and Iris are supported and optional. The Fabric version needs Fabric API and Forge Config API Port.

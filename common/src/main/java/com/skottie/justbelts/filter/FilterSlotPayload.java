@@ -18,7 +18,7 @@ import net.minecraft.world.item.Items;
 /**
  * Sets or clears a filter slot. Only the item type matters, nothing is consumed.
  * @param containerId ignored if this menu is no longer open
- * @param filter      filter index, for splitters the output
+ * @param filter      filter index, for junctions the side
  * @param slot        slot in the filter, -1 for the first free one
  * @param item        {@link Items#AIR} clears the slot
  */

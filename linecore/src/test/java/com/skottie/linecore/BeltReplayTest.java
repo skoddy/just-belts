@@ -1,18 +1,23 @@
 package com.skottie.linecore;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.function.LongPredicate;
 import java.util.function.LongUnaryOperator;
+import java.util.stream.IntStream;
+import java.util.stream.LongStream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -329,11 +334,11 @@ class BeltReplayTest {
         assertEquals(1, left.size());
     }
 
-    /** The line ends at the center of the splitter, half a block after its last cell. */
+    /** The line ends at the center of the junction, half a block after its last cell. */
     @Test
-    void cargoThatWentIntoASplitterIsToldAtItsMiddle() {
+    void cargoThatWentIntoAJunctionIsToldAtItsMiddle() {
         Replay replay = new Replay();
-        splitter(replay, 1);
+        junction(replay, 1);
         replay.ticks(1);
         assertTrue(replay.server.feed(0, 7));
         List<String> left = new ArrayList<>();
@@ -552,12 +557,12 @@ class BeltReplayTest {
         return found;
     }
 
-    /** Merger with three input belts, starting at {@code first} and ten positions apart, that are kept full. */
-    private static void fullMerger(Replay replay, long merger, long first, int speed) {
-        replay.server.addMerger(merger);
+    /** Junction with three input belts, starting at {@code first} and ten positions apart, that are kept full. */
+    private static void fullJunction(Replay replay, long junction, long first, int speed) {
+        replay.server.addJunction(junction);
         for (long input = first; input < first + 30; input += 10) {
             replay.server.setBelt(input, input + 1, BeltGraph.NOWHERE, speed);
-            replay.server.setBelt(input + 1, merger, input, speed);
+            replay.server.setBelt(input + 1, junction, input, speed);
             replay.server.addFeedPoint(input);
         }
     }
@@ -601,20 +606,20 @@ class BeltReplayTest {
     void inputsThatTakeTurnsAreNoJam(int speed) {
         Replay replay = new Replay();
         int slowest = 15;
-        fullMerger(replay, 100, 0, speed);
+        fullJunction(replay, 100, 0, speed);
         replay.server.setBelt(40, 41, 100, slowest);
         replay.server.setBelt(41, BeltGraph.NOWHERE, 40, slowest);
         assertJamOnceShut(replay, 41, new long[] {0, 10, 20}, Map.of(1L, 40L, 11L, 40L, 21L, 40L), Set.of(1L, 11L, 21L, 41L));
     }
 
-    /** The inputs of the first merger wait up to 128 ticks, which is still not a jam. */
+    /** The inputs of the first junction wait up to 128 ticks, which is still not a jam. */
     @Test
-    void mergersInARowAreNoJam() {
+    void junctionsInARowAreNoJam() {
         Replay replay = new Replay();
         int slowest = 15;
-        fullMerger(replay, 100, 0, slowest);
-        // feeds the third input of the second merger, split by a faster belt
-        fullMerger(replay, 200, 30, slowest);
+        fullJunction(replay, 100, 0, slowest);
+        // feeds the third input of the second junction, split by a faster belt
+        fullJunction(replay, 200, 30, slowest);
         replay.server.setBelt(50, 51, 100, 2 * slowest);
         replay.server.setBelt(51, 200, 50, slowest);
         replay.server.setBelt(60, 61, 200, slowest);
@@ -644,7 +649,7 @@ class BeltReplayTest {
     @Test
     void aJamThatCreepsStaysAJam() {
         Replay replay = new Replay();
-        fullMerger(replay, 100, 0, SPEED);
+        fullJunction(replay, 100, 0, SPEED);
         replay.server.setBelt(40, 41, 100, SPEED);
         replay.server.setBelt(41, BeltGraph.NOWHERE, 40, SPEED);
         boolean[] open = {false};
@@ -675,15 +680,15 @@ class BeltReplayTest {
     @Test
     void aFrontNoOutputTakesIsAJam() {
         Replay replay = new Replay();
-        long splitter = 100;
+        long junction = 100;
         int ways = 60;
-        replay.server.addSplitter(splitter);
+        replay.server.addJunction(junction);
         replay.server.setBelt(0, 1, BeltGraph.NOWHERE, SPEED);
-        replay.server.setBelt(1, splitter, 0, SPEED);
+        replay.server.setBelt(1, junction, 0, SPEED);
         replay.server.addFeedPoint(0);
         for (long out = 200; out <= 300; out += 100) {
             for (long at = out; at < out + ways; at++) {
-                replay.server.setBelt(at, at == out + ways - 1 ? BeltGraph.NOWHERE : at + 1, at == out ? splitter : at - 1, SPEED);
+                replay.server.setBelt(at, at == out + ways - 1 ? BeltGraph.NOWHERE : at + 1, at == out ? junction : at - 1, SPEED);
             }
         }
         replay.server.addEdgeTaker(300 + ways - 1, cargo -> true, 0);
@@ -693,7 +698,7 @@ class BeltReplayTest {
         }
         // one output is full, the other one is free
         replay.client.forEachJam(JAM, last -> last == 1 ? new long[] {200, 300} : new long[0], last -> assertEquals(200L + ways - 1, last));
-        replay.server.setFilter(splitter, 200, 1);
+        replay.server.setFilter(junction, 200, 1);
         // the buffer fills up first
         for (int tick = 0; tick < 200; tick++) {
             replay.server.feed(0, 1);
@@ -763,6 +768,383 @@ class BeltReplayTest {
         replay.ticks(20 * TICKS_PER_BLOCK);
     }
 
+    /** Looks at every package in the middle of its block and can hold it there, like a cargo sensor. */
+    private static final class Beam implements BeltGraph.Taker {
+        final List<Integer> seen = new ArrayList<>();
+        boolean holding;
+
+        @Override
+        public boolean take(int cargo) {
+            if (seen.isEmpty() || seen.getLast() != cargo) {
+                seen.add(cargo);
+            }
+            return false;
+        }
+
+        @Override
+        public boolean ready(int cargo) {
+            return false;
+        }
+
+        @Override
+        public boolean holds() {
+            return holding;
+        }
+    }
+
+    /** From the middle of block 5 half a block onwards. */
+    private static int inTheBeam(BeltGraph graph) {
+        int[] found = {BeltGraph.NO_CARGO};
+        graph.forEachCargo((pos, distance, cargo) -> {
+            int place = (int) pos * BLOCK + BLOCK - distance;
+            if (place >= 5 * BLOCK + BLOCK / 2 && place < 6 * BLOCK) {
+                found[0] = cargo;
+            }
+        });
+        return found[0];
+    }
+
+    @Test
+    void aPackageStandingInTheBeamIsStillThere() {
+        BeltGraph graph = new BeltGraph((pos, distance, cargo) -> {
+        });
+        for (long pos = 0; pos < 9; pos++) {
+            graph.setBelt(pos, pos == 8 ? BeltGraph.NOWHERE : pos + 1, pos - 1, SPEED);
+        }
+        graph.addFeedPoint(0);
+        graph.addTaker(5, cargo -> false);
+        for (int tick = 0, fed = 0; tick < 1000; tick++) {
+            fed += graph.feed(0, fed) ? 1 : 0;
+            graph.tick();
+            assertEquals(inTheBeam(graph), graph.atTaker(5), "at tick " + tick);
+        }
+        assertEquals(3, graph.atTaker(5), "the fourth one, with three ahead of it");
+    }
+
+    /** Where the junctions are in a row of twelve blocks with a beam at 5: none, right behind it, on both sides of it. */
+    private static final long[][] AROUND_THE_BEAM = {{}, {6}, {4, 6}};
+
+    private static Replay row(int speed, BeltGraph.Taker end, long... junctions) {
+        Replay replay = new Replay();
+        for (long pos = 0; pos < 12; pos++) {
+            replay.server.setBelt(pos, pos == 11 ? BeltGraph.NOWHERE : pos + 1, pos - 1, speed);
+        }
+        for (long junction : junctions) {
+            replay.server.removeBelt(junction);
+            replay.server.addJunction(junction);
+        }
+        replay.server.addFeedPoint(0);
+        replay.server.addEdgeTaker(11, end);
+        return replay;
+    }
+
+    /** How far each package is from the start of the row. */
+    private static Map<Integer, Integer> places(BeltGraph graph) {
+        Map<Integer, Integer> places = new HashMap<>();
+        graph.forEachCargo((pos, distance, cargo) -> places.put(cargo, (int) pos * BLOCK + BLOCK - distance));
+        return places;
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {15, 30, 60, 120})
+    void aBeamHoldsPackagesInTheMiddleInStep(int speed) {
+        for (long[] junctions : AROUND_THE_BEAM) {
+            holdsPackagesInTheMiddle(speed, junctions);
+        }
+    }
+
+    private static void holdsPackagesInTheMiddle(int speed, long... junctions) {
+        List<Integer> arrived = new ArrayList<>();
+        boolean[] open = {true};
+        Replay replay = row(speed, cargo -> open[0] && arrived.add(cargo), junctions);
+        Beam beam = new Beam();
+        replay.server.addTaker(5, beam);
+        Random random = new Random(speed);
+        int fed = 0;
+        for (int round = 0; round < 100; round++) {
+            beam.holding = random.nextBoolean();
+            replay.server.wake(5);
+            open[0] = random.nextBoolean();
+            replay.server.wake(11);
+            boolean changes = random.nextInt(4) == 0;
+            int before = beam.seen.size();
+            for (int left = random.nextInt(100); left > 0; left--) {
+                fed += random.nextInt(3) > 0 && replay.server.feed(0, fed) ? 1 : 0;
+                if (changes && random.nextInt(5) == 0) {
+                    // builds all lines anew
+                    replay.server.setBelt(100, BeltGraph.NOWHERE, BeltGraph.NOWHERE, speed);
+                }
+                replay.tick();
+                assertEquals(inTheBeam(replay.server), replay.server.atTaker(5), "in the beam at tick " + replay.server.tickCount());
+                assertEachOnOneBlock(replay.server, junctions);
+            }
+            if (beam.holding) {
+                assertTrue(beam.seen.size() <= before + 1, "only one more arrives while the belt is held");
+            }
+        }
+        beam.holding = true;
+        replay.server.wake(5);
+        open[0] = true;
+        replay.server.wake(11);
+        replay.ticks(500);
+        Map<Integer, Integer> places = places(replay.server);
+        assertTrue(places.containsValue(5 * BLOCK + BLOCK / 2), "one waits in the beam");
+        assertTrue(places.values().stream().noneMatch(place -> place > 5 * BLOCK + BLOCK / 2), "nothing is behind it");
+        beam.holding = false;
+        replay.server.wake(5);
+        replay.ticks(2000);
+        assertEquals(IntStream.range(0, fed).boxed().toList(), arrived, "all arrive in order");
+        assertEquals(arrived, beam.seen, "and each was seen once");
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {15, 30, 60, 120})
+    void aBeamDoesNotSlowTheBelt(int speed) {
+        for (long[] junctions : AROUND_THE_BEAM) {
+            List<Integer> without = new ArrayList<>();
+            List<Integer> with = new ArrayList<>();
+            Replay plain = row(speed, without::add, junctions);
+            Replay beamed = row(speed, with::add, junctions);
+            beamed.server.addTaker(5, new Beam());
+            for (int tick = 0; tick < 2000; tick++) {
+                plain.server.feed(0, tick);
+                beamed.server.feed(0, tick);
+                plain.tick();
+                beamed.tick();
+                assertEquals(without, with, "at tick " + tick);
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {15, 30, 60, 120})
+    void aBeamComesAndGoesWithPackagesUnderWay(int speed) {
+        for (long[] junctions : AROUND_THE_BEAM) {
+            List<Integer> arrived = new ArrayList<>();
+            Replay replay = row(speed, arrived::add, junctions);
+            Beam beam = new Beam();
+            Random random = new Random(speed);
+            boolean there = false;
+            int fed = 0;
+            for (int tick = 0; tick < 3000; tick++) {
+                if (random.nextInt(20) == 0) {
+                    if (there) {
+                        replay.server.removeTaker(5, beam);
+                    } else {
+                        beam.holding = random.nextBoolean();
+                        replay.server.addTaker(5, beam);
+                    }
+                    there = !there;
+                }
+                fed += random.nextInt(3) > 0 && replay.server.feed(0, fed) ? 1 : 0;
+                replay.tick();
+            }
+            beam.holding = false;
+            replay.server.wake(5);
+            replay.ticks(2000);
+            assertEquals(IntStream.range(0, fed).boxed().toList(), arrived, "all arrive in order");
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {15, 30, 60, 120})
+    void packagesAroundABeamAreLoadedWhereTheyWere(int speed) {
+        for (long[] junctions : AROUND_THE_BEAM) {
+            Replay replay = row(speed, cargo -> true, junctions);
+            Beam beam = new Beam();
+            replay.server.addTaker(5, beam);
+            Random random = new Random(speed);
+            for (int tick = 0; tick < 1000; tick++) {
+                if (tick % 97 == 0) {
+                    beam.holding = random.nextBoolean();
+                    replay.server.wake(5);
+                }
+                if (random.nextInt(3) > 0) {
+                    replay.server.feed(0, tick);
+                }
+                replay.tick();
+                BeltGraph loaded = new BeltGraph((pos, distance, cargo) -> {
+                });
+                loaded.load(replay.server.save(), pos -> speed);
+                loaded.addTaker(5, beam);
+                loaded.addEdgeTaker(11, cargo -> true);
+                assertEquals(places(replay.server), places(loaded), "at tick " + tick);
+            }
+        }
+    }
+
+    @Test
+    void aPackageBetweenABeamAndAJunctionIsOnTheBelt() {
+        for (long[] junctions : new long[][] {{6}, {4, 6}}) {
+            Replay replay = row(SPEED, cargo -> true, junctions);
+            replay.server.addTaker(5, new Beam());
+            replay.server.feed(0, 1);
+            int taken = 0;
+            for (int tick = 0; tick < 200; tick++) {
+                replay.tick();
+                int[] left = {BeltGraph.NO_CARGO};
+                replay.server.forEachCargo((pos, distance, cargo) -> left[0] = pos == 5 ? distance : BeltGraph.NO_CARGO);
+                // below 0 it is already in the junction
+                assertArrayEquals(left[0] >= 0 ? new int[] {1} : new int[0], replay.server.cargoOn(5), "at tick " + tick);
+                if (left[0] >= 0 && left[0] < BLOCK / 2) {
+                    assertEquals(1, replay.server.take(5));
+                    assertEquals(Map.of(), places(replay.server));
+                    taken++;
+                    replay.server.feed(0, 1);
+                }
+            }
+            assertTrue(taken > 1);
+        }
+    }
+
+    private static void assertEachOnOneBlock(BeltGraph graph, long... junctions) {
+        List<Integer> all = new ArrayList<>();
+        for (long pos = 0; pos < 12; pos++) {
+            for (int cargo : graph.cargoOn(pos)) {
+                all.add(cargo);
+            }
+        }
+        Map<Integer, Integer> places = places(graph);
+        // in the middle of a junction one enters and another one leaves
+        all.removeIf(cargo -> LongStream.of(junctions).anyMatch(junction -> places.get(cargo) == junction * BLOCK + BLOCK / 2));
+        // one that enters a junction or the taker at the end is on no belt
+        places.values().removeIf(place -> place > 12 * BLOCK
+                || LongStream.of(junctions).anyMatch(junction -> place > junction * BLOCK && place <= junction * BLOCK + BLOCK / 2));
+        assertEquals(places.keySet().stream().sorted().toList(), all.stream().sorted().toList(),
+                "each on one block at tick " + graph.tickCount() + ", " + places);
+    }
+
+    /** In a queue the front one can have passed the middle already when the belt is held. */
+    @Test
+    void aBeamThatStartsToHoldLetsGoWhatIsPastTheMiddle() {
+        List<Integer> arrived = new ArrayList<>();
+        boolean[] open = {false};
+        Replay replay = row(SPEED, cargo -> open[0] && arrived.add(cargo));
+        Beam beam = new Beam();
+        replay.server.addTaker(5, beam);
+        for (int tick = 0; tick < 1000; tick++) {
+            replay.server.feed(0, tick);
+            replay.tick();
+        }
+        int standing = replay.server.atTaker(5);
+        beam.holding = true;
+        open[0] = true;
+        replay.server.wake(11);
+        replay.ticks(500);
+        assertEquals(standing, arrived.getLast());
+        assertTrue(replay.server.atTaker(5) != standing && replay.server.atTaker(5) != BeltGraph.NO_CARGO, "the next one is held");
+    }
+
+    @Test
+    void aPackagePastABeamIsOnTheBeltUntilItLeavesTheBlock() {
+        Replay replay = row(SPEED, cargo -> true);
+        replay.server.addTaker(5, new Beam());
+        replay.server.feed(0, 1);
+        int taken = 0;
+        for (int tick = 0; tick < 200; tick++) {
+            replay.tick();
+            int place = places(replay.server).getOrDefault(1, 0);
+            if (place > 5 * BLOCK && place < 6 * BLOCK) {
+                assertArrayEquals(new int[] {1}, replay.server.cargoOn(5), "at tick " + tick);
+                assertArrayEquals(new int[0], replay.server.cargoOn(6), "not yet at tick " + tick);
+                assertEquals(BeltGraph.NO_CARGO, replay.server.take(6));
+            }
+            if (place > 5 * BLOCK + BLOCK / 2 && place < 6 * BLOCK) {
+                assertEquals(1, replay.server.take(5));
+                assertEquals(BeltGraph.NO_CARGO, replay.server.take(5));
+                assertEquals(Map.of(), places(replay.server));
+                taken++;
+                replay.server.feed(0, 1);
+            }
+        }
+        assertTrue(taken > 1);
+    }
+
+    /** The queue behind it moves up. */
+    @Test
+    void aPackageStandingPastABeamIsTaken() {
+        Replay replay = row(SPEED, cargo -> false);
+        replay.server.addTaker(5, new Beam());
+        int fed = 0;
+        for (int tick = 0; tick < 1000; tick++) {
+            fed += replay.server.feed(0, fed) ? 1 : 0;
+            replay.tick();
+        }
+        int standing = replay.server.atTaker(5);
+        assertEquals(standing, replay.server.take(5));
+        for (int tick = 0; tick < 200; tick++) {
+            replay.tick();
+        }
+        assertEquals(standing + 1, replay.server.atTaker(5));
+        assertTrue(replay.server.feed(0, fed));
+    }
+
+    /** Two segments end in the block of a beam before a junction: one in the beam, the other one in the junction. */
+    @Test
+    void aFrontOnEitherSideOfABeamIsToldThroughAnUpgrade() {
+        for (boolean inTheBeam : new boolean[] {true, false}) {
+            Replay replay = row(SPEED, cargo -> false, 6);
+            Beam beam = new Beam();
+            beam.holding = inTheBeam;
+            replay.server.addTaker(5, beam);
+            boolean[] waits = {false};
+            for (int cargo = 0; !waits[0]; cargo++) {
+                assertTrue(replay.server.feed(0, cargo));
+                replay.ticks(12 * TICKS_PER_BLOCK + JAM);
+                // one after the other, so nothing stands behind the first one that waits on either side of the beam
+                replay.server.forEachCargo((pos, distance, waiting) -> waits[0] |= pos == 5);
+            }
+            assertTrue(jams(replay).contains(5L));
+            replay.server.setBelt(5, 6, 4, 2 * SPEED);
+            replay.tick();
+            assertTrue(jams(replay).contains(5L), inTheBeam ? "in the beam" : "in the junction");
+        }
+    }
+
+    /** A clock lets one package at a time through a beam between two junctions. Behind it packages only wait their turn. */
+    @Test
+    void inputsBeforeABeamOnAClockAreNoJam() {
+        Replay replay = new Replay();
+        fullJunction(replay, 100, 0, SPEED);
+        replay.server.setBelt(40, 200, 100, SPEED);
+        Beam beam = new Beam();
+        replay.server.addTaker(40, beam);
+        replay.server.addJunction(200);
+        replay.server.setBelt(50, BeltGraph.NOWHERE, 200, SPEED);
+        replay.server.addEdgeTaker(50, cargo -> true);
+        replay.server.feed(0, 1);
+        boolean[] past = {false};
+        while (!past[0]) {
+            replay.tick();
+            replay.server.forEachCargo((pos, distance, cargo) -> past[0] = pos == 40 && distance >= 0 && distance < BLOCK / 2);
+        }
+        assertEquals(1, replay.server.take(40), "so clients get the segment behind the beam once more");
+        for (int tick = 0; tick < 2000; tick++) {
+            for (long input = 0; input < 30; input += 10) {
+                replay.server.feed(input, 1);
+            }
+            beam.holding = tick % (JAM - 5) > 0;
+            replay.server.wake(40);
+            replay.tick();
+            assertEquals(Set.of(), jams(replay, Map.of(1L, 40L, 11L, 40L, 21L, 40L, 40L, 50L)), "at tick " + tick);
+        }
+    }
+
+    /** A new line keeps no space at its end until something moves on it, whatever its predecessor kept. */
+    @Test
+    void anEmptyLineBuiltAnewStopsItsNextPackageInTime() {
+        Replay replay = new Replay();
+        replay.straight(0, 1);
+        replay.server.addFeedPoint(1);
+        replay.server.feed(1, 7);
+        replay.ticks(1);
+        assertEquals(7, replay.server.take(1));
+        replay.server.setBelt(1, BeltGraph.NOWHERE, 0, 2 * SPEED);
+        replay.ticks(1);
+        replay.server.feed(1, 8);
+        replay.ticks(2);
+    }
+
     @Test
     void aMiddleFeedPointGivesWayToTheQueue() {
         Replay replay = new Replay();
@@ -786,23 +1168,23 @@ class BeltReplayTest {
         }
     }
 
-    private static final long SPLITTER = 100;
+    private static final long JUNCTION = 100;
 
-    private void splitter(Replay replay, int outputs) {
-        replay.server.addSplitter(SPLITTER);
-        replay.server.setBelt(0, SPLITTER, BeltGraph.NOWHERE, SPEED);
+    private void junction(Replay replay, int outputs) {
+        replay.server.addJunction(JUNCTION);
+        replay.server.setBelt(0, JUNCTION, BeltGraph.NOWHERE, SPEED);
         replay.server.addFeedPoint(0);
         for (long output = 0; output < outputs; output++) {
             long first = 10 + 10 * output;
-            replay.server.setBelt(first, first + 1, SPLITTER, SPEED);
+            replay.server.setBelt(first, first + 1, JUNCTION, SPEED);
             replay.straight(first + 1, first + 2);
         }
     }
 
     @Test
-    void aSplitterChoosesAndTheClientFollows() {
+    void aJunctionChoosesAndTheClientFollows() {
         Replay replay = new Replay();
-        splitter(replay, 2);
+        junction(replay, 2);
         replay.ticks(1);
         for (int cargo = 0; cargo < 12; cargo++) {
             replay.server.feed(0, cargo);
@@ -812,23 +1194,23 @@ class BeltReplayTest {
     }
 
     @Test
-    void aSplitterWithAFilter() {
+    void aJunctionWithAFilter() {
         Replay replay = new Replay();
-        splitter(replay, 2);
-        replay.server.setFilter(SPLITTER, 20, 5);
+        junction(replay, 2);
+        replay.server.setFilter(JUNCTION, 20, 5);
         replay.ticks(1);
         for (int round = 0; round < 12; round++) {
             replay.server.feed(0, 5 + round % 2);
             replay.ticks(TICKS_PER_CARGO + 3);
         }
-        replay.server.clearFilter(SPLITTER, 20);
+        replay.server.clearFilter(JUNCTION, 20);
         replay.ticks(100);
     }
 
     @Test
-    void aFullOutputBacksUpIntoTheSplitter() {
+    void aFullOutputBacksUpIntoTheJunction() {
         Replay replay = new Replay();
-        splitter(replay, 1);
+        junction(replay, 1);
         replay.ticks(1);
         for (int tick = 0; tick < 1000; tick++) {
             replay.server.feed(0, 1);
@@ -837,9 +1219,9 @@ class BeltReplayTest {
     }
 
     @Test
-    void aSplitterBuffersAndTheClientFollows() {
+    void aJunctionBuffersAndTheClientFollows() {
         Replay replay = new Replay();
-        splitter(replay, 2);
+        junction(replay, 2);
         boolean[] open = new boolean[1];
         replay.server.addTaker(12, cargo -> open[0]);
         replay.server.addTaker(22, cargo -> open[0]);
@@ -856,17 +1238,17 @@ class BeltReplayTest {
     }
 
     /**
-     * Cargo leaving a splitter's buffer has to start at the center of the splitter. It used to appear half a block
+     * Cargo leaving a junction's buffer has to start at the center of the junction. It used to appear half a block
      * further on fast belts.
      */
     @Test
-    void cargoOutOfASplittersBufferIsDrawnFromItsMiddle() {
+    void cargoOutOfAJunctionsBufferIsDrawnFromItsMiddle() {
         for (int speed : new int[] {15, 30, 60, 120}) {
             Replay replay = new Replay();
-            replay.server.addSplitter(SPLITTER);
-            replay.server.setBelt(0, SPLITTER, BeltGraph.NOWHERE, speed);
+            replay.server.addJunction(JUNCTION);
+            replay.server.setBelt(0, JUNCTION, BeltGraph.NOWHERE, speed);
             replay.server.addFeedPoint(0);
-            replay.server.setBelt(10, 11, SPLITTER, speed);
+            replay.server.setBelt(10, 11, JUNCTION, speed);
             replay.server.setBelt(11, 12, 10, speed);
             replay.server.setBelt(12, BeltGraph.NOWHERE, 11, speed);
             boolean[] open = {true};
@@ -886,7 +1268,7 @@ class BeltReplayTest {
                     if (pos < 10 || pos > 12) {
                         return;
                     }
-                    // position relative to the start of the output, the center of the splitter is half a block before
+                    // position relative to the start of the output, the center of the junction is half a block before
                     // it
                     int place = (int) (pos - 10) * BLOCK + BLOCK - distance;
                     stands.add(place);
@@ -952,14 +1334,14 @@ class BeltReplayTest {
     }
 
     @Test
-    void aSplitterGoesWhileCargoIsOnItsHalves() {
+    void aJunctionGoesWhileCargoIsOnItsHalves() {
         Replay replay = new Replay();
-        splitter(replay, 2);
+        junction(replay, 2);
         replay.ticks(1);
         for (int tick = 0; tick < 200; tick++) {
             replay.server.feed(0, 1);
             if (tick == 77) {
-                replay.server.removeSplitter(SPLITTER);
+                replay.server.removeJunction(JUNCTION);
             }
             replay.tick();
         }
@@ -1066,7 +1448,7 @@ class BeltReplayTest {
         for (int chain = 0; chain < chains; chain++) {
             behind[chain] = first[chain] - 1;
         }
-        long nextSplitter = 1_000_000;
+        long nextJunction = 1_000_000;
         for (int chain = 0; chain < chains; chain++) {
             switch (random.nextInt(5)) {
                 case 0 -> ahead[chain] = first[chain];
@@ -1076,11 +1458,11 @@ class BeltReplayTest {
                     ahead[chain] = first[other] + random.nextInt((int) (last[other] - first[other]));
                 }
                 case 3 -> {
-                    server.addSplitter(nextSplitter);
-                    ahead[chain] = nextSplitter;
-                    behind[random.nextInt(chains)] = nextSplitter;
-                    behind[random.nextInt(chains)] = nextSplitter;
-                    nextSplitter++;
+                    server.addJunction(nextJunction);
+                    ahead[chain] = nextJunction;
+                    behind[random.nextInt(chains)] = nextJunction;
+                    behind[random.nextInt(chains)] = nextJunction;
+                    nextJunction++;
                 }
                 default -> {
                 }
@@ -1105,6 +1487,16 @@ class BeltReplayTest {
             shuttles.add(new Shuttle(replay, source, target, 2 + random.nextInt(30)));
         }
         replay.beforeTick = () -> shuttles.forEach(Shuttle::tick);
+        // sensors right before the junctions, some of them stop their belt at times
+        Random stops = new Random(seed);
+        Map<Long, Beam> beams = new TreeMap<>();
+        for (int chain = 0; chain < chains; chain++) {
+            if (ahead[chain] >= 1_000_000 && stops.nextBoolean()) {
+                beams.put(last[chain], new Beam());
+                fixed.add(last[chain]);
+            }
+        }
+        beams.forEach(server::addTaker);
         long[] feeders = new long[1 + random.nextInt(3)];
         for (int i = 0; i < feeders.length; i++) {
             feeders[i] = first[random.nextInt(chains)];
@@ -1134,6 +1526,12 @@ class BeltReplayTest {
                 long pos = first[random.nextInt(chains)];
                 server.addFeedPoint(pos);
             }
+            beams.forEach((pos, beam) -> {
+                if (stops.nextInt(50) == 0) {
+                    beam.holding = !beam.holding;
+                    server.wake(pos);
+                }
+            });
             replay.tick();
         }
     }

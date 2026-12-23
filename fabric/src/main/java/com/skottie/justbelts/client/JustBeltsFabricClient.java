@@ -6,9 +6,10 @@ import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.client.conveyor.BeltBendControl;
 import com.skottie.justbelts.client.conveyor.BeltTint;
 import com.skottie.justbelts.client.conveyor.JamLamps;
+import com.skottie.justbelts.client.conveyor.SensorEyes;
 import com.skottie.justbelts.client.filter.CargoPortModels;
+import com.skottie.justbelts.client.filter.CargoJunctionScreen;
 import com.skottie.justbelts.client.filter.CargoPortScreen;
-import com.skottie.justbelts.client.filter.SplitterScreen;
 import com.skottie.justbelts.client.filter.StoreBlockRenderer;
 import com.skottie.justbelts.client.model.FabricBeltModel;
 import com.skottie.justbelts.client.model.NeoForgeModels;
@@ -56,16 +57,16 @@ public final class JustBeltsFabricClient implements ClientModInitializer {
     public void onInitializeClient() {
         // config screen for Mod Menu, server values can only be edited in singleplayer
         ConfigScreenFactoryRegistry.INSTANCE.register(JustBelts.MODID, ConfigurationScreen::new);
-        MenuScreens.register(ModMenuTypes.FILTER_SPLITTER.get(), SplitterScreen::new);
+        MenuScreens.register(ModMenuTypes.CARGO_JUNCTION.get(), CargoJunctionScreen::new);
         MenuScreens.register(ModMenuTypes.CARGO_PORT.get(), CargoPortScreen::new);
         ClientPayloads.ALL.forEach(JustBeltsFabricClient::receive);
         PictureInPictureRendererRegistry.register(context -> new StoreBlockRenderer());
         RenderPipelines.register(StoreBlockRenderer.SOLID_PIPELINE);
         NeoForgeModels.register();
         FabricBeltModel.register();
-        // standalone models for the store view and the jam lamps
+        // standalone models for the store view, the jam lamps and the sensors' eyes
         ModelLoadingPlugin.register(plugin -> {
-            for (List<Identifier> models : List.of(CargoPortModels.MODELS, JamLamps.MODELS)) {
+            for (List<Identifier> models : List.of(CargoPortModels.MODELS, JamLamps.MODELS, SensorEyes.MODELS)) {
                 for (Identifier model : models) {
                     plugin.addModel(FabricClientPlatform.standaloneKey(model), new SimpleUnbakedExtraModel<>(model, (resolved, baker) ->
                             VanillaQuads.of(SimpleModelWrapper.bake(baker, model, BlockModelRotation.IDENTITY), baker)));

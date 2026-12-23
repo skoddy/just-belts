@@ -41,27 +41,28 @@ final class GraphSave {
                 filled[0]++;
             });
         }
-        int filters = graph.splitters.values().stream().mapToInt(splitter -> splitter.filters.size()).sum();
-        long[] savedSplitters = graph.splitters.values().stream().filter(splitter -> !splitter.merges()).mapToLong(splitter -> splitter.pos).toArray();
-        long[] savedMergers = graph.splitters.values().stream().filter(Junction::merges).mapToLong(splitter -> splitter.pos).toArray();
-        long[] filterSplitters = new long[filters];
+        int filters = graph.junctions.values().stream().mapToInt(junction -> junction.filters.size()).sum();
+        long[] savedJunctions = graph.junctions.values().stream().mapToLong(junction -> junction.pos).toArray();
+        long[] filterJunctions = new long[filters];
         long[] filterOutputs = new long[filters];
         int[] filterCargo = new int[filters];
-        int held = graph.splitters.values().stream().mapToInt(splitter -> splitter.buffer.size()).sum();
-        long[] bufferSplitters = new long[held];
+        int held = graph.junctions.values().stream().mapToInt(junction -> junction.held.size()).sum();
+        long[] bufferJunctions = new long[held];
         int[] bufferCargo = new int[held];
+        long[] bufferSides = new long[held];
         int filterRow = 0;
         int heldRow = 0;
-        for (Junction splitter : graph.splitters.values()) {
-            for (Map.Entry<Long, Integer> filter : splitter.filters.entrySet()) {
-                filterSplitters[filterRow] = splitter.pos;
+        for (Junction junction : graph.junctions.values()) {
+            for (Map.Entry<Long, Integer> filter : junction.filters.entrySet()) {
+                filterJunctions[filterRow] = junction.pos;
                 filterOutputs[filterRow] = filter.getKey();
                 filterCargo[filterRow] = filter.getValue();
                 filterRow++;
             }
-            for (int item : splitter.buffer) {
-                bufferSplitters[heldRow] = splitter.pos;
-                bufferCargo[heldRow] = item;
+            for (Junction.Held inside : junction.held) {
+                bufferJunctions[heldRow] = junction.pos;
+                bufferCargo[heldRow] = inside.cargo();
+                bufferSides[heldRow] = inside.from().key;
                 heldRow++;
             }
         }
@@ -69,8 +70,8 @@ final class GraphSave {
         int[] heldCargo = Arrays.stream(heldGates).mapToInt(gate -> graph.gates.get(gate).cargo).toArray();
         long[] phaseGates = graph.gates.entrySet().stream().filter(gate -> gate.getValue().onBeat).mapToLong(Map.Entry::getKey).toArray();
         int[] gatePhases = Arrays.stream(phaseGates).mapToInt(gate -> graph.gates.get(gate).phase()).toArray();
-        return new Saved(savedPos, savedNext, savedFrom, cargoCells, cargoDistances, cargo, savedSplitters, filterSplitters,
-                filterOutputs, filterCargo, bufferSplitters, bufferCargo, heldGates, heldCargo, phaseGates, gatePhases, graph.ticks, savedMergers);
+        return new Saved(savedPos, savedNext, savedFrom, cargoCells, cargoDistances, cargo, savedJunctions, filterJunctions,
+                filterOutputs, filterCargo, bufferJunctions, bufferCargo, heldGates, heldCargo, phaseGates, gatePhases, graph.ticks, bufferSides);
     }
 
     static void load(BeltGraph graph, Saved saved, LongToIntFunction speeds, LongToIntFunction lengths) {
@@ -80,11 +81,8 @@ final class GraphSave {
             long position = saved.pos()[row];
             graph.setBelt(position, saved.next()[row], saved.from()[row], speeds.applyAsInt(position), lengths.applyAsInt(position));
         }
-        for (long splitter : saved.splitters()) {
-            graph.addSplitter(splitter);
-        }
-        for (long merger : saved.mergers()) {
-            graph.addMerger(merger);
+        for (long junction : saved.junctions()) {
+            graph.addJunction(junction);
         }
         int cargoCount = saved.cargo().length;
         for (int first = 0, end; first < cargoCount; first = end) {
@@ -95,8 +93,8 @@ final class GraphSave {
             }
             int cell = graph.cellAt.get(saved.pos()[row]);
             // temporary single-cell line, replaced when the lines are rebuilt
-            int lead = graph.splitters.containsKey(graph.next[cell]) ? HALF_BLOCK : 0;
-            int tail = graph.splitters.containsKey(graph.from[cell]) ? HALF_BLOCK : 0;
+            int lead = graph.junctions.containsKey(graph.next[cell]) ? HALF_BLOCK : 0;
+            int tail = graph.junctions.containsKey(graph.from[cell]) ? HALF_BLOCK : 0;
             int[] distances = Arrays.copyOfRange(saved.cargoDistances(), first, end);
             for (int i = 0; i < distances.length; i++) {
                 distances[i] += lead;
@@ -105,10 +103,12 @@ final class GraphSave {
                     Arrays.copyOfRange(saved.cargo(), first, end), distances), new int[] {cell}, lead, graph.speed[cell]));
         }
         for (int row = 0; row < saved.filterCargo().length; row++) {
-            graph.splitters.get(saved.filterSplitters()[row]).filters.put(saved.filterOutputs()[row], saved.filterCargo()[row]);
+            graph.junctions.get(saved.filterJunctions()[row]).filters.put(saved.filterOutputs()[row], saved.filterCargo()[row]);
         }
         for (int row = 0; row < saved.bufferCargo().length; row++) {
-            graph.splitters.get(saved.bufferSplitters()[row]).hold(saved.bufferCargo()[row]);
+            Junction junction = graph.junctions.get(saved.bufferJunctions()[row]);
+            // older saves do not know where it came from
+            junction.stow(saved.bufferCargo()[row], junction.side(row < saved.bufferSides().length ? saved.bufferSides()[row] : BeltGraph.NOWHERE));
         }
         for (int row = 0; row < saved.heldCargo().length; row++) {
             graph.gates.get(saved.heldGates()[row]).hold(saved.heldCargo()[row]);

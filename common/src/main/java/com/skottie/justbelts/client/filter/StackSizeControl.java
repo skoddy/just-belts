@@ -13,16 +13,15 @@ import net.minecraft.network.chat.Component;
  * wheel. Coordinates are relative to the window.
  */
 final class StackSizeControl {
-    private static final int BUTTON = 16;
-    private static final int VALUE_OFFSET = 18;
-    private static final int VALUE_WIDTH = 32;
-    private static final int PLUS_OFFSET = 52;
-    private static final int LABEL_ABOVE = 12;
+    private static final int BUTTON = FilterWindowScreen.CONTROLS_HEIGHT;
+    private static final int VALUE_OFFSET = 20;
+    private static final int VALUE_WIDTH = 40;
+    private static final int PLUS_OFFSET = 62;
     private static final int STEP = 8;
     private static final int WHITE = 0xFFFFFFFF;
     private static final int BLACK = 0xFF000000;
 
-    static final int WIDTH = 68;
+    static final int WIDTH = PLUS_OFFSET + BUTTON;
 
     private final int x;
     private final int y;
@@ -50,7 +49,7 @@ final class StackSizeControl {
     }
 
     boolean over(int left, int top, double mouseX, double mouseY) {
-        return FilterWindowScreen.in(mouseX, mouseY, left + x, top + y, PLUS_OFFSET + BUTTON, BUTTON);
+        return FilterWindowScreen.in(mouseX, mouseY, left + x, top + y, WIDTH, BUTTON);
     }
 
     /** New stack size, or -1 if nothing was hit. */
@@ -76,7 +75,6 @@ final class StackSizeControl {
     }
 
     void extract(GuiGraphicsExtractor graphics, Font font, int left, int top, int mouseX, int mouseY, int now) {
-        graphics.text(font, FilterTexts.text("stack.label"), left + x + 1, top + y - LABEL_ABOVE, FilterWindowScreen.LABEL, false);
         int minusLeft = left + x;
         int plusLeft = left + x + PLUS_OFFSET;
         int buttonTop = top + y;
@@ -86,6 +84,6 @@ final class StackSizeControl {
         graphics.fill(valueLeft, buttonTop, valueLeft + VALUE_WIDTH, buttonTop + BUTTON, 0xFFA0A0A0);
         graphics.fill(valueLeft + 1, buttonTop + 1, valueLeft + VALUE_WIDTH - 1, buttonTop + BUTTON - 1, BLACK);
         String value = Integer.toString(now);
-        graphics.text(font, value, valueLeft + (VALUE_WIDTH - font.width(value)) / 2, buttonTop + 4, WHITE, false);
+        graphics.text(font, value, valueLeft + (VALUE_WIDTH - font.width(value) + 1) / 2, buttonTop + 5, WHITE, false);
     }
 }

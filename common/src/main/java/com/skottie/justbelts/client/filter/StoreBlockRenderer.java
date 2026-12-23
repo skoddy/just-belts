@@ -37,6 +37,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.RandomSource;
@@ -50,8 +51,8 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Picture-in-picture renderer for {@link StoreView}. Draws the store with its real model and block entity (both halves
- * of a double chest), the ports around it and colored quads on its faces. Stores that cannot be rendered are shown as a
+ * Picture-in-picture renderer for {@link StoreView} and {@link JunctionView}. Draws blocks with their real models and block
+ * entities, the ports around a store and colored quads on its faces. Stores that cannot be rendered are shown as a
  * plain cube.
  */
 public final class StoreBlockRenderer extends PictureInPictureRenderer<StoreBlockState> {
@@ -63,6 +64,8 @@ public final class StoreBlockRenderer extends PictureInPictureRenderer<StoreBloc
             .withLocation(Identifier.fromNamespaceAndPath(JustBelts.MODID, "pipeline/store_view_solid"))
             .withColorTargetState(ColorTargetState.DEFAULT)
             .withDepthStencilState(DepthStencilState.DEFAULT)
+            // the corners of up, north and west faces run the other way round
+            .withCull(false)
             .build();
     private static final RenderType SOLID = ClientPlatform.INSTANCE.renderType("justbelts_store_view_solid",
             RenderSetup.builder(SOLID_PIPELINE).createRenderSetup());
@@ -137,7 +140,7 @@ public final class StoreBlockRenderer extends PictureInPictureRenderer<StoreBloc
             return;
         }
         StoreBlockState.Drawing drawing = view.drawing();
-        minecraft.gameRenderer.lighting().setupFor(Lighting.Entry.ITEMS_3D);
+        minecraft.gameRenderer.lighting().setupFor(drawing.front() ? Lighting.Entry.ITEMS_FLAT : Lighting.Entry.ITEMS_3D);
         // flip y, viewer at +z, same as in StoreView
         poseStack.scale(1.0F, -1.0F, -1.0F);
         poseStack.mulPose(new Quaternionf().rotateX(view.pitch()).rotateY(view.yaw()));
@@ -148,14 +151,11 @@ public final class StoreBlockRenderer extends PictureInPictureRenderer<StoreBloc
         for (StoreBlockState.Port port : drawing.ports()) {
             submitPort(poseStack, collector, port);
         }
-        if (drawing.real()) {
-            poseStack.translate(-0.5F, -0.5F, -0.5F);
-            submitBlock(minecraft, level, view.store(), poseStack, collector);
-            Direction partner = drawing.partner();
-            if (partner != null) {
-                poseStack.translate(partner.getStepX(), partner.getStepY(), partner.getStepZ());
-                submitBlock(minecraft, level, view.store().relative(partner), poseStack, collector);
-            }
+        for (Vec3i block : drawing.blocks()) {
+            poseStack.pushPose();
+            poseStack.translate(block.getX() - 0.5F, block.getY() - 0.5F, block.getZ() - 0.5F);
+            submitBlock(minecraft, level, view.store().offset(block), poseStack, collector);
+            poseStack.popPose();
         }
     }
 

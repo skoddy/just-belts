@@ -13,6 +13,7 @@ import com.skottie.justbelts.conveyor.BeltBlock;
 import com.skottie.justbelts.conveyor.BeltShape;
 import com.skottie.justbelts.conveyor.BeltStore;
 import com.skottie.justbelts.conveyor.BeltTier;
+import com.skottie.justbelts.conveyor.CargoJunctionBlock;
 import com.skottie.justbelts.manager.BeltManager;
 import com.skottie.justbelts.platform.FabricItemStores;
 import com.skottie.justbelts.platform.ItemKey;
@@ -40,6 +41,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
@@ -95,7 +99,24 @@ public final class FabricSmokeTests {
         for (RegistryEntry<Item, ? extends Item> item : ModItems.ITEMS.entries()) {
             boolean found = helper.getLevel().recipeAccess().getRecipes().stream()
                     .anyMatch(holder -> holder.value() instanceof CraftingRecipe && holder.id().identifier().equals(item.id()));
-            helper.assertTrue(found, "a recipe for " + item.id());
+            helper.assertTrue(found != ModItems.HIDDEN.contains(item), (found ? "no recipe for " : "a recipe for ") + item.id());
+        }
+        helper.succeed();
+    }
+
+    /** Splitters and mergers in old worlds: placed, and in a chest. */
+    @GameTest
+    public void oldIdsLeadToTheJunction(GameTestHelper helper) {
+        for (String old : List.of("splitter", "filter_splitter", "merger")) {
+            CompoundTag block = new CompoundTag();
+            block.putString("Name", JustBelts.id(old).toString());
+            helper.assertTrue(NbtUtils.readBlockState(helper.getLevel().registryAccess().lookupOrThrow(Registries.BLOCK), block)
+                    .is(ModBlocks.CARGO_JUNCTION.get()), "the block " + old);
+            CompoundTag item = new CompoundTag();
+            item.putString("id", JustBelts.id(old).toString());
+            item.putInt("count", 3);
+            ItemStack stack = ItemStack.CODEC.parse(helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE), item).getOrThrow();
+            helper.assertTrue(stack.is(ModItems.CARGO_JUNCTION.get()) && stack.getCount() == 3, "the item " + old + ", got " + stack);
         }
         helper.succeed();
     }
@@ -120,6 +141,31 @@ public final class FabricSmokeTests {
             helper.assertValueEqual(taken, List.of(cargo), "arrived at the end");
             helper.succeed();
         });
+    }
+
+    /** Set onto a belt with the item, a belt laid beside it afterwards joins as a second output. */
+    @GameTest(structure = AREA, maxTicks = 300)
+    public void cargoJunctionJoinsAndShares(GameTestHelper helper) {
+        BlockState belt = ModBlocks.SIMPLE_BELT.get().defaultBlockState();
+        for (int step = 0; step < 5; step++) {
+            helper.setBlock(START.east(step), belt.setValue(BeltBlock.FACING, Direction.EAST));
+        }
+        BlockPos junction = START.east(2);
+        click(helper, helper.makeMockPlayer(GameType.SURVIVAL), new ItemStack(ModItems.CARGO_JUNCTION.get()), junction);
+        helper.assertBlockPresent(ModBlocks.CARGO_JUNCTION.get(), junction);
+        helper.setBlock(junction.north(), belt.setValue(BeltBlock.FACING, Direction.NORTH));
+        helper.assertBlockProperty(junction, CargoJunctionBlock.SIDES.get(Direction.WEST), CargoJunctionBlock.Side.IN);
+        helper.assertBlockProperty(junction, CargoJunctionBlock.SIDES.get(Direction.EAST), CargoJunctionBlock.Side.OUT);
+        helper.assertBlockProperty(junction, CargoJunctionBlock.SIDES.get(Direction.NORTH), CargoJunctionBlock.Side.OUT);
+        BeltGraph graph = BeltStore.in(helper.getLevel()).graph();
+        long first = helper.absolutePos(START).asLong();
+        int[] arrived = new int[2];
+        graph.addFeedPoint(first);
+        graph.addTaker(helper.absolutePos(START.east(4)).asLong(), cargo -> ++arrived[0] > 0);
+        graph.addTaker(helper.absolutePos(junction.north()).asLong(), cargo -> ++arrived[1] > 0);
+        int cargo = BeltManager.get(helper.getLevel()).items().idOf(ItemKey.of(Items.IRON_INGOT));
+        helper.onEachTick(() -> graph.feed(first, cargo));
+        helper.succeedWhen(() -> helper.assertTrue(arrived[0] >= 3 && arrived[1] >= 3, "both outputs get packages, got " + List.of(arrived[0], arrived[1])));
     }
 
     @GameTest

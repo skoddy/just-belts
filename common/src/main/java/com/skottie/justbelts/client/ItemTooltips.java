@@ -6,6 +6,7 @@ import java.util.List;
 import com.mojang.datafixers.util.Either;
 import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.client.conveyor.BeltBendControl;
+import com.skottie.justbelts.client.filter.PixelIcons;
 import com.skottie.justbelts.client.tooltip.TooltipParts.Carrier;
 import com.skottie.justbelts.client.tooltip.TooltipParts.Control;
 import com.skottie.justbelts.client.tooltip.TooltipParts.Gap;
@@ -20,8 +21,7 @@ import com.skottie.justbelts.config.ServerConfig;
 import com.skottie.justbelts.conveyor.BeltTier;
 import com.skottie.justbelts.conveyor.BeltBlock;
 import com.skottie.justbelts.conveyor.BeltItem;
-import com.skottie.justbelts.conveyor.FilterSplitterMenu;
-import com.skottie.justbelts.filter.ItemFilter;
+import com.skottie.justbelts.filter.FilterKeys;
 import com.skottie.justbelts.platform.Platform;
 import com.skottie.justbelts.registry.ModCreativeTabs;
 import com.skottie.justbelts.registry.ModItems;
@@ -46,6 +46,8 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class ItemTooltips {
     private static final int TICKS_PER_MINUTE = 20 * 60;
+    /** The signs' color on the curtains. */
+    private static final int SIGN = 0xFFBCC8D4;
     /** Mods that already add the mod name to tooltips. */
     private static final String[] MOD_NAME_ADDERS = {"jade", "jei", "emi", "rei"};
 
@@ -54,9 +56,34 @@ public final class ItemTooltips {
 
     /** Adds the mod name. Can run off-thread, so no key state or font access here. */
     public static void addLines(ItemStack stack, List<Component> lines) {
+        if (ownLines(stack) > 0 && !lines.isEmpty()) {
+            // plain text, so the search finds the block by what it can be
+            lines.add(1, functions());
+        }
         if (BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals(JustBelts.MODID) && !modNameAdded() && !inCreativeInventory()) {
             lines.add(Component.translatable(ModCreativeTabs.MAIN_TITLE_KEY).withStyle(ChatFormatting.BLUE, ChatFormatting.ITALIC));
         }
+    }
+
+    private static Component functions() {
+        return Component.translatable(TooltipKeys.FUNCTIONS).withStyle(ChatFormatting.GRAY);
+    }
+
+    /**
+     * Moves the line of {@link #addLines} back below the name. The creative inventory puts the names of tabs in between.
+     *
+     * @param elements what is drawn for {@code lines}, changed
+     */
+    public static <T> void ownLineUp(ItemStack stack, List<? extends FormattedText> lines, List<T> elements) {
+        int at = ownLines(stack) == 0 ? -1 : lines.indexOf(functions());
+        if (at > 1 && at < elements.size()) {
+            elements.add(1, elements.remove(at));
+        }
+    }
+
+    /** Lines of {@link #addLines} right below the name, above the drawn parts. */
+    public static int ownLines(ItemStack stack) {
+        return stack.is(ModItems.CARGO_JUNCTION.get()) ? 1 : 0;
     }
 
     /** Replaces the name line and adds the drawn parts. */
@@ -68,9 +95,11 @@ public final class ItemTooltips {
         if (parts.isEmpty()) {
             return;
         }
+        ownLineUp(stack, elements.stream().map(element -> element.left().orElse(FormattedText.EMPTY)).toList(), elements);
         elements.set(0, Either.right(new Carrier(parts.getFirst())));
+        int below = Math.min(1 + ownLines(stack), elements.size());
         for (int i = 1; i < parts.size(); i++) {
-            elements.add(i, Either.right(new Carrier(parts.get(i))));
+            elements.add(below + i - 1, Either.right(new Carrier(parts.get(i))));
         }
     }
 
@@ -109,17 +138,18 @@ public final class ItemTooltips {
             sheet.fact(TooltipSheets.spec(TooltipSheets.LIFT, TooltipSheets.GRAY,
                     value(Component.translatable(TooltipKeys.BLOCKS, ServerConfig.valueOrDefault(ServerConfig.LIFT_MAX_HEIGHT)))));
             sheet.control(TooltipKeys.STACK, use);
-        } else if (item == ModItems.SPLITTER.get()) {
-            sheet.fact(TooltipSheets.spec(TooltipSheets.OUTPUTS, TooltipSheets.GRAY, value(Component.literal("3"))));
+        } else if (item == ModItems.CARGO_JUNCTION.get()) {
+            sheet.fact(rule(PixelIcons.BALANCE, "rule.balance"));
+            sheet.fact(rule(PixelIcons.PRIORITY, "rule.priority"));
+            sheet.fact(rule(PixelIcons.CROSSING, "rule.crossing"));
             sheet.control(TooltipKeys.PLACE_ON_BELT, use);
-        } else if (item == ModItems.FILTER_SPLITTER.get()) {
-            sheet.fact(TooltipSheets.spec(TooltipSheets.OUTPUTS, TooltipSheets.GRAY, value(Component.literal(Integer.toString(FilterSplitterMenu.OUTPUTS)))));
-            sheet.fact(TooltipSheets.spec(TooltipSheets.FUNNEL, TooltipSheets.GRAY,
-                    value(Component.translatable(TooltipKeys.SLOTS, ItemFilter.SLOTS, FilterSplitterMenu.OUTPUTS))));
-            sheet.control(TooltipKeys.PLACE_ON_BELT, use);
-            sheet.control(TooltipKeys.OPEN_FILTERS, use);
-        } else if (item == ModItems.MERGER.get()) {
-            sheet.fact(TooltipSheets.spec(TooltipSheets.INPUTS, TooltipSheets.GRAY, value(Component.literal("3"))));
+            sheet.control(TooltipKeys.OPEN_RULE, use);
+        } else if (item == ModItems.CARGO_SHREDDER.get()) {
+            sheet.fact(TooltipSheets.spec(TooltipSheets.IN, ColorLanguage.ITEMS_IN, value(Component.translatable(TooltipKeys.DESTROYS)),
+                    new Spec.Value(Component.translatable(TooltipKeys.REDSTONE_STOPS), TooltipSheets.GRAY)));
+        } else if (item == ModItems.CARGO_SENSOR.get()) {
+            sheet.fact(TooltipSheets.spec(TooltipSheets.OUT, TooltipSheets.GRAY, value(Component.translatable(TooltipKeys.COMPARATOR_READS))));
+            sheet.fact(TooltipSheets.spec(TooltipSheets.IN, TooltipSheets.GRAY, value(Component.translatable(TooltipKeys.REDSTONE_STOPS_BELT))));
             sheet.control(TooltipKeys.PLACE_ON_BELT, use);
         } else if (item == ModItems.CARGO_PORT.get()) {
             sheet.fact(TooltipSheets.spec(TooltipSheets.IN, ColorLanguage.ITEMS_IN,
@@ -130,6 +160,11 @@ public final class ItemTooltips {
             sheet.control(TooltipKeys.OPEN_FILTER, use);
         }
         return sheet;
+    }
+
+    /** A rule of the cargo junction with its sign. */
+    private static Spec rule(String[] sign, String key) {
+        return TooltipSheets.spec(sign, SIGN, value(Component.translatable(FilterKeys.key(key))));
     }
 
     private static Spec.Value value(Component text) {

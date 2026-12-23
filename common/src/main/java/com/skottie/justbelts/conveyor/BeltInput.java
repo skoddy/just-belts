@@ -10,7 +10,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Input of a splitter, merger, lift or cargo port, used for the jam lamps.
+ * Input of a junction, shredder, lift or cargo port, used for the jam lamps.
  * @param pos  block with the lamps
  * @param side side the packages come from
  * @param port true for cargo ports, whose lamps are inside the belt's block
@@ -28,7 +28,7 @@ public record BeltInput(BlockPos pos, Direction side, boolean port) {
             // the line ends at this lift's gate
             return new BeltInput(last, LiftLinks.port(lift), false);
         }
-        // a lift outlet can feed a junction like a belt does
+        // a lift outlet can feed these like a belt does
         boolean outlet = lift != BeltLinks.NONE && LiftLinks.part(lift) == LiftPart.OUTLET;
         int belt = outlet ? LiftLinks.asBelt(lift) : belts.beltAt(at);
         if (belt == BeltLinks.NONE) {
@@ -41,7 +41,7 @@ public record BeltInput(BlockPos pos, Direction side, boolean port) {
         }
         long next = BeltLinks.next(belts, at, belt);
         // or it ends at a lift that is stopped or runs at a different speed
-        return next != BeltGraph.NOWHERE && (BeltLinks.junctionAt(belts, next) || belts.liftAt(next) != BeltLinks.NONE)
+        return next != BeltGraph.NOWHERE && (BeltLinks.entranceAt(belts, next) || belts.liftAt(next) != BeltLinks.NONE)
                 ? new BeltInput(BlockPos.of(next), facing.getOpposite(), false) : null;
     }
 }

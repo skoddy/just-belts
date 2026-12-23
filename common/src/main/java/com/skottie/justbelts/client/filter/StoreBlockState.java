@@ -10,6 +10,7 @@ import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
 
 /**
  * Render state for {@link StoreBlockRenderer}. {@code scale} is in GUI pixels per block, {@link Drawing#focus} is the
@@ -24,10 +25,11 @@ public record StoreBlockState(BlockPos store, float yaw, float pitch, int x0, in
     }
 
     /**
-     * Coordinates are in blocks relative to the store's center. {@code partner} is the other half of a double chest, or
-     * null.
+     * Coordinates are in blocks relative to the store's center.
+     * @param blocks offsets of the blocks drawn with their real models
+     * @param front  lit from the viewer, for a view straight onto one side
      */
-    record Drawing(boolean real, @Nullable Direction partner, Vector3f focus, List<Quad> solid, List<Quad> translucent, List<Port> ports) {
+    record Drawing(List<Vec3i> blocks, boolean front, Vector3f focus, List<Quad> solid, List<Quad> translucent, List<Port> ports) {
     }
 
     record Port(Direction side, float gap, CargoPortModels.Lamp lamp, boolean dim) {

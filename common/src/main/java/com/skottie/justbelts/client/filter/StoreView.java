@@ -23,6 +23,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
 
 /**
  * Rotatable 3D view of the store behind a cargo port. Clicking a face selects the one the port connects to. Faces in
@@ -32,10 +33,6 @@ import net.minecraft.core.Direction;
  * projection.
  */
 final class StoreView {
-    static final int LEFT = 7;
-    static final int TOP = 24;
-    static final int WIDTH = 162;
-    static final int HEIGHT = 124;
     /** Pixels per block. Smaller for double chests. */
     private static final float SCALE = 46.0F;
     private static final float SCALE_PAIR = 36.0F;
@@ -59,7 +56,6 @@ final class StoreView {
     private static final int CLOSED = 0xFF3B3E42;
     private static final int EDGE = 0xFF16181B;
     private static final int MARK = 0xFFFFFFFF;
-    private static final int BACK = 0xFF24272B;
     private static final int LABEL_SIGN = 0xE016181B;
     private static final int REFUSED = 0xFFE04848;
 
@@ -144,6 +140,8 @@ final class StoreView {
     private boolean placed;
     private boolean pressed;
     private double travel;
+    /** Right edge of the last frame. */
+    private int right;
     /** Visible faces of the last frame, front to back. */
     private List<Shown> shown = List.of();
 
@@ -164,7 +162,8 @@ final class StoreView {
     }
 
     boolean over(double x, double y, int left, int top) {
-        return FilterWindowScreen.in(x, y, left + LEFT, top + TOP, WIDTH, HEIGHT);
+        return FilterWindowScreen.in(x, y, left + FilterWindowScreen.PICTURE_X, top + FilterWindowScreen.PICTURE_Y, FilterWindowScreen.PICTURE_WIDTH,
+                FilterWindowScreen.PICTURE_HEIGHT);
     }
 
     void press() {
@@ -196,7 +195,7 @@ final class StoreView {
 
     /** Uses the faces of the last frame. */
     Hit hit(double x, double y) {
-        Shown top = topAt((float) x, (float) y);
+        Shown top = x < right ? topAt((float) x, (float) y) : null;
         if (top == null) {
             return new Hit(-1, null);
         }
@@ -217,23 +216,23 @@ final class StoreView {
         return null;
     }
 
-    /** Draws the view and returns what is under the mouse. */
-    Hit extract(GuiGraphicsExtractor graphics, Font font, int left, int top, Scene scene, BlockPos store, int mouseX, int mouseY) {
+    /** Draws the store in the middle of the picture's first {@code width} pixels. */
+    void extract(GuiGraphicsExtractor graphics, Font font, int left, int top, int width, Scene scene, BlockPos store, int mouseX, int mouseY) {
         if (!placed) {
             reset(scene.gate());
         }
-        int x0 = left + LEFT;
-        int y0 = top + TOP;
-        graphics.fill(x0, y0, x0 + WIDTH, y0 + HEIGHT, 0xFF373737);
-        graphics.fill(x0 + 1, y0 + 1, x0 + WIDTH, y0 + HEIGHT, 0xFFFFFFFF);
-        graphics.fill(x0 + 1, y0 + 1, x0 + WIDTH - 1, y0 + HEIGHT - 1, BACK);
+        int x0 = left + FilterWindowScreen.PICTURE_X;
+        int y0 = top + FilterWindowScreen.PICTURE_Y;
+        int x1 = x0 + width;
+        int y1 = y0 + FilterWindowScreen.PICTURE_HEIGHT;
+        right = x1;
         ClientLevel level = Minecraft.getInstance().level;
         boolean real = level != null && StoreBlockRenderer.drawable(level, store);
         Direction partner = real ? StoreBlockRenderer.partner(level, store) : null;
         float scale = partner == null ? SCALE : SCALE_PAIR;
         // double chests rotate around their common center
         Vector3f focus = partner == null ? new Vector3f() : step(partner, 0.5F);
-        View view = new View(new Matrix3f().rotateX(pitch).rotateY(yaw), x0 + WIDTH / 2.0F, y0 + HEIGHT / 2.0F, scale, focus);
+        View view = new View(new Matrix3f().rotateX(pitch).rotateY(yaw), (x0 + x1) / 2.0F, (y0 + y1) / 2.0F, scale, focus);
 
         List<Box> boxes = new ArrayList<>();
         Vector3f[] outline = real ? StoreBlockRenderer.outline(level, store) : new Vector3f[] {new Vector3f(), new Vector3f(0.5F)};
@@ -290,12 +289,13 @@ final class StoreView {
             CargoPortModels.Lamp lamp = CargoPortModels.Lamp.of(scene.role(side), scene.access(side) != PortStore.NO_ACCESS);
             ports.add(new StoreBlockState.Port(side, GAP, lamp, side != scene.gate() && !lit));
         }
-        ClientPlatform.INSTANCE.submitPictureInPicture(graphics, new StoreBlockState(store, yaw, pitch, x0 + 1, y0 + 1, x0 + WIDTH - 1, y0 + HEIGHT - 1, scale,
+        List<Vec3i> blocks = !real ? List.of() : partner == null ? List.of(Vec3i.ZERO) : List.of(Vec3i.ZERO, partner.getUnitVec3i());
+        ClientPlatform.INSTANCE.submitPictureInPicture(graphics, new StoreBlockState(store, yaw, pitch, x0, y0, x1, y1, scale,
                 new Matrix3x2f(graphics.pose()), ClientPlatform.INSTANCE.scissor(graphics),
-                new StoreBlockState.Drawing(real, partner, focus, List.copyOf(solid), List.copyOf(translucent), List.copyOf(ports))));
+                new StoreBlockState.Drawing(blocks, false, focus, List.copyOf(solid), List.copyOf(translucent), List.copyOf(ports))));
 
         // only where the port is not covered
-        graphics.enableScissor(x0 + 1, y0 + 1, x0 + WIDTH - 1, y0 + HEIGHT - 1);
+        graphics.enableScissor(x0, y0, x1, y1);
         for (Shown face : faces) {
             if (face.box().kind() == Kind.STORE) {
                 String numbers = scene.numbersAt(face.face().get3DDataValue());
@@ -315,7 +315,6 @@ final class StoreView {
             }
         }
         graphics.disableScissor();
-        return hit;
     }
 
     private static boolean lit(Hit hit, Scene scene, int face) {

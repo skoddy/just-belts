@@ -1,0 +1,7 @@
+{
+  "parent": "justbelts:block/entrance_sides_plain_rest",
+  "textures": {
+    "hull": "justbelts:block/shredder_hull",
+    "particle": "justbelts:block/shredder_hull"
+  }
+}

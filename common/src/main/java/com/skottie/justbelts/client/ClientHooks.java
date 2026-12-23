@@ -10,8 +10,9 @@ import com.skottie.justbelts.client.conveyor.BeltRenderer;
 import com.skottie.justbelts.client.conveyor.BeltRouteOverlay;
 import com.skottie.justbelts.client.conveyor.BeltSurface;
 import com.skottie.justbelts.client.conveyor.ClientBelts;
-import com.skottie.justbelts.client.conveyor.ClientSplitters;
 import com.skottie.justbelts.client.conveyor.JamLamps;
+import com.skottie.justbelts.client.conveyor.SensorEyes;
+import com.skottie.justbelts.client.conveyor.ShredderRollers;
 import com.skottie.justbelts.client.conveyor.EntranceOutline;
 import com.skottie.justbelts.client.render.OutlineDrawer;
 
@@ -31,23 +32,25 @@ public final class ClientHooks {
         BeltBendControl.onClientTick();
         ClientBelts.onClientTick();
         BeltSurface.onClientTick();
-        ClientSplitters.onClientTick();
+        ShredderRollers.onClientTick();
     }
 
     public static void onExtract(LevelRenderState levelState, DeltaTracker deltaTracker) {
         BeltRenderer.onExtract(levelState, deltaTracker);
         JamLamps.onExtract(levelState);
+        SensorEyes.onExtract(levelState);
         BeltSurface.onExtract(deltaTracker);
+        ShredderRollers.onExtract(levelState, deltaTracker);
         BeltRouteOverlay.onExtract(levelState);
-        ClientSplitters.onExtract(levelState);
     }
 
     /** Draws what {@link #onExtract} collected. */
     public static void onSubmit(LevelRenderState levelState, PoseStack poses, SubmitNodeCollector collector) {
         BeltRenderer.onSubmit(levelState, poses, collector);
         JamLamps.onSubmit(levelState, poses, collector);
+        SensorEyes.onSubmit(levelState, poses, collector);
+        ShredderRollers.onSubmit(levelState, poses, collector);
         BeltRouteOverlay.onSubmit(levelState, poses, collector);
-        ClientSplitters.onSubmit(levelState, poses, collector);
     }
 
     /** Outlines that replace the vanilla one. Empty keeps vanilla. */

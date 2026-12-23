@@ -1,0 +1,284 @@
+package com.skottie.justbelts.dev.gametest;
+
+import java.util.List;
+
+import com.skottie.justbelts.conveyor.CargoJunctionBlock;
+import com.skottie.justbelts.conveyor.CargoJunctionBlock.Rule;
+import com.skottie.justbelts.conveyor.CargoJunctionBlock.Side;
+import com.skottie.justbelts.conveyor.CargoJunctionBlock.Sign;
+import com.skottie.justbelts.conveyor.CargoJunctionMenu;
+import com.skottie.justbelts.conveyor.JunctionLinks;
+import com.skottie.justbelts.filter.FilterKeys;
+import com.skottie.justbelts.filter.FilterSlotPayload;
+import com.skottie.justbelts.filter.ItemFilter;
+import com.skottie.justbelts.registry.ModBlocks;
+import com.skottie.justbelts.registry.ModItems;
+import com.skottie.linecore.JunctionRule;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ServerboundContainerButtonClickPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+import static com.skottie.justbelts.dev.gametest.CargoJunctionTests.*;
+import static net.minecraft.core.Direction.*;
+
+/** The menu of the cargo junction. Clicks go through the packets a client sends. */
+final class JunctionScreenTests {
+    private JunctionScreenTests() {
+    }
+
+    static void register() {
+        ModGameTests.add("junction_screen_sets_rule_first_and_join", AREA, 20, JunctionScreenTests::buttons);
+        ModGameTests.add("junction_screen_joins_a_row_with_shift", AREA, 20, JunctionScreenTests::row);
+        ModGameTests.add("junction_screen_hides_filters_that_do_not_count", AREA, 20, JunctionScreenTests::hiddenFilters);
+        ModGameTests.add("junction_screen_shift_click_order", AREA, 20, JunctionScreenTests::shiftClick);
+        ModGameTests.add("junction_screen_refuses_far_and_wrong_clicks", AREA, 20, JunctionScreenTests::refused);
+        ModGameTests.add("junction_screen_title_says_what_it_is", AREA, 20, JunctionScreenTests::title);
+        ModGameTests.add("junction_screen_shows_what_is_stuck", AREA, 500, JunctionScreenTests::stuck);
+        ModGameTests.add("junction_use_with_a_belt_builds", AREA, 20, JunctionScreenTests::use);
+    }
+
+    private static void sides(GameTestHelper helper, BlockPos at, List<Direction> in, List<Direction> out) {
+        helper.setBlock(at, ModBlocks.CARGO_JUNCTION.get());
+        in.forEach(side -> line(helper, at.relative(side, 2), side.getOpposite(), 2));
+        out.forEach(side -> line(helper, at.relative(side), side, 2));
+    }
+
+    /** With a player who stands beside the junction and looks this way. */
+    private static CargoJunctionMenu open(GameTestHelper helper, Builder builder, BlockPos at, Direction view) {
+        ServerPlayer player = builder.player();
+        Vec3 stand = Vec3.atBottomCenterOf(helper.absolutePos(at.above()));
+        player.snapTo(stand.x, stand.y, stand.z, view.toYRot(), 30);
+        CargoJunctionMenu menu = new CargoJunctionMenu(7, player.getInventory(), helper.absolutePos(at));
+        player.containerMenu = menu;
+        return menu;
+    }
+
+    private static void press(Builder builder, int button) {
+        builder.player().connection.handleContainerButtonClick(new ServerboundContainerButtonClickPacket(7, button));
+    }
+
+    private static void buttons(GameTestHelper helper) {
+        BlockPos beside = AT.east();
+        sides(helper, AT, List.of(SOUTH), List.of(NORTH, WEST));
+        helper.setBlock(beside, ModBlocks.CARGO_JUNCTION.get());
+        build(helper, builder -> {
+            CargoJunctionMenu menu = open(helper, builder, AT, NORTH);
+            helper.assertValueEqual(menu.number(NORTH), 0, "no number with Balance");
+            assertSigns(helper, Sign.EQUAL, null, Sign.EQUAL, Sign.EQUAL);
+            press(builder, CargoJunctionMenu.ruleButton(JunctionRule.PRIORITY));
+            assertSides(helper, AT, Side.OUT, Side.NONE, Side.IN, Side.OUT_SECOND);
+            helper.assertFalse(menu.canGoFirst(NORTH) || menu.canGoFirst(SOUTH) || menu.canGoFirst(EAST), "the first, the only and a free side are no buttons");
+            helper.assertTrue(menu.canGoFirst(WEST), "the second is one");
+            press(builder, CargoJunctionMenu.firstButton(WEST));
+            assertSides(helper, AT, Side.OUT_SECOND, Side.NONE, Side.IN, Side.OUT);
+            assertSigns(helper, Sign.TWO, null, Sign.ONE, Sign.ONE);
+            helper.assertTrue(menu.joins(EAST) && !menu.joins(WEST), "a join only where a junction is");
+            for (Side side : new Side[] {Side.OUT_SECOND, Side.IN, Side.NONE}) {
+                press(builder, CargoJunctionMenu.joinButton(EAST, menu.nextJoin(EAST), false));
+                helper.assertBlockProperty(AT, CargoJunctionBlock.SIDES.get(EAST), side);
+            }
+            helper.assertBlockProperty(beside, CargoJunctionBlock.SIDES.get(WEST), Side.NONE);
+            press(builder, CargoJunctionMenu.ruleButton(JunctionRule.CROSSING));
+            helper.assertBlockProperty(AT, CargoJunctionBlock.RULE, Rule.CROSSING);
+            assertSigns(helper, Sign.CROSS, null, Sign.CROSS, Sign.CROSS);
+            helper.assertTrue(menu.joins(EAST), "a crossing beside another rule still has a join");
+            store(helper).setRule(helper.absolutePos(beside), JunctionRule.CROSSING);
+            helper.assertFalse(menu.joins(EAST), "two crossings have none");
+        });
+        helper.succeed();
+    }
+
+    /** North, east, south, west. */
+    private static void assertSigns(GameTestHelper helper, Sign... signs) {
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            helper.assertTrue(CargoJunctionBlock.sign(helper.getBlockState(AT), side) == signs[(side.get2DDataValue() + 2) % 4], "the sign " + side);
+        }
+    }
+
+    private static void row(GameTestHelper helper) {
+        for (int step = 0; step < 4; step++) {
+            helper.setBlock(AT.east(step), ModBlocks.CARGO_JUNCTION.get());
+        }
+        build(helper, builder -> {
+            open(helper, builder, AT.east(), NORTH);
+            press(builder, CargoJunctionMenu.joinButton(EAST, JunctionLinks.OUT, false));
+            assertSides(helper, AT.east(2), Side.NONE, Side.NONE, Side.NONE, Side.IN);
+            assertSides(helper, AT, Side.NONE, Side.NONE, Side.NONE, Side.NONE);
+            press(builder, CargoJunctionMenu.joinButton(EAST, JunctionLinks.IN, true));
+            assertSides(helper, AT, Side.NONE, Side.IN, Side.NONE, Side.NONE);
+            assertSides(helper, AT.east(), Side.NONE, Side.IN, Side.NONE, Side.OUT);
+            assertSides(helper, AT.east(2), Side.NONE, Side.IN, Side.NONE, Side.OUT);
+            assertSides(helper, AT.east(3), Side.NONE, Side.NONE, Side.NONE, Side.OUT);
+        });
+        helper.succeed();
+    }
+
+    private static List<Integer> filters(Direction... sides) {
+        return List.of(sides).stream().map(Direction::get2DDataValue).toList();
+    }
+
+    private static void hiddenFilters(GameTestHelper helper) {
+        sides(helper, AT, List.of(SOUTH, WEST), List.of(NORTH));
+        build(helper, builder -> {
+            CargoJunctionMenu menu = open(helper, builder, AT, NORTH);
+            helper.assertValueEqual(menu.filling(), filters(EAST, NORTH), "every side that is no input");
+            FilterSlotPayload.run(builder.player(), menu, NORTH.get2DDataValue(), 0, Items.IRON_INGOT);
+            store(helper).setRule(helper.absolutePos(AT), JunctionRule.CROSSING);
+            helper.assertValueEqual(menu.filling(), List.of(), "none in a crossing");
+            store(helper).setRule(helper.absolutePos(AT), JunctionRule.PRIORITY);
+            helper.assertValueEqual(menu.filling(), filters(EAST, NORTH), "back again");
+            FilterSlotPayload.run(builder.player(), menu, NORTH.get2DDataValue(), 0, Items.AIR);
+            helper.assertTrue(store(helper).graph().filters(helper.absolutePos(AT).asLong()).isEmpty(), "no filter once its last slot is empty");
+            FilterSlotPayload.run(builder.player(), menu, NORTH.get2DDataValue(), 0, Items.IRON_INGOT);
+            line(helper, AT.east(2), WEST, 2);
+            helper.assertValueEqual(menu.filling(), List.of(), "none with a single output");
+            helper.assertValueEqual(menu.stored(helper.getLevel(), NORTH.get2DDataValue()), ItemFilter.of(Items.IRON_INGOT), "but it is kept");
+        });
+        helper.succeed();
+    }
+
+    /** By how the player looks: left, right, top, bottom. */
+    private static void shiftClick(GameTestHelper helper) {
+        BlockPos other = AT.above(3);
+        // in from the west, straight on to the east and to the south
+        sides(helper, AT, List.of(WEST), List.of(EAST, SOUTH));
+        helper.setBlock(other, ModBlocks.CARGO_JUNCTION.get());
+        build(helper, builder -> {
+            helper.assertValueEqual(open(helper, builder, other, NORTH).filling(), filters(WEST, EAST, NORTH, SOUTH), "looking north");
+            helper.assertValueEqual(open(helper, builder, other, WEST).filling(), filters(SOUTH, NORTH, WEST, EAST), "looking west");
+            CargoJunctionMenu menu = open(helper, builder, AT, NORTH);
+            helper.assertValueEqual(menu.filling(), filters(SOUTH, NORTH, EAST), "to the side, free, straight on");
+            Item[] items = {Items.STONE, Items.DIRT, Items.SAND, Items.CLAY, Items.COAL};
+            for (Item item : items) {
+                FilterSlotPayload.run(builder.player(), menu, menu.fillsNext(item), -1, item);
+            }
+            helper.assertValueEqual(menu.stored(helper.getLevel(), SOUTH.get2DDataValue()), ItemFilter.of(Items.STONE, Items.DIRT, Items.SAND, Items.CLAY), "the first one is full");
+            helper.assertValueEqual(menu.stored(helper.getLevel(), NORTH.get2DDataValue()), ItemFilter.of(Items.COAL), "then the free side");
+            helper.assertValueEqual(menu.fillsNext(Items.DIRT), -1, "an item that is already in one");
+        });
+        helper.succeed();
+    }
+
+    private static void refused(GameTestHelper helper) {
+        BlockPos pos = helper.absolutePos(AT);
+        helper.setBlock(AT, ModBlocks.CARGO_JUNCTION.get());
+        helper.setBlock(AT.east(), ModBlocks.CARGO_JUNCTION.get());
+        build(helper, builder -> {
+            CargoJunctionMenu menu = open(helper, builder, AT, NORTH);
+            for (int bad : new int[] {-1, 3, 0xF, 0x14, 0x1F, 0x2C, 0x3F, 0x40, Integer.MAX_VALUE, Integer.MIN_VALUE}) {
+                helper.assertFalse(menu.clickMenuButton(builder.player(), bad), "turned down: " + bad);
+            }
+            helper.assertFalse(menu.clickMenuButton(builder.player(), CargoJunctionMenu.firstButton(NORTH)), "a free side does not go first");
+            helper.assertFalse(menu.clickMenuButton(builder.player(), CargoJunctionMenu.joinButton(WEST, JunctionLinks.OUT, true)), "no junction there");
+            builder.player().snapTo(pos.getX() + 20, pos.getY(), pos.getZ());
+            press(builder, CargoJunctionMenu.ruleButton(JunctionRule.PRIORITY));
+            helper.assertBlockProperty(AT, CargoJunctionBlock.RULE, Rule.BALANCE);
+            open(helper, builder, AT, NORTH);
+            press(builder, CargoJunctionMenu.ruleButton(JunctionRule.PRIORITY));
+            helper.assertBlockProperty(AT, CargoJunctionBlock.RULE, Rule.PRIORITY);
+            helper.setBlock(AT, Blocks.STONE);
+            helper.assertFalse(menu.stillValid(builder.player()), "the screen closes with the block");
+            press(builder, CargoJunctionMenu.ruleButton(JunctionRule.BALANCE));
+        });
+        helper.succeed();
+    }
+
+    private static void title(GameTestHelper helper, CargoJunctionMenu menu, String name) {
+        helper.assertValueEqual(menu.title(), Component.translatable(FilterKeys.key("junction." + name)), "the title");
+    }
+
+    private static void title(GameTestHelper helper) {
+        BlockPos pos = helper.absolutePos(AT);
+        build(helper, builder -> {
+            sides(helper, AT, List.of(SOUTH), List.of(NORTH));
+            CargoJunctionMenu menu = open(helper, builder, AT, NORTH);
+            title(helper, menu, "none");
+            line(helper, AT.east(), EAST, 2);
+            title(helper, menu, "splitter");
+            FilterSlotPayload.run(builder.player(), menu, WEST.get2DDataValue(), 0, Items.IRON_INGOT);
+            title(helper, menu, "splitter");
+            FilterSlotPayload.run(builder.player(), menu, EAST.get2DDataValue(), 0, Items.IRON_INGOT);
+            title(helper, menu, "filter_splitter");
+            store(helper).setRule(pos, JunctionRule.PRIORITY);
+            title(helper, menu, "overflow_splitter");
+            line(helper, AT.west(2), EAST, 2);
+            title(helper, menu, "priority_balancer");
+            store(helper).setRule(pos, JunctionRule.BALANCE);
+            title(helper, menu, "balancer");
+            line(helper, AT.east(2), WEST, 2);
+            title(helper, menu, "merger");
+            store(helper).setRule(pos, JunctionRule.PRIORITY);
+            title(helper, menu, "priority_merger");
+            store(helper).setRule(pos, JunctionRule.CROSSING);
+            title(helper, menu, "crossing");
+        });
+        helper.succeed();
+    }
+
+    /** Only after two seconds without a package leaving, per lane, and while the screen stays open. */
+    private static void stuck(GameTestHelper helper) {
+        sides(helper, AT, List.of(WEST, NORTH), List.of(EAST, SOUTH));
+        store(helper).setRule(helper.absolutePos(AT), JunctionRule.CROSSING);
+        Cargo cargo = new Cargo(helper).feed(AT.west(2), Items.IRON_INGOT).feed(AT.north(2), Items.COPPER_INGOT).end(AT.east(2), "east").end(AT.south(2), "south");
+        CargoJunctionMenu[] menu = new CargoJunctionMenu[1];
+        helper.runAfterDelay(100, () -> build(helper, builder -> {
+            menu[0] = open(helper, builder, AT, NORTH);
+            assertStuck(helper, menu[0], Items.AIR, Items.AIR);
+            cargo.closed.add("south");
+        }));
+        helper.runAfterDelay(250, () -> {
+            assertStuck(helper, menu[0], Items.AIR, Items.COPPER_INGOT);
+            cargo.closed.add("east");
+        });
+        helper.runAfterDelay(400, () -> {
+            assertStuck(helper, menu[0], Items.IRON_INGOT, Items.COPPER_INGOT);
+            // a package that was refused waits at the end of its belt, so the lines get longer
+            line(helper, AT.east(3), EAST, 2);
+            line(helper, AT.south(3), SOUTH, 2);
+        });
+        helper.runAfterDelay(430, () -> {
+            assertStuck(helper, menu[0], Items.AIR, Items.AIR);
+            helper.succeed();
+        });
+    }
+
+    private static void assertStuck(GameTestHelper helper, CargoJunctionMenu menu, Item westToEast, Item northToSouth) {
+        menu.broadcastChanges();
+        helper.assertValueEqual(menu.stuckWith(0), westToEast, "from west to east");
+        helper.assertValueEqual(menu.stuckWith(1), northToSouth, "from north to south");
+    }
+
+    private static void use(GameTestHelper helper) {
+        BlockPos pos = helper.absolutePos(AT);
+        helper.setBlock(AT, ModBlocks.CARGO_JUNCTION.get());
+        build(helper, builder -> {
+            ServerPlayer player = builder.player();
+            Vec3 stand = Vec3.atBottomCenterOf(pos.east(2));
+            player.snapTo(stand.x, stand.y, stand.z, WEST.toYRot(), 30);
+            builder.click(ModItems.CARGO_JUNCTION.get(), AT, EAST);
+            helper.assertBlockPresent(ModBlocks.CARGO_JUNCTION.get(), AT.east());
+            builder.click(ModItems.CARGO_LIFT.get(), AT, UP);
+            helper.assertBlockPresent(ModBlocks.CARGO_LIFT.get(), AT.above());
+            builder.click(ModItems.SIMPLE_BELT.get(), AT, NORTH);
+            builder.click(ModItems.SIMPLE_BELT.get(), AT.north(3).below(), UP);
+            helper.assertTrue(player.containerMenu == player.inventoryMenu, "no screen opened");
+            // a test player has no client that could open a screen
+            BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), WEST, pos, false);
+            helper.assertValueEqual(helper.getBlockState(AT).useItemOn(new ItemStack(Items.STONE), helper.getLevel(), player, InteractionHand.MAIN_HAND, hit),
+                    InteractionResult.TRY_WITH_EMPTY_HAND, "other blocks open the screen");
+        });
+        helper.succeed();
+    }
+}

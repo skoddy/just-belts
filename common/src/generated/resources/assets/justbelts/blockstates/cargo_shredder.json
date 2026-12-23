@@ -1,0 +1,457 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "justbelts:block/shredder_body"
+      },
+      "when": {
+        "facing": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/shredder_sides_plain_rest"
+      },
+      "when": {
+        "facing": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/shredder_side_open"
+      },
+      "when": {
+        "facing": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in_dim"
+      },
+      "when": {
+        "facing": "north",
+        "link": "none"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_in_dim"
+      },
+      "when": {
+        "facing": "north",
+        "link": "none"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in"
+      },
+      "when": {
+        "facing": "north",
+        "link": "linked"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_in"
+      },
+      "when": {
+        "facing": "north",
+        "link": "linked"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_wrong"
+      },
+      "when": {
+        "facing": "north",
+        "link": "wrong"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_wrong"
+      },
+      "when": {
+        "facing": "north",
+        "link": "wrong"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in"
+      },
+      "when": {
+        "facing": "north",
+        "link": "joined"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_in"
+      },
+      "when": {
+        "facing": "north",
+        "link": "joined"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_link_north"
+      },
+      "when": {
+        "facing": "north",
+        "link": "joined"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/shredder_body",
+        "y": 90
+      },
+      "when": {
+        "facing": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/shredder_sides_plain_rest",
+        "y": 90
+      },
+      "when": {
+        "facing": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/shredder_side_open",
+        "y": 90
+      },
+      "when": {
+        "facing": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in_dim",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "link": "none"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_in_dim",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "link": "none"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "link": "linked"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_in",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "link": "linked"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "link": "wrong"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_wrong",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "link": "wrong"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "link": "joined"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_in",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "link": "joined"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_link_east"
+      },
+      "when": {
+        "facing": "east",
+        "link": "joined"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/shredder_body",
+        "y": 180
+      },
+      "when": {
+        "facing": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/shredder_sides_plain_rest",
+        "y": 180
+      },
+      "when": {
+        "facing": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/shredder_side_open",
+        "y": 180
+      },
+      "when": {
+        "facing": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in_dim",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "link": "none"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_in_dim",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "link": "none"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "link": "linked"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_in",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "link": "linked"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "link": "wrong"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_wrong",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "link": "wrong"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "link": "joined"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_in",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "link": "joined"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_link_south"
+      },
+      "when": {
+        "facing": "south",
+        "link": "joined"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/shredder_body",
+        "y": 270
+      },
+      "when": {
+        "facing": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/shredder_sides_plain_rest",
+        "y": 270
+      },
+      "when": {
+        "facing": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/shredder_side_open",
+        "y": 270
+      },
+      "when": {
+        "facing": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in_dim",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "link": "none"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_in_dim",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "link": "none"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "link": "linked"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_in",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "link": "linked"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "link": "wrong"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_wrong",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "link": "wrong"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "link": "joined"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_in",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "link": "joined"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_link_west"
+      },
+      "when": {
+        "facing": "west",
+        "link": "joined"
+      }
+    }
+  ]
+}

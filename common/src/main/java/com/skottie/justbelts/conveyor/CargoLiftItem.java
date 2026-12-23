@@ -25,6 +25,10 @@ public class CargoLiftItem extends BlockItem {
                 && LiftColumn.forPlacing(context.getLevel(), context.getClickedPos(), context.getHorizontalDirection(), getBlock().defaultBlockState()) == null) {
             player.sendOverlayMessage(Component.translatable(TOO_HIGH));
         }
-        return super.place(context);
+        InteractionResult result = super.place(context);
+        if (result.consumesAction() && context.getLevel() instanceof ServerLevel server) {
+            BeltStore.in(server).built(context.getClickedPos());
+        }
+        return result;
     }
 }

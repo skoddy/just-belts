@@ -5,14 +5,13 @@ import java.util.List;
 import java.util.Optional;
 
 import com.skottie.justbelts.JustBelts;
+import com.skottie.justbelts.client.filter.CargoJunctionScreen;
 import com.skottie.justbelts.client.filter.CargoPortScreen;
 import com.skottie.justbelts.client.filter.FilterWindowScreen;
-import com.skottie.justbelts.client.filter.SplitterScreen;
 
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
-import mezz.jei.api.gui.handlers.IGuiContainerHandler;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
 import net.minecraft.client.renderer.Rect2i;
@@ -30,18 +29,8 @@ public final class JustBeltsJeiPlugin implements IModPlugin {
 
     @Override
     public void registerGuiHandlers(IGuiHandlerRegistration registration) {
-        register(registration, SplitterScreen.class);
-        register(registration, CargoPortScreen.class);
-    }
-
-    private static <T extends FilterWindowScreen<?>> void register(IGuiHandlerRegistration registration, Class<T> screen) {
-        registration.addGhostIngredientHandler(screen, new RuleDrop<>());
-        registration.addGuiContainerHandler(screen, new IGuiContainerHandler<T>() {
-            @Override
-            public List<Rect2i> getGuiExtraAreas(T shown) {
-                return shown.outsideAreas();
-            }
-        });
+        registration.addGhostIngredientHandler(CargoJunctionScreen.class, new RuleDrop<>());
+        registration.addGhostIngredientHandler(CargoPortScreen.class, new RuleDrop<>());
     }
 
     private static final class RuleDrop<T extends FilterWindowScreen<?>> implements IGhostIngredientHandler<T> {

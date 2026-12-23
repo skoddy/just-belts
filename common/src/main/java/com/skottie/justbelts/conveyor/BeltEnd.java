@@ -23,7 +23,7 @@ public enum BeltEnd implements StringRepresentable {
     TURN("turn"),
     /** Ramp that levels out within its block. */
     ROUND("round"),
-    /** Connected to a splitter, merger or lift. The belt extends into the opening up to the curtain. */
+    /** Connected to a junction or lift. The belt extends into the opening up to the curtain. */
     GATE("gate");
 
     private final String name;

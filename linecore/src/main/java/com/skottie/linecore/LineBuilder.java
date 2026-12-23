@@ -20,6 +20,13 @@ import static com.skottie.linecore.BeltGraph.offsets;
  * in linear time.
  */
 final class LineBuilder {
+    /** What a line is recognized by. Only a cell between two junctions has two lines that start in it. */
+    private record Start(long cell, boolean secondHalf) {
+        static Start of(Line line) {
+            return new Start(line.positions[0], line.secondHalf);
+        }
+    }
+
     private final BeltGraph graph;
 
     LineBuilder(BeltGraph graph) {
@@ -36,11 +43,11 @@ final class LineBuilder {
         int[] cargo = new int[total];
         int kept = collect(owners, distances, cargo, starts);
         List<Runnable> waiting = new ArrayList<>();
-        Map<Long, Line> previous = new HashMap<>();
+        Map<Start, Line> previous = new HashMap<>();
         for (Line line : graph.lines) {
             waiting.addAll(line.waiters);
             if (line.id >= 0) {
-                previous.put(line.positions[0], line);
+                previous.put(Start.of(line), line);
             }
         }
         graph.lines.clear();
@@ -51,7 +58,7 @@ final class LineBuilder {
                 graph.ids.release(cell);
             }
         }
-        graph.splitters.values().forEach(Junction::clear);
+        graph.junctions.values().forEach(Junction::clear);
 
         for (int i = 2; i <= high + 1; i++) {
             starts[i] += starts[i - 1];
@@ -97,7 +104,6 @@ final class LineBuilder {
             }
         }
         connect(targets, byStart);
-        graph.splitters.values().forEach(Junction::restoreTurns);
         adopt(previous);
 
         graph.awake = new Line[graph.lines.size()];
@@ -118,17 +124,22 @@ final class LineBuilder {
     private int collect(int[] owners, int[] distances, int[] cargo, int[] starts) {
         int[] kept = new int[1];
         for (Line line : graph.lines) {
-            line.visit((cell, onOld, item) -> {
+            line.visit((old, onOld, item) -> {
+                // the belt that came back has a new cell
+                int cell = graph.dead[old] && graph.takenBack.contains(graph.pos[old]) ? graph.cellAt.getOrDefault(graph.pos[old], old) : old;
                 if (graph.dead[cell]) {
-                    // a splitter placed on a belt takes its cargo
-                    Junction splitter = graph.splitters.get(graph.pos[cell]);
-                    if (splitter == null || !splitter.hold(item)) {
+                    // a junction placed on a belt takes its cargo
+                    Junction junction = graph.junctions.get(graph.pos[cell]);
+                    if (junction == null) {
                         graph.lost.visit(graph.pos[cell], onOld, item);
+                    } else {
+                        // as if it had come in from where the belt took it
+                        junction.stow(item, junction.side(graph.sideKey.applyAsLong(graph.pos[cell], graph.from[cell])));
                     }
                     return;
                 }
                 // keep the relative position if the length changed
-                int was = line.lengthOf(cell);
+                int was = line.lengthOf(old);
                 int now = graph.cellLength[cell];
                 int distance = was == now ? onOld : onOld > was ? onOld - was + now : onOld > 0 ? (int) ((long) onOld * now / was) : onOld;
                 int owner = cell;
@@ -169,7 +180,7 @@ final class LineBuilder {
             }
         }
         for (int cell : graph.cellAt.values()) {
-            lineStart[cell] |= inputs[cell] != 1 || graph.feedPoints.containsKey(graph.pos[cell]) || graph.splitters.containsKey(graph.from[cell]);
+            lineStart[cell] |= inputs[cell] != 1 || graph.feedPoints.containsKey(graph.pos[cell]) || graph.junctions.containsKey(graph.from[cell]);
             if (targets[cell] >= 0 && (graph.takers.containsKey(graph.pos[cell]) || graph.speed[cell] != graph.speed[targets[cell]]
                     || graph.region.applyAsLong(graph.pos[cell]) != graph.region.applyAsLong(graph.pos[targets[cell]]))) {
                 lineStart[targets[cell]] = true;
@@ -190,13 +201,16 @@ final class LineBuilder {
             cell = targets[cell];
         } while (cell >= 0 && !lineStart[cell]);
 
-        int lead = lead(chain[length - 1]);
+        int last = chain[length - 1];
+        Line secondHalf = endsBeforeJunction(last) ? secondHalf(last, starts, sortedDistances, sortedCargo) : null;
+        int past = secondHalf == null ? 0 : secondHalf.belt.count();
+        cargoCount -= past;
+        int lead = lead(last);
         int tail = tail(start);
         int[] items = new int[cargoCount];
         int[] distances = new int[cargoCount];
         int filled = 0;
         boolean pushedBack = false;
-        int last = chain[length - 1];
         int[] lengths = new int[length];
         for (int i = 0; i < length; i++) {
             lengths[i] = graph.cellLength[chain[i]];
@@ -204,13 +218,13 @@ final class LineBuilder {
         int[] offsets = offsets(lengths);
         int cellsLength = offset(length, offsets);
         // same margin as in Line#reserve
-        boolean stopsShort = targets[last] < 0 && lead >= 0 && !graph.splitters.containsKey(graph.next[last]) && !graph.takers.containsKey(graph.pos[last]);
+        boolean stopsShort = targets[last] < 0 && lead >= 0 && !graph.junctions.containsKey(graph.next[last]) && !graph.takers.containsKey(graph.pos[last]);
         for (int back = 0; back < length; back++) {
             int member = chain[length - 1 - back];
             // move cargo back onto the line if its end is now shorter
             int low = back == 0 ? (stopsShort ? END_MARGIN : -lead) : 0;
             int high = back == length - 1 ? graph.cellLength[member] + tail : graph.cellLength[member];
-            for (int i = starts[member]; i < starts[member + 1]; i++) {
+            for (int i = back == 0 ? starts[member] + past : starts[member]; i < starts[member + 1]; i++) {
                 items[filled] = sortedCargo[i];
                 distances[filled] = lead + Math.clamp(sortedDistances[i], low, high) + offset(back, offsets);
                 pushedBack |= stopsShort && back == 0 && sortedDistances[i] < END_MARGIN;
@@ -229,7 +243,37 @@ final class LineBuilder {
         for (int member : line.cells) {
             graph.lineOf[member] = line;
         }
+        if (secondHalf != null) {
+            line.next = secondHalf;
+            // first, so the cargo of the cell is saved from front to back
+            graph.lines.add(secondHalf);
+        }
         graph.lines.add(line);
+        return line;
+    }
+
+    /** Whether a taker in the center of this cell ends the line although no belt follows, but a junction. */
+    private boolean endsBeforeJunction(int cell) {
+        long position = graph.pos[cell];
+        return graph.junctions.containsKey(graph.next[cell]) && graph.takers.containsKey(position)
+                && !graph.edges.containsKey(position) && !graph.gates.containsKey(position);
+    }
+
+    /** The line from the center of this cell to the center of the junction, with the cargo that is past the taker. */
+    private Line secondHalf(int cell, int[] starts, int[] sortedDistances, int[] sortedCargo) {
+        int center = graph.cellLength[cell] / 2;
+        int from = starts[cell];
+        int to = from;
+        while (to < starts[cell + 1] && sortedDistances[to] < center) {
+            to++;
+        }
+        int[] distances = new int[to - from];
+        for (int i = from; i < to; i++) {
+            distances[i - from] = HALF_BLOCK + Math.max(sortedDistances[i], -HALF_BLOCK);
+        }
+        Line line = new Line(graph, new TransportLine(center + HALF_BLOCK, Arrays.copyOfRange(sortedCargo, from, to), distances),
+                new int[] {cell}, HALF_BLOCK, graph.speed[cell]);
+        line.secondHalf = true;
         return line;
     }
 
@@ -239,7 +283,7 @@ final class LineBuilder {
      */
     private int lead(int last) {
         long ahead = graph.next[last];
-        if (graph.splitters.containsKey(ahead)) {
+        if (graph.junctions.containsKey(ahead) && !endsBeforeJunction(last)) {
             return HALF_BLOCK;
         }
         if (graph.takers.containsKey(graph.pos[last])) {
@@ -258,7 +302,7 @@ final class LineBuilder {
      */
     private int tail(int first) {
         long behind = graph.from[first];
-        if (graph.splitters.containsKey(behind)) {
+        if (graph.junctions.containsKey(behind)) {
             return HALF_BLOCK;
         }
         Integer cell = graph.cellAt.get(behind);
@@ -279,7 +323,7 @@ final class LineBuilder {
         }
         for (Line line : graph.lines) {
             int last = line.cells[line.cells.length - 1];
-            List<Taker> here = graph.takers.get(graph.pos[last]);
+            List<Taker> here = line.secondHalf ? null : graph.takers.get(graph.pos[last]);
             line.takers = here == null ? new Taker[0] : here.toArray(new Taker[0]);
             // a gate without a line after it is just the end of a belt
             line.gate = targets[last] >= 0 ? graph.gates.get(graph.pos[last]) : null;
@@ -293,23 +337,26 @@ final class LineBuilder {
                     line.next.belt.setRigid(line.gate.onBeat);
                     line.next.belt.setTravelled(line.gate.phase);
                 }
+            } else if (line.next != null) {
+                line.next.upstream.add(line);
             } else {
-                line.splitter = graph.splitters.get(graph.next[last]);
-                if (line.splitter != null) {
-                    line.splitter.inputs.add(line);
-                    line.inlet = new Junction.LineInlet(line);
-                    line.splitter.inlets.add(line.inlet);
+                line.junction = graph.junctions.get(graph.next[last]);
+                if (line.junction != null) {
+                    line.junction.inputs.add(line);
+                    line.inlet = new Junction.LineInlet(line.junction.side(graph.sideKey.applyAsLong(line.junction.pos, line.positions[line.positions.length - 1])), line);
+                    line.junction.inlets.add(line.inlet);
                 }
             }
-            Junction feeding = graph.splitters.get(graph.from[line.cells[0]]);
+            Junction feeding = line.secondHalf ? null : graph.junctions.get(graph.from[line.cells[0]]);
             if (feeding != null) {
                 feeding.outputs.add(line);
-                feeding.outlets.add(new Junction.LineOutlet(line, graph.outletKey.applyAsLong(feeding.pos, line.positions[0])));
+                long cell = line.positions[0];
+                feeding.outlets.add(new Junction.LineOutlet(feeding.side(graph.sideKey.applyAsLong(feeding.pos, cell)), feeding.side(cell), line));
             }
         }
         connectJunctions();
-        for (Junction splitter : graph.splitters.values()) {
-            splitter.outputs.forEach(output -> output.upstream.addAll(splitter.inputs));
+        for (Junction junction : graph.junctions.values()) {
+            junction.outputs.forEach(output -> output.upstream.addAll(junction.inputs));
         }
         findRings();
     }
@@ -317,30 +364,33 @@ final class LineBuilder {
     /** Adds adjacent junctions and ports to the junctions, sorted by position to keep the order deterministic. */
     private void connectJunctions() {
         for (long from : graph.links.keySet().stream().sorted().toList()) {
-            Junction source = graph.splitters.get(from);
+            Junction source = graph.junctions.get(from);
             if (source == null) {
                 continue;
             }
             for (long to : graph.links.get(from)) {
-                Junction target = graph.splitters.get(to);
+                Junction target = graph.junctions.get(to);
                 if (target != null && target != source) {
-                    JunctionInlet inlet = new Junction.JunctionInlet(source);
+                    JunctionInlet inlet = new Junction.JunctionInlet(target.side(source.pos), source);
                     target.inlets.add(inlet);
-                    source.outlets.add(new Junction.JunctionOutlet(target, inlet));
+                    source.outlets.add(new Junction.JunctionOutlet(source.side(target.pos), target, inlet));
                 }
             }
         }
         for (Map.Entry<Long, Map<Long, Taker>> here : graph.junctionTakers.entrySet()) {
-            Junction junction = graph.splitters.get(here.getKey());
+            Junction junction = graph.junctions.get(here.getKey());
             if (junction != null) {
                 here.getValue().entrySet().stream().sorted(Map.Entry.comparingByKey())
-                        .forEach(taker -> junction.outlets.add(new Junction.TakerOutlet(taker.getKey(), taker.getValue())));
+                        .forEach(taker -> junction.outlets.add(new Junction.TakerOutlet(junction.side(taker.getKey()), taker.getValue())));
             }
         }
         for (Map.Entry<Long, Map<Long, Feeder>> here : graph.junctionFeeders.entrySet()) {
-            Junction junction = graph.splitters.get(here.getKey());
+            Junction junction = graph.junctions.get(here.getKey());
             if (junction != null) {
-                here.getValue().entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(feeder -> junction.inlets.add(feeder.getValue()));
+                here.getValue().entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(feeder -> {
+                    feeder.getValue().side = junction.side(feeder.getKey());
+                    junction.inlets.add(feeder.getValue());
+                });
             }
         }
     }
@@ -371,11 +421,11 @@ final class LineBuilder {
      * Reuses the segments of old lines starting at the same cell. If nothing else changed, clients do not notice the
      * rebuild.
      */
-    private void adopt(Map<Long, Line> previous) {
+    private void adopt(Map<Start, Line> previous) {
         graph.lineById.clear();
         List<Line> stillTouched = new ArrayList<>();
         for (Line line : graph.lines) {
-            Line old = previous.remove(line.positions[0]);
+            Line old = previous.remove(Start.of(line));
             if (old == null) {
                 line.id = graph.nextSegment++;
                 graph.reshaped = true;
@@ -389,7 +439,8 @@ final class LineBuilder {
                 line.id = old.id;
                 line.version = old.version + 1;
                 line.watched = old.watched;
-                line.reserveSent = old.reserveSent;
+                // clients get the whole segment again, with this value
+                line.reserveSent = line.belt.limit();
                 graph.changed.add(line.id);
                 graph.reshaped = true;
             }

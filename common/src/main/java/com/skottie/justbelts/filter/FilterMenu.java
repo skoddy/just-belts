@@ -3,6 +3,7 @@ package com.skottie.justbelts.filter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import com.skottie.justbelts.platform.Platform;
 
@@ -18,6 +19,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuConstructor;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
@@ -28,8 +30,7 @@ import net.minecraft.world.level.block.Block;
  */
 public abstract class FilterMenu extends AbstractContainerMenu {
     private static final int INVENTORY_X = 8;
-    /** Top of the player inventory in the 176x166 window. */
-    public static final int WINDOW_INVENTORY_Y = 84;
+    private static final int INVENTORY_Y = 146;
     private static final double REACH = 4.0;
 
     protected final BlockPos pos;
@@ -41,7 +42,7 @@ public abstract class FilterMenu extends AbstractContainerMenu {
         this.pos = pos;
         shown = new ItemFilter[filters];
         Arrays.fill(shown, ItemFilter.NONE);
-        addStandardInventorySlots(inventory, INVENTORY_X, WINDOW_INVENTORY_Y);
+        addStandardInventorySlots(inventory, INVENTORY_X, INVENTORY_Y);
         if (inventory.player.level() instanceof ServerLevel level) {
             for (int slot = 0; slot < filters; slot++) {
                 shown[slot] = stored(level, slot);
@@ -90,9 +91,27 @@ public abstract class FilterMenu extends AbstractContainerMenu {
         return pos;
     }
 
-    /** 1, or 3 for splitters. */
+    /** 1, 4 for junctions. */
     public int filters() {
         return shown.length;
+    }
+
+    /** Filters on display, in the order in which shift-clicks fill them. */
+    public List<Integer> filling() {
+        return IntStream.range(0, shown.length).boxed().toList();
+    }
+
+    /** Filter that a shift-click adds the item to, -1 if one already has it or all are full. */
+    public int fillsNext(Item item) {
+        for (int filter : filling()) {
+            if (shown[filter].matches(item)) {
+                return -1;
+            }
+            if (shown[filter].firstFree() >= 0) {
+                return filter;
+            }
+        }
+        return -1;
     }
 
     /** {@link ItemFilter#NONE} if not set. */

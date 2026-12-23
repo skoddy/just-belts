@@ -42,8 +42,10 @@ public final class FabricTooltips {
         if (parts.isEmpty()) {
             return components;
         }
-        List<ClientTooltipComponent> gathered = new ArrayList<>(parts);
-        gathered.addAll(components.subList(1, components.size()));
+        List<ClientTooltipComponent> gathered = new ArrayList<>(components);
+        ItemTooltips.ownLineUp(drawn, lines, gathered);
+        gathered.set(0, parts.getFirst());
+        gathered.addAll(Math.min(1 + ItemTooltips.ownLines(drawn), gathered.size()), parts.subList(1, parts.size()));
         return gathered;
     }
 }

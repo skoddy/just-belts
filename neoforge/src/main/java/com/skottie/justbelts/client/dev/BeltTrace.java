@@ -15,7 +15,7 @@ import com.skottie.justbelts.conveyor.BeltRoute;
 import com.skottie.justbelts.conveyor.BeltShape;
 import com.skottie.justbelts.conveyor.BeltBlock;
 import com.skottie.justbelts.conveyor.CargoLiftBlock;
-import com.skottie.justbelts.conveyor.JunctionBlock;
+import com.skottie.justbelts.conveyor.JunctionSides;
 import com.skottie.justbelts.conveyor.LiftPart;
 import com.skottie.justbelts.dev.DevEnvironment;
 import com.skottie.justbelts.port.CargoPortBlock;
@@ -159,7 +159,7 @@ public final class BeltTrace {
             LiftPart part = state.getValue(CargoLiftBlock.PART);
             return part == LiftPart.INLET || part == LiftPart.OUTLET;
         }
-        return state.isSolidRender() || state.getBlock() instanceof CargoPortBlock || state.getBlock() instanceof JunctionBlock;
+        return state.isSolidRender() || state.getBlock() instanceof CargoPortBlock || state.getBlock() instanceof JunctionSides;
     }
 
     /** Moves the player to a straight, level belt nearby. */

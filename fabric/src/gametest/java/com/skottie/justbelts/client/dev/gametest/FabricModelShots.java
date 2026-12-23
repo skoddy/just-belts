@@ -35,11 +35,14 @@ public final class FabricModelShots implements FabricClientGameTest {
             new View("overview", 2, 7, -5, -50, 42),
             new View("close", 6, 0.5, -1.5, -27, 42),
             new View("tiers", 2, 3.5, -2.5, -33, 31),
-            new View("junctions", 10, 4, -3, -21, 33),
-            new View("close_splitter", 11, 1, -1.5, -39, 33),
             new View("close_lift", 16, 1, -2, -34, 17),
             new View("close_ports", 16, 1, 3.5, -30, 28),
-            new View("slopes", 3, 3, 9, -35, 34));
+            new View("slopes", 3, 3, 9, -35, 34),
+            // signs on the west and north, then on the east and south sides, and from afar
+            new View("signs", 14, 1.5, 10.5, -32, 22),
+            new View("signs_crossing", 23, 1.5, 10.5, -32, 22),
+            new View("signs_back", 26, 1.5, 17.2, 135, 22),
+            new View("signs_far", 13, 3, 0, -15, 14));
     /** Same timing as the NeoForge structure tour. */
     private static final int NOON = 6000;
     private static final int MIDNIGHT = 18000;
@@ -47,7 +50,7 @@ public final class FabricModelShots implements FabricClientGameTest {
     private static final int VIEW_TICKS = 350;
     private static final int SETTLE_TICKS = 20;
     /** Same order as in {@code ItemShot}. */
-    private static final List<Supplier<? extends Item>> ITEMS = List.of(ModItems.SPLITTER, ModItems.MERGER, ModItems.FILTER_SPLITTER,
+    private static final List<Supplier<? extends Item>> ITEMS = List.of(ModItems.CARGO_JUNCTION, ModItems.CARGO_SHREDDER, ModItems.CARGO_SENSOR,
             ModItems.CARGO_LIFT, ModItems.CARGO_PORT, ModItems.SIMPLE_BELT);
     /** Same distance as in {@code TestStructureCommand}. */
     private static final int AHEAD = 4;

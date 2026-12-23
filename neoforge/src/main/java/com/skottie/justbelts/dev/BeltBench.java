@@ -36,6 +36,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -43,7 +44,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * Benchmark for the server tick time. Compares an empty level with one containing {@code count} belts or ports. Run
  * with {@code /justbelts-dev bench <count> <mix>} or headless with {@code ./gradlew runBench}. Results are written to
  * {@code bench-results.txt}.
- * <p>Each 9x9 tile contains either a belt loop or eight chest-to-chest lines.
+ * <p>Each 9x9 tile contains either a belt loop, eight chest-to-chest lines or a loop with splitters and mergers.
  */
 public final class BeltBench {
     /** {@code <count>:<mix>}, runs only the benchmark on the GameTest server. */
@@ -63,10 +64,12 @@ public final class BeltBench {
     private BeltBench() {
     }
 
-    /** One tile has 24 belts or 16 ports. */
+    /** One tile has 24 belts, 16 ports or 27 belts with 6 junctions. */
     private enum Kind {
         BELT(24),
-        PORT(16);
+        PORT(16),
+        /** Counts belts. */
+        JUNCTION(27);
 
         private final int perTile;
 
@@ -78,6 +81,8 @@ public final class BeltBench {
     private static final int LOOP_RADIUS = 3;
     /** Half full, so it keeps moving. */
     private static final int LOOP_CARGO = 36;
+    /** Half full, a full one could stand. */
+    private static final int JUNCTION_CARGO = 14;
     private static final int[] LINE_ROWS = {-4, -3, -2, -1, 1, 2, 3, 4};
 
     /** Share of each kind. */
@@ -86,7 +91,8 @@ public final class BeltBench {
         BELTS(Map.of(Kind.BELT, 1.0)),
         /** Counts ports. */
         PORTS(Map.of(Kind.PORT, 1.0)),
-        LOGISTICS(Map.of(Kind.BELT, 0.8, Kind.PORT, 0.2));
+        LOGISTICS(Map.of(Kind.BELT, 0.8, Kind.PORT, 0.2)),
+        JUNCTIONS(Map.of(Kind.JUNCTION, 0.8, Kind.PORT, 0.2));
 
         private final Map<Kind, Double> shares;
 
@@ -187,6 +193,7 @@ public final class BeltBench {
         private final List<BlockPos> targets = new ArrayList<>();
         private int age;
         private int tileCount;
+        private int junctions;
 
         Run(ServerLevel level, BlockPos origin, int count, Mix mix, Consumer<String> report, Runnable done) {
             this.level = level;
@@ -237,6 +244,7 @@ public final class BeltBench {
                     int here = switch (entry.getKey()) {
                         case BELT -> placeLoop(center, Math.min(left, Kind.BELT.perTile));
                         case PORT -> placeLines(center, Math.min(left, Kind.PORT.perTile));
+                        case JUNCTION -> placeJunctions(center);
                     };
                     left -= here;
                 }
@@ -249,8 +257,51 @@ public final class BeltBench {
                 level.setBlockAndUpdate(pos, ModBlocks.SIMPLE_BELT.get().defaultBlockState()
                         .setValue(BeltBlock.FACING, ringFacing(center, pos)));
             }
-            feedLoop(center.offset(-LOOP_RADIUS, 0, -LOOP_RADIUS));
+            feedLoop(center.offset(-LOOP_RADIUS, 0, -LOOP_RADIUS), LOOP_CARGO);
             return blocks;
+        }
+
+        /**
+         * A loop with two shortcuts that meet in the middle, always a whole tile:
+         * <pre>
+         * > > > S > > v
+         * ^     v     v
+         * ^     v     v
+         * ^     M < < S
+         * M < < S     v
+         * ^     v     v
+         * ^ < < M < < <
+         * </pre>
+         */
+        private int placeJunctions(BlockPos center) {
+            for (int step = 0; step < 8 * LOOP_RADIUS; step++) {
+                BlockPos pos = center.offset(ringX(step), 0, ringZ(step));
+                belt(pos, ringFacing(center, pos));
+            }
+            belt(center.north(2), Direction.SOUTH);
+            belt(center.north(), Direction.SOUTH);
+            belt(center.east(2), Direction.WEST);
+            belt(center.east(), Direction.WEST);
+            belt(center.south(2), Direction.SOUTH);
+            belt(center.south().west(), Direction.WEST);
+            belt(center.south().west(2), Direction.WEST);
+            junction(center.north(3), TestStructures.splitter(Direction.EAST));
+            junction(center.east(3), TestStructures.splitter(Direction.SOUTH));
+            junction(center, TestStructures.merger(Direction.SOUTH));
+            junction(center.south(), TestStructures.splitter(Direction.SOUTH));
+            junction(center.south().west(3), TestStructures.merger(Direction.NORTH));
+            junction(center.south(3), TestStructures.merger(Direction.WEST));
+            feedLoop(center.offset(-LOOP_RADIUS, 0, -LOOP_RADIUS), JUNCTION_CARGO);
+            return Kind.JUNCTION.perTile;
+        }
+
+        private void belt(BlockPos pos, Direction facing) {
+            level.setBlockAndUpdate(pos, ModBlocks.SIMPLE_BELT.get().defaultBlockState().setValue(BeltBlock.FACING, facing));
+        }
+
+        private void junction(BlockPos pos, BlockState junction) {
+            level.setBlockAndUpdate(pos, junction);
+            junctions++;
         }
 
         private int placeLines(BlockPos center, int ports) {
@@ -311,12 +362,12 @@ public final class BeltBench {
             return Direction.NORTH;
         }
 
-        private void feedLoop(BlockPos start) {
+        private void feedLoop(BlockPos start, int cargo) {
             BeltManager manager = BeltManager.get(level);
             BeltStore.of(manager).graph().addFeedPoint(start.asLong());
             // stops if the loop is cleared while filling
             TestStructures.feedBelt(manager, start.asLong(),
-                    new ArrayDeque<>(Collections.nCopies(LOOP_CARGO, manager.items().idOf(ItemKey.of(Items.COBBLESTONE)))));
+                    new ArrayDeque<>(Collections.nCopies(cargo, manager.items().idOf(ItemKey.of(Items.COBBLESTONE)))));
         }
 
         private void finish() {
@@ -326,9 +377,9 @@ public final class BeltBench {
                 arrived += Math.max(0, TestStructures.count(level, target));
             }
             BeltManager manager = BeltManager.get(level);
-            String result = String.format(Locale.ROOT, "%s %s: %d belts, %d ports, %d tiles, %d chunks, %d items arrived | empty %.2f ms | loaded avg %.2f ms, p50 %.2f, p95 %.2f, max %.2f",
+            String result = String.format(Locale.ROOT, "%s %s: %d belts, %d ports, %d junctions, %d tiles, %d chunks, %d items arrived, %d lines awake | empty %.2f ms | loaded avg %.2f ms, p50 %.2f, p95 %.2f, max %.2f",
                     DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").format(LocalDateTime.now()), mix.id(), BeltStore.of(manager).count(),
-                    PortStore.of(manager).count(), tileCount, last == null ? 0 : last.chunks.size(), arrived,
+                    PortStore.of(manager).count(), junctions, tileCount, last == null ? 0 : last.chunks.size(), arrived, BeltStore.of(manager).graph().awakeLines(),
                     average(empty), average(loaded), percentile(loaded, 0.50), percentile(loaded, 0.95), percentile(loaded, 1));
             report.accept(result);
             JustBelts.LOGGER.info("[bench] {}", result);

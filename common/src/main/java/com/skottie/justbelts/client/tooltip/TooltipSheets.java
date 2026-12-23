@@ -9,9 +9,6 @@ import net.minecraft.network.chat.Component;
 /** Content of an item tooltip: facts and controls. */
 public final class TooltipSheets {
     public static final int GRAY = TooltipParts.GRAY;
-    public static final String[] OUTPUTS = Pictograms.OUTPUTS;
-    public static final String[] INPUTS = Pictograms.INPUTS;
-    public static final String[] FUNNEL = Pictograms.FUNNEL;
     public static final String[] IN = Pictograms.IN;
     public static final String[] OUT = Pictograms.OUT;
     public static final String[] LIFT = Pictograms.LIFT;
