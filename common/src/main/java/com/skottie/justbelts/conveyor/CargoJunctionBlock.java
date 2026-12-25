@@ -6,22 +6,18 @@ import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
 
-import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.filter.FilterKeys;
 import com.skottie.justbelts.platform.StateChangeAware;
 import com.skottie.linecore.JunctionRule;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
@@ -234,14 +230,6 @@ public class CargoJunctionBlock extends Block implements StateChangeAware, Junct
             CargoJunctionMenu.open(serverPlayer, pos);
         }
         return InteractionResult.SUCCESS;
-    }
-
-    /** With one of the mod's blocks in hand, use builds instead of opening the screen. */
-    @Override
-    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
-            BlockHitResult hit) {
-        boolean builds = BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals(JustBelts.MODID);
-        return builds ? InteractionResult.PASS : super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
 
     @Override

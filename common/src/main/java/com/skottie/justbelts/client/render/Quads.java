@@ -29,9 +29,15 @@ public final class Quads {
      */
     public static void blockBox(PoseStack.Pose pose, VertexConsumer buffer, int light, TextureAtlasSprite sprite, float[] shade, float x0, float y0,
             float z0, float x1, float y1, float z1) {
+        tintedBox(pose, buffer, light, sprite, 0xFFFFFFFF, shade, x0, y0, z0, x1, y1, z1);
+    }
+
+    /** {@link #blockBox} in a color (ARGB). */
+    public static void tintedBox(PoseStack.Pose pose, VertexConsumer buffer, int light, TextureAtlasSprite sprite, int color, float[] shade, float x0,
+            float y0, float z0, float x1, float y1, float z1) {
         int[] colors = new int[6];
         for (int face = 0; face < colors.length; face++) {
-            colors[face] = ARGB.gray(shade[face]);
+            colors[face] = ARGB.multiply(color, ARGB.gray(shade[face]));
         }
         box(pose, buffer, light, sprite, colors, x0, y0, z0, x1, y1, z1);
     }

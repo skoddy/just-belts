@@ -49,6 +49,7 @@ public final class ModGameTests {
             ConveyorTests.register();
             BeltUpgradeTests.register();
             PortTests.register();
+            TankTests.register();
             EntranceRouteTests.register();
             JunctionTests.register();
             CargoJunctionTests.register();

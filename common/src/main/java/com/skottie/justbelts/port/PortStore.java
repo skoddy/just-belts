@@ -27,7 +27,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 
 /**
- * All cargo ports of a level. A port connects a belt to an inventory through {@link ItemStores}.
+ * All cargo ports of a level. A port connects a belt to an inventory or tank through {@link ItemStores}.
  * <p>The belt decides the direction: running into the store makes it an input, coming from the store an output. The
  * port uses one face of the store ({@link #accessAt}), by default the one it is attached to. Each face can only be used
  * by one port. Without a free face it stays idle until the player selects one.
@@ -264,7 +264,7 @@ public final class PortStore extends EntryStore {
         return true;
     }
 
-    /** Whether the block has an inventory on any side. Required for placing a port. */
+    /** Whether the block has an inventory or a tank on any side. Required for placing a port. */
     public static boolean hasInventory(Level level, BlockPos store) {
         if (ItemStores.INSTANCE.present(level, store, null)) {
             return true;
@@ -514,6 +514,10 @@ public final class PortStore extends EntryStore {
     private void pump(int id) {
         waitingForRoom[id] = false;
         if (!isLive(id) || role(id) != PortRole.OUTPUT || !feeding[id]) {
+            return;
+        }
+        if (ItemStores.INSTANCE.busy()) {
+            later(id, 1);
             return;
         }
         ItemStore from = store(id);

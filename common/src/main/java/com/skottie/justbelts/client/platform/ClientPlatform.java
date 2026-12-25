@@ -6,7 +6,9 @@ import org.jspecify.annotations.Nullable;
 
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.skottie.justbelts.client.render.TankLook;
 import com.skottie.justbelts.platform.Services;
+import com.skottie.justbelts.platform.TankContent;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -49,6 +51,8 @@ public interface ClientPlatform {
     void submitPictureInPicture(GuiGraphicsExtractor graphics, PictureInPictureRenderState state);
 
     @Nullable ScreenRectangle scissor(GuiGraphicsExtractor graphics);
+
+    TankLook tankLook(TankContent content);
 
     /** Private in vanilla. */
     RenderPipeline.Snippet debugFilledSnippet();

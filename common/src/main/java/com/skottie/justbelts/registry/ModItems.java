@@ -7,6 +7,7 @@ import com.skottie.justbelts.conveyor.BeltItem;
 import com.skottie.justbelts.conveyor.CargoJunctionItem;
 import com.skottie.justbelts.conveyor.CargoLiftItem;
 import com.skottie.justbelts.conveyor.CargoSensorItem;
+import com.skottie.justbelts.platform.TankPackageItem;
 import com.skottie.justbelts.port.CargoPortItem;
 
 import net.minecraft.core.registries.Registries;
@@ -36,8 +37,13 @@ public final class ModItems {
     public static final RegistryEntry<Item, CargoPortItem> CARGO_PORT = registerItem("cargo_port",
             properties -> new CargoPortItem(ModBlocks.CARGO_PORT.get(), properties.useBlockDescriptionPrefix()));
 
-    /** Not released yet: no recipe and not in the creative tab, only commands give them. */
-    public static final List<RegistryEntry<Item, ? extends Item>> HIDDEN = List.of(CARGO_SHREDDER, CARGO_SENSOR);
+    public static final RegistryEntry<Item, TankPackageItem> TANK_PACKAGE = registerItem("tank_package", TankPackageItem::new);
+
+    /**
+     * No recipe and not in the creative tab, only commands give them. Not released yet, except for the tank package,
+     * which only exists on belts.
+     */
+    public static final List<RegistryEntry<Item, ? extends Item>> HIDDEN = List.of(CARGO_SHREDDER, CARGO_SENSOR, TANK_PACKAGE);
 
     static {
         ModBlocks.OLD_JUNCTIONS.forEach(name -> ITEMS.alias(name, CARGO_JUNCTION));

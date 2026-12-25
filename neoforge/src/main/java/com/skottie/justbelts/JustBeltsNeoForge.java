@@ -82,7 +82,7 @@ public class JustBeltsNeoForge {
 
     /** Skips the block's interaction but still uses the item ({@link ConveyorInteraction}). */
     private static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (ConveyorInteraction.skipsBlockUse(event.getItemStack())) {
+        if (ConveyorInteraction.skipsBlockUse(event.getItemStack(), event.getLevel().getBlockState(event.getPos()), event.getHitVec())) {
             event.setUseBlock(TriState.FALSE);
         }
     }

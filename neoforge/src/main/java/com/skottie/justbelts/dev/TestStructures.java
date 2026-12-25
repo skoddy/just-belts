@@ -11,6 +11,7 @@ import java.util.function.Supplier;
 
 import org.jspecify.annotations.Nullable;
 
+import com.skottie.justbelts.common.Parcel;
 import com.skottie.justbelts.conveyor.BeltStore;
 import com.skottie.justbelts.filter.ItemFilter;
 import com.skottie.justbelts.JustBelts;
@@ -25,6 +26,7 @@ import com.skottie.justbelts.dev.creative.CreativeBlocks;
 import com.skottie.justbelts.dev.creative.CreativeItemSourceBlockEntity;
 import com.skottie.justbelts.manager.BeltManager;
 import com.skottie.justbelts.platform.ItemKey;
+import com.skottie.justbelts.platform.TankContent;
 import com.skottie.justbelts.port.PortStore;
 import com.skottie.justbelts.port.CargoPortSide;
 import com.skottie.justbelts.port.CargoPortBlock;
@@ -32,7 +34,9 @@ import com.skottie.justbelts.registry.ModBlocks;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.FrontAndTop;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -42,8 +46,10 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ComparatorBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 
 /** Test structures for {@code /justbelts-test place <name>} and the GameTests. All extend to the east. */
@@ -138,6 +144,7 @@ public final class TestStructures {
             Map.entry("sensor", TestStructures::placeSensor),
             Map.entry("port_stacks", TestStructures::placePortStacks),
             Map.entry("cargo_ports", TestStructures::placeCargoPorts),
+            Map.entry("tank_packages", TestStructures::placeTankPackages),
             Map.entry("port_furnace", TestStructures::placePortFurnace),
             Map.entry("port_taken_face", TestStructures::placePortTakenFace),
             Map.entry("creative_blocks", TestStructures::placeCreativeBlocks),
@@ -158,6 +165,44 @@ public final class TestStructures {
     private static void placeBeltLoop(ServerLevel level, BlockPos pos) {
         layLoop(level, pos, ModBlocks.SIMPLE_BELT.get(), BELT_LOOP_WIDTH, BELT_LOOP_DEPTH);
         loadBelt(level, pos, 4);
+    }
+
+    private static final int TANK_LINE = 8;
+    private static final List<Integer> TANK_AMOUNTS = List.of(1, 8, 16, 32, 40, 64);
+    /** Registry and names, those of a missing mod are left out. */
+    private static final Map<String, List<String>> TANK_CONTENTS = Map.of("minecraft:fluid", List.of("minecraft:water", "minecraft:lava"),
+            "mekanism:chemical", List.of("mekanism:hydrogen", "mekanism:oxygen", "mekanism:chlorine", "mekanism:ethene", "mekanism:gold", "mekanism:dirty_iron"));
+
+    /** A row of waiting packages per fluid and gas, from little to much, and a running line of full ones beside them. */
+    private static void placeTankPackages(ServerLevel level, BlockPos pos) {
+        BlockPos source = pos.south(TANK_AMOUNTS.size() + 1);
+        layLine(level, source.east(2), Direction.EAST, TANK_LINE, ModBlocks.SIMPLE_BELT.get());
+        level.setBlockAndUpdate(source.east(TANK_LINE + 3), CreativeBlocks.VOID.get().defaultBlockState());
+        level.setBlockAndUpdate(source.east(TANK_LINE + 2), portBelt(Direction.EAST, Direction.EAST));
+        level.setBlockAndUpdate(source, CreativeBlocks.SOURCE.get().defaultBlockState());
+        level.setBlockAndUpdate(source.east(), portBelt(Direction.EAST, Direction.WEST));
+        PortStore.in(level).setTake(source.east(), Parcel.MAX_COUNT);
+        if (level.getBlockEntity(source) instanceof CreativeItemSourceBlockEntity creative) {
+            creative.setFluid(FluidResource.of(Fluids.WATER));
+        }
+        BeltManager manager = BeltManager.get(level);
+        int row = 0;
+        for (String registry : TANK_CONTENTS.keySet().stream().sorted().toList().reversed()) {
+            for (String name : TANK_CONTENTS.get(registry)) {
+                TankContent content = new TankContent(Identifier.parse(registry), Identifier.parse(name), DataComponentPatch.EMPTY);
+                if (!content.exists(level.registryAccess())) {
+                    continue;
+                }
+                for (int column = 0; column < TANK_AMOUNTS.size(); column++) {
+                    BlockPos at = pos.offset(2 * row, 0, column);
+                    // placed again, the old package would stay on the belt
+                    level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+                    layLine(level, at, Direction.WEST, 1, ModBlocks.SIMPLE_BELT.get());
+                    BeltStore.of(manager).graph().putAt(at.asLong(), 128, Parcel.of(manager.items().idOf(ItemKey.of(content)), TANK_AMOUNTS.get(column)));
+                }
+                row++;
+            }
+        }
     }
 
     private static void placeBeltTiers(ServerLevel level, BlockPos pos) {

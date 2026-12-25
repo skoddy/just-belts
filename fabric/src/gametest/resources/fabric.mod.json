@@ -9,13 +9,18 @@
     "fabric-gametest": [
       "com.skottie.justbelts.dev.gametest.FabricSmokeTests"
     ],
+    "jei_mod_plugin": [
+      "com.skottie.justbelts.client.dev.gametest.JeiProbe"
+    ],
     "fabric-client-gametest": [
       "com.skottie.justbelts.client.dev.gametest.FabricClientShots",
       "com.skottie.justbelts.client.dev.gametest.FabricJunctionShots",
       "com.skottie.justbelts.client.dev.gametest.FabricModelShots",
       "com.skottie.justbelts.client.dev.gametest.FabricPortShots",
       "com.skottie.justbelts.client.dev.gametest.FabricShredderShots",
-      "com.skottie.justbelts.client.dev.gametest.FabricSensorShots"
+      "com.skottie.justbelts.client.dev.gametest.FabricSensorShots",
+      "com.skottie.justbelts.client.dev.gametest.FabricTankShots",
+      "com.skottie.justbelts.client.dev.gametest.FabricReiShots"
     ]
   },
   "depends": {

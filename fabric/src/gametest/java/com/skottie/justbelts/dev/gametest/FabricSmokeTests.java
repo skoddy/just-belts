@@ -18,6 +18,8 @@ import com.skottie.justbelts.manager.BeltManager;
 import com.skottie.justbelts.platform.FabricItemStores;
 import com.skottie.justbelts.platform.ItemKey;
 import com.skottie.justbelts.platform.ItemStore;
+import com.skottie.justbelts.platform.TankContent;
+import com.skottie.justbelts.platform.Tanks;
 import com.skottie.justbelts.port.CargoPortBlock;
 import com.skottie.justbelts.port.CargoPortSide;
 import com.skottie.justbelts.port.PortRole;
@@ -32,10 +34,13 @@ import com.skottie.linecore.TransportLine;
 import eu.pb4.common.protection.api.CommonProtection;
 import eu.pb4.common.protection.api.ProtectionProvider;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.fabricmc.fabric.api.transfer.v1.fluid.base.SingleFluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.base.CombinedStorage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -44,6 +49,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
@@ -64,6 +70,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -192,11 +199,13 @@ public final class FabricSmokeTests {
         helper.assertBlockProperty(beltChest.west(), BeltBlock.PORT, CargoPortSide.towards(Direction.EAST));
         helper.setBlock(chest, Blocks.AIR);
         helper.setBlock(beltChest, Blocks.AIR);
-        helper.assertBlockNotPresent(ModBlocks.CARGO_PORT.get(), chest.west());
-        helper.assertBlockProperty(beltChest.west(), BeltBlock.PORT, CargoPortSide.NONE);
-        helper.assertItemEntityPresent(ModItems.CARGO_PORT.get(), chest.west(), 1.5);
-        helper.assertItemEntityPresent(ModItems.CARGO_PORT.get(), beltChest.west(), 1.5);
-        helper.succeed();
+        helper.runAfterDelay(2, () -> {
+            helper.assertBlockNotPresent(ModBlocks.CARGO_PORT.get(), chest.west());
+            helper.assertBlockProperty(beltChest.west(), BeltBlock.PORT, CargoPortSide.NONE);
+            helper.assertItemEntityPresent(ModItems.CARGO_PORT.get(), chest.west(), 1.5);
+            helper.assertItemEntityPresent(ModItems.CARGO_PORT.get(), beltChest.west(), 1.5);
+            helper.succeed();
+        });
     }
 
     @GameTest(structure = AREA, maxTicks = 600)
@@ -244,6 +253,67 @@ public final class FabricSmokeTests {
         helper.assertValueEqual(store.extract(ItemStore.ANY_SLOT, iron, 64, false), 2, "two left");
         helper.assertValueEqual(store.insert(iron, 30, true, true), 30, "room for thirty");
         helper.assertValueEqual(chest.countItem(Items.IRON_INGOT), 32, "in the chest");
+        helper.succeed();
+    }
+
+    /** Another mod can change its block in the middle of a transaction, which the port next to it hears of at once. */
+    @GameTest(structure = AREA)
+    public void portWaitsWhileAnotherModMovesSomething(GameTestHelper helper) {
+        BlockPos chest = new BlockPos(2, 1, 4);
+        helper.setBlock(chest, Blocks.CHEST);
+        helper.setBlock(chest.east(), ModBlocks.SIMPLE_BELT.get().defaultBlockState().setValue(BeltBlock.FACING, Direction.EAST)
+                .setValue(BeltBlock.PORT, CargoPortSide.towards(Direction.WEST)));
+        try (Transaction transaction = Transaction.openOuter()) {
+            helper.getBlockEntity(chest, ChestBlockEntity.class).setItem(0, new ItemStack(Items.IRON_INGOT));
+            helper.getLevel().updateNeighborsAt(helper.absolutePos(chest), Blocks.CHEST);
+            transaction.commit();
+        }
+        helper.assertValueEqual(count(helper, chest), 1, "nothing taken yet");
+        helper.runAfterDelay(2, () -> {
+            helper.assertValueEqual(count(helper, chest), 0, "taken right after");
+            helper.succeed();
+        });
+    }
+
+    /** One package of a bucket, from one cauldron into the other. */
+    @GameTest(structure = AREA, maxTicks = 600)
+    public void portLineMovesFluids(GameTestHelper helper) {
+        BlockPos source = new BlockPos(0, 1, 4);
+        BlockPos target = source.east(5);
+        helper.setBlock(source, Blocks.LAVA_CAULDRON);
+        helper.setBlock(target, Blocks.CAULDRON);
+        helper.setBlock(source.east(), ModBlocks.CARGO_PORT.get().defaultBlockState().setValue(CargoPortBlock.FACING, Direction.EAST));
+        helper.setBlock(target.west(), ModBlocks.CARGO_PORT.get().defaultBlockState().setValue(CargoPortBlock.FACING, Direction.WEST));
+        BlockState belt = ModBlocks.SIMPLE_BELT.get().defaultBlockState().setValue(BeltBlock.FACING, Direction.EAST);
+        for (int step = 1; step <= 4; step++) {
+            BlockPos at = source.east(step);
+            Direction port = CargoPortBlock.portAt(helper.getBlockState(at));
+            helper.setBlock(at, port == null ? belt : belt.setValue(BeltBlock.PORT, CargoPortSide.towards(port.getOpposite())));
+        }
+        helper.succeedWhen(() -> {
+            helper.assertBlockPresent(Blocks.LAVA_CAULDRON, target);
+            helper.assertBlockPresent(Blocks.CAULDRON, source);
+        });
+    }
+
+    /** Fabric counts in droplets, packages in whole buckets. */
+    @GameTest
+    public void tankStoreMovesWholeBuckets(GameTestHelper helper) {
+        SingleFluidStorage tank = SingleFluidStorage.withFixedCapacity(FluidConstants.BUCKET * 7 / 2, () -> {
+        });
+        ItemStore store = FabricItemStores.ofFluids(tank);
+        ItemKey water = ItemKey.of(TankContent.of(Fluids.WATER));
+        helper.assertValueEqual(store.insert(water, 5, true, true), 0, "not all five fit");
+        helper.assertValueEqual(store.insert(water, 5, false, true), 3, "three do");
+        helper.assertValueEqual(tank.getAmount(), FluidConstants.BUCKET * 3, "in the tank");
+        helper.assertValueEqual(store.at(0), water, "water");
+        tank.amount = FluidConstants.BUCKET * 5 / 2;
+        helper.assertValueEqual(store.extract(0, water, 64, true), 2, "two whole buckets");
+        helper.assertValueEqual(tank.getAmount(), FluidConstants.BUCKET / 2, "half a bucket stays");
+        helper.assertValueEqual(store.extract(ItemStore.ANY_SLOT, water, 64, true), 0, "and is never taken");
+        helper.assertValueEqual(Tanks.INSTANCE.inside(new ItemStack(Items.LAVA_BUCKET)), TankContent.of(Fluids.LAVA), "in a bucket of lava");
+        helper.assertTrue(Tanks.INSTANCE.inside(new ItemStack(Items.BUCKET)) == null, "an empty bucket holds nothing");
+        helper.assertValueEqual(water.toStack(1).getHoverName(), Component.translatable("block.minecraft.water"), "its name");
         helper.succeed();
     }
 

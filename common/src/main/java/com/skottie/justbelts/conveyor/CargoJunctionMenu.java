@@ -3,9 +3,11 @@ package com.skottie.justbelts.conveyor;
 import java.util.Comparator;
 import java.util.List;
 
+import com.skottie.justbelts.common.Parcel;
 import com.skottie.justbelts.filter.FilterMenu;
 import com.skottie.justbelts.filter.ItemFilter;
 import com.skottie.justbelts.manager.BeltManager;
+import com.skottie.justbelts.manager.ItemPalette;
 import com.skottie.justbelts.registry.ModBlocks;
 import com.skottie.justbelts.registry.ModMenuTypes;
 import com.skottie.linecore.BeltGraph;
@@ -13,7 +15,6 @@ import com.skottie.linecore.JunctionRule;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -22,8 +23,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.DataSlot;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -47,7 +46,7 @@ public class CargoJunctionMenu extends FilterMenu {
     private final Player owner;
     /** Where the player looked when opening it, up in the screen. */
     private final Direction view;
-    /** Item id plus one of what each lane is stuck with, in two halves because a data slot holds 16 bits. */
+    /** Palette id of what each lane is stuck with, in two halves because a data slot holds 16 bits. */
     private final DataSlot[] stuck = new DataSlot[4];
 
     /** Client side. */
@@ -84,9 +83,9 @@ public class CargoJunctionMenu extends FilterMenu {
         for (int lane = 0; lane < 2; lane++) {
             // without lanes the first one stands for all
             int cargo = lane > 0 && rule() != JunctionRule.CROSSING ? BeltGraph.NO_CARGO : BeltStore.of(manager).graph().waiting(pos.asLong(), lane, STUCK);
-            int item = cargo == BeltGraph.NO_CARGO ? 0 : BuiltInRegistries.ITEM.getId(manager.items().stack(cargo).getItem()) + 1;
-            stuck[2 * lane].set(item & 0xFFFF);
-            stuck[2 * lane + 1].set(item >>> 16);
+            int kind = cargo == BeltGraph.NO_CARGO ? ItemPalette.EMPTY : Parcel.kind(cargo);
+            stuck[2 * lane].set(kind & 0xFFFF);
+            stuck[2 * lane + 1].set(kind >>> 16);
         }
     }
 
@@ -96,10 +95,12 @@ public class CargoJunctionMenu extends FilterMenu {
         super.broadcastChanges();
     }
 
-    /** What the junction is stuck with, {@link Items#AIR} without anything. In a crossing the lane from north to south is 1. */
-    public Item stuckWith(int lane) {
-        int item = (stuck[2 * lane + 1].get() & 0xFFFF) << 16 | stuck[2 * lane].get() & 0xFFFF;
-        return item == 0 ? Items.AIR : BuiltInRegistries.ITEM.byId(item - 1);
+    /**
+     * Id in the level's palette of what the junction is stuck with, {@link ItemPalette#EMPTY} without anything. In a
+     * crossing the lane from north to south is 1.
+     */
+    public int stuckWith(int lane) {
+        return (stuck[2 * lane + 1].get() & 0xFFFF) << 16 | stuck[2 * lane].get() & 0xFFFF;
     }
 
     /** Nothing connected if the block is gone. */

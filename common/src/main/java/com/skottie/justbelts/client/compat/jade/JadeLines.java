@@ -7,6 +7,8 @@ import com.skottie.justbelts.compat.jade.JadeData;
 import com.skottie.justbelts.compat.jade.JadeTexts;
 import com.skottie.justbelts.conveyor.BeltBlock;
 import com.skottie.justbelts.conveyor.CargoJunctionBlock;
+import com.skottie.justbelts.platform.ItemKey;
+import com.skottie.justbelts.platform.TankContent;
 import com.skottie.justbelts.port.CargoPortBlock;
 import com.skottie.justbelts.registry.ModBlocks;
 import com.skottie.justbelts.registry.ModItems;
@@ -130,6 +132,10 @@ public final class JadeLines {
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
             JadeData.BeltProvider.INSTANCE.decodeFromData(accessor).ifPresent(data -> {
                 for (ItemStack stack : data.cargo()) {
+                    if (ItemKey.of(stack).tank() != null) {
+                        line(tooltip, JadeTexts.AMOUNT, TankContent.amount(stack.getCount()), itemName(stack));
+                        continue;
+                    }
                     tooltip.add(stack.getCount() > 1 ? Component.translatable(JadeTexts.COUNT, stack.getCount(), itemName(stack)).withStyle(ChatFormatting.GRAY)
                             : itemName(stack));
                 }

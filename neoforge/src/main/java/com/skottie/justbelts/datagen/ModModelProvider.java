@@ -38,6 +38,7 @@ import net.minecraft.client.data.models.blockstates.BlockModelDefinitionGenerato
 import net.minecraft.client.data.models.blockstates.ConditionBuilder;
 import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
 import net.minecraft.client.data.models.model.ItemModelUtils;
+import net.minecraft.client.data.models.model.ModelLocationUtils;
 import net.minecraft.client.data.models.model.ModelTemplate;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.data.models.model.TextureSlot;
@@ -51,6 +52,7 @@ import net.minecraft.data.PackOutput;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 
 /** Block states and item models. Assembles the blocks from the model parts in {@code models/block}. */
@@ -105,6 +107,8 @@ public class ModModelProvider extends ModelProvider {
         shredder(blockModels, itemModels);
         itemModels.itemModelOutput.accept(ModItems.CARGO_SENSOR.get(), ItemModelUtils.composite(
                 ItemModelUtils.plainModel(JustBelts.id("block/cargo_sensor_item")), ItemModelUtils.plainModel(JustBelts.id("block/cargo_sensor_item_eyes"))));
+        // drawn as its content everywhere the mod shows it
+        itemModels.itemModelOutput.accept(ModItems.TANK_PACKAGE.get(), ItemModelUtils.plainModel(ModelLocationUtils.getModelLocation(Blocks.GLASS)));
         // dev blocks are plain cubes and not part of the release jar
         getKnownBlocks().filter(block -> ModBlocks.BLOCKS.entries().stream().noneMatch(entry -> block.is(entry.key())))
                 .forEach(block -> blockModels.createTrivialCube(block.value()));

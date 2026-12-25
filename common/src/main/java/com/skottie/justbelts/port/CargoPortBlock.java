@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -89,15 +90,21 @@ public class CargoPortBlock extends HorizontalDirectionalBlock {
         }
     }
 
-    /** Drops if the inventory behind it is gone. */
+    /** Drops a tick later if the inventory behind it is gone, because Mekanism's cardboard box deletes what drops while it takes a block. */
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean movedByPiston) {
         if (level instanceof ServerLevel server) {
             if (!PortStore.hasInventory(server, pos.relative(state.getValue(FACING).getOpposite()))) {
-                server.destroyBlock(pos, true);
-                return;
+                server.scheduleTick(pos, this, 1);
             }
             PortStore.in(server).relinkAt(pos);
+        }
+    }
+
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (!PortStore.hasInventory(level, pos.relative(state.getValue(FACING).getOpposite()))) {
+            level.destroyBlock(pos, true);
         }
     }
 

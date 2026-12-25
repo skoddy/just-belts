@@ -15,13 +15,13 @@ import com.skottie.justbelts.port.PortRole;
 import com.skottie.justbelts.port.PortStore;
 import com.skottie.justbelts.registry.ModBlocks;
 import com.skottie.justbelts.registry.ModItems;
-import com.skottie.linecore.BeltGraph;
 import com.skottie.linecore.TransportLine;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -168,7 +168,7 @@ public class BeltBlock extends HorizontalDirectionalBlock implements BreakAware,
                 : InteractionResult.PASS;
     }
 
-    /** Picks up an item from this block, or drops it if the inventory is full. */
+    /** Picks up a package from this block, or drops it if the inventory is full. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         Direction store = state.getValue(PORT).store();
@@ -181,11 +181,12 @@ public class BeltBlock extends HorizontalDirectionalBlock implements BreakAware,
         }
         if (level instanceof ServerLevel server) {
             BeltManager manager = BeltManager.get(server);
-            int cargo = BeltStore.of(manager).graph().take(pos.asLong());
-            if (cargo == BeltGraph.NO_CARGO) {
+            int[] cargo = BeltStore.of(manager).graph().cargoOn(pos.asLong());
+            // what comes from a tank can't be held
+            if (cargo.length == 0 || manager.items().key(cargo[0]).tank() != null) {
                 return InteractionResult.PASS;
             }
-            ItemStack stack = manager.items().stack(cargo);
+            ItemStack stack = manager.items().stack(BeltStore.of(manager).graph().take(pos.asLong()));
             manager.setDirty();
             if (!player.getInventory().add(stack)) {
                 Block.popResource(server, pos.above(), stack);
@@ -273,7 +274,7 @@ public class BeltBlock extends HorizontalDirectionalBlock implements BreakAware,
         return state.getBlock() instanceof BeltBlock ? state.getValue(PORT) : CargoPortSide.NONE;
     }
 
-    /** The store behind the port may be gone. In that case the port drops. A signal stops a belt with a sensor. */
+    /** The store behind the port may be gone. In that case the port drops a tick later ({@link CargoPortBlock}). A signal stops a belt with a sensor. */
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean movedByPiston) {
         Direction store = state.getValue(PORT).store();
@@ -282,11 +283,18 @@ public class BeltBlock extends HorizontalDirectionalBlock implements BreakAware,
         }
         if (level instanceof ServerLevel server && store != null) {
             if (!PortStore.hasInventory(server, pos.relative(store))) {
-                Block.popResource(server, pos, new ItemStack(ModBlocks.CARGO_PORT.get()));
-                server.setBlock(pos, state.setValue(PORT, CargoPortSide.NONE), Block.UPDATE_ALL);
-                return;
+                server.scheduleTick(pos, this, 1);
             }
             PortStore.in(server).relinkAt(pos);
+        }
+    }
+
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        Direction store = state.getValue(PORT).store();
+        if (store != null && !PortStore.hasInventory(level, pos.relative(store))) {
+            Block.popResource(level, pos, new ItemStack(ModBlocks.CARGO_PORT.get()));
+            level.setBlock(pos, state.setValue(PORT, CargoPortSide.NONE), Block.UPDATE_ALL);
         }
     }
 

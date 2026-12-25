@@ -3,8 +3,9 @@ package com.skottie.justbelts.filter;
 import org.jspecify.annotations.Nullable;
 
 import com.skottie.justbelts.JustBelts;
+import com.skottie.justbelts.platform.ItemKey;
+import com.skottie.justbelts.platform.TankContent;
 
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -12,23 +13,21 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
 
 /**
- * Sets or clears a filter slot. Only the item type matters, nothing is consumed.
+ * Sets or clears a filter slot. Only the type matters, nothing is consumed.
  * @param containerId ignored if this menu is no longer open
  * @param filter      filter index, for junctions the side
  * @param slot        slot in the filter, -1 for the first free one
- * @param item        {@link Items#AIR} clears the slot
+ * @param key         {@link ItemKey#EMPTY} clears the slot
  */
-public record FilterSlotPayload(int containerId, int filter, int slot, Item item) implements CustomPacketPayload {
+public record FilterSlotPayload(int containerId, int filter, int slot, ItemKey key) implements CustomPacketPayload {
     public static final Type<FilterSlotPayload> TYPE = new Type<>(JustBelts.id("filter_slot"));
     public static final StreamCodec<RegistryFriendlyByteBuf, FilterSlotPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, FilterSlotPayload::containerId,
             ByteBufCodecs.VAR_INT, FilterSlotPayload::filter,
             ByteBufCodecs.VAR_INT, FilterSlotPayload::slot,
-            ByteBufCodecs.registry(Registries.ITEM), FilterSlotPayload::item,
+            ItemFilter.SLOT_STREAM_CODEC, FilterSlotPayload::key,
             FilterSlotPayload::new);
 
     @Override
@@ -37,8 +36,9 @@ public record FilterSlotPayload(int containerId, int filter, int slot, Item item
     }
 
     public static void handle(FilterSlotPayload payload, ServerPlayer player) {
-        if (holder(player, payload.containerId(), payload.filter()) instanceof FilterMenu holder) {
-            run(player, holder, payload.filter(), payload.slot(), payload.item());
+        TankContent content = payload.key().tank();
+        if (holder(player, payload.containerId(), payload.filter()) instanceof FilterMenu holder && (content == null || content.exists(player.registryAccess()))) {
+            run(player, holder, payload.filter(), payload.slot(), payload.key());
         }
     }
 
@@ -52,13 +52,13 @@ public record FilterSlotPayload(int containerId, int filter, int slot, Item item
     }
 
     /** Applies the change, stores it and updates everyone who has the filter open. */
-    public static void run(Player player, FilterMenu holder, int filter, int slot, Item item) {
+    public static void run(Player player, FilterMenu holder, int filter, int slot, ItemKey key) {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
         ItemFilter before = holder.stored(level, filter);
-        int into = slot < 0 && item != Items.AIR && !before.matches(item) ? before.firstFree() : slot;
-        ItemFilter after = before.with(into, item);
+        int into = slot < 0 && !key.isEmpty() && !before.matches(key) ? before.firstFree() : slot;
+        ItemFilter after = before.with(into, key);
         if (!after.equals(before) && !holder.setFilter(player, filter, after)) {
             return;
         }

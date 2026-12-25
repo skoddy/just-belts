@@ -123,7 +123,10 @@ final class CargoJunctionTests {
             player.snapTo(player.getX(), player.getY(), player.getZ(), way.toYRot(), 30);
         }
 
-        /** Clicks the face of a block, {@code towards} moves the point from its middle to that edge. */
+        /**
+         * Clicks the face of a block, {@code towards} moves the point from its middle to that edge. Sneaks where the click
+         * would open a screen, but not to end a route, which it would cancel.
+         */
         void click(Item item, BlockPos at, Direction face, Direction towards) {
             if (!player.getMainHandItem().is(item)) {
                 player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item, 64));
@@ -133,8 +136,13 @@ final class CargoJunctionTests {
             if (towards != null) {
                 point = point.add(Vec3.atLowerCornerOf(towards.getUnitVec3i()).scale(0.3));
             }
-            player.gameMode.useItemOn(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND,
-                    new BlockHitResult(point, face, pos, false));
+            BlockHitResult hit = new BlockHitResult(point, face, pos, false);
+            BlockState state = helper.getBlockState(at);
+            boolean sneaking = player.isShiftKeyDown();
+            boolean screen = state.getBlock() instanceof CargoJunctionBlock || state.getBlock() instanceof CargoPortBlock || BeltBlock.hitsPort(state, pos, hit);
+            player.setShiftKeyDown(sneaking || screen && !player.getMainHandItem().has(ModDataComponents.BELT_START.get()));
+            player.gameMode.useItemOn(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+            player.setShiftKeyDown(sneaking);
         }
 
         void click(Item item, BlockPos at, Direction face) {

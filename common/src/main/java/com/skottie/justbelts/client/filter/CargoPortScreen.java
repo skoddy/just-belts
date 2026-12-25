@@ -1,9 +1,11 @@
 package com.skottie.justbelts.client.filter;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
 
+import com.skottie.justbelts.platform.TankContent;
 import com.skottie.justbelts.port.CargoPortMenu;
 import com.skottie.justbelts.port.PortStore;
 
@@ -13,6 +15,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Cargo port screen: the store with the face to use. Output ports also have a filter, the stack size and the inventory. Whether a
@@ -50,6 +55,13 @@ public class CargoPortScreen extends FilterWindowScreen<CargoPortMenu> {
         if (scene != null && scene.chooseable(face)) {
             menuButton(CargoPortMenu.accessButton(face == menu.access() ? PortStore.NO_ACCESS : face));
         }
+    }
+
+    /** The item's name, because some mods fill in parts of it only there, like the wood of Sophisticated Storage's chests. */
+    private static Component storeName(Level level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        ItemStack stack = state.getCloneItemStack(level, pos, false);
+        return stack.isEmpty() ? state.getBlock().getName() : stack.getHoverName();
     }
 
     private void resetView() {
@@ -145,7 +157,7 @@ public class CargoPortScreen extends FilterWindowScreen<CargoPortMenu> {
             return;
         }
         BlockPos storePos = menu.pos().relative(scene.gate().getOpposite());
-        Component store = minecraft.level.getBlockState(storePos).getBlock().getName();
+        Component store = storeName(minecraft.level, storePos);
         view.extract(graphics, font, leftPos, topPos, menu.input() ? PICTURE_WIDTH : BESIDE_FILTER, scene, storePos, mouseX, mouseY);
         graphics.text(font, store, leftPos + PICTURE_X + 4, topPos + PICTURE_Y + 4, STORE_NAME, false);
     }
@@ -156,7 +168,8 @@ public class CargoPortScreen extends FilterWindowScreen<CargoPortMenu> {
         Component mode = FilterTexts.text(menu.exact() ? "stack.mode.exactly" : "stack.mode.up_to");
         VanillaButton.extract(graphics, font, leftPos + CONTROLS_X, topPos + CONTROLS_Y, MODE_WIDTH, CONTROLS_HEIGHT, mode, mouseX, mouseY);
         if (STACK.over(leftPos, topPos, mouseX, mouseY) && menu.getCarried().isEmpty()) {
-            graphics.setTooltipForNextFrame(font, FilterTexts.text("stack.label"), mouseX, mouseY);
+            List<Component> tooltip = List.of(FilterTexts.text("stack.label"), FilterTexts.text("stack.tank", TankContent.amount(menu.take())));
+            graphics.setTooltipForNextFrame(font, tooltip, Optional.empty(), mouseX, mouseY);
         }
     }
 }
