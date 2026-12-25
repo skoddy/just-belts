@@ -8,6 +8,8 @@ import org.jspecify.annotations.Nullable;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.skottie.justbelts.client.render.TankLook;
+import com.skottie.justbelts.platform.TankContent;
 
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.model.loading.v1.ExtraModelKey;
@@ -15,6 +17,9 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.renderer.v1.Renderer;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
+import net.fabricmc.fabric.api.transfer.v1.client.fluid.FluidVariantRendering;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -124,6 +129,12 @@ public final class FabricClientPlatform implements ClientPlatform {
     @Override
     public @Nullable ScreenRectangle scissor(GuiGraphicsExtractor graphics) {
         return graphics.scissorStack.peek();
+    }
+
+    @Override
+    public TankLook tankLook(TankContent content) {
+        FluidVariant fluid = FluidVariant.of(content.fluid(), content.components());
+        return TankLook.ofFluid(content, FluidVariantRendering.getColor(fluid), FluidVariantAttributes.getLuminance(fluid));
     }
 
     @Override

@@ -1124,14 +1124,14 @@ public final class BeltStore extends EntryStore {
     }
 
     /**
-     * Drops the item where the belt was. {@link Block#popResource} drops nothing while NeoForge takes back a refused
+     * Drops the item where the belt was, the content of a tank is gone. {@link Block#popResource} drops nothing while NeoForge takes back a refused
      * block, and the package would be gone.
      */
     private void lost(long position, int distance, int cargo) {
         ServerLevel level = manager.level();
         BlockPos at = BlockPos.of(position);
         ItemStack stack = manager.items().stack(cargo);
-        if (!stack.isEmpty() && level.hasChunk(at.getX() >> 4, at.getZ() >> 4) && level.getGameRules().get(GameRules.BLOCK_DROPS)) {
+        if (!stack.isEmpty() && manager.items().key(cargo).tank() == null && level.hasChunk(at.getX() >> 4, at.getZ() >> 4) && level.getGameRules().get(GameRules.BLOCK_DROPS)) {
             ItemEntity item = new ItemEntity(level, at.getX() + 0.5, at.getY() + 0.375, at.getZ() + 0.5, stack);
             item.setDefaultPickUpDelay();
             level.addFreshEntity(item);

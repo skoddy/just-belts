@@ -27,7 +27,7 @@ repositories {
         forRepository { maven { url = 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven/' } }
         filter { includeGroup 'fuzs.forgeconfigapiport' }
     }
-    // Jade and JEI
+    // Jade, JEI, REI
     exclusiveContent {
         forRepository { maven { url = 'https://api.modrinth.com/maven' } }
         filter { includeGroup 'maven.modrinth' }
@@ -44,6 +44,9 @@ dependencies {
     // Optional integrations
     compileOnly "maven.modrinth:jade:${jade_version}"
     compileOnly "maven.modrinth:jei:${jei_version}"
+    compileOnly "maven.modrinth:rei:${rei_version}"
+    compileOnly "maven.modrinth:cloth-config:${cloth_config_version}"
+    compileOnly "maven.modrinth:architectury-api:${architectury_version}"
 
     testImplementation "org.junit.jupiter:junit-jupiter:${junit_version}"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"

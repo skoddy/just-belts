@@ -47,6 +47,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 /** Cargo ports between a belt and an item store. */
 final class PortTests {
@@ -64,6 +65,7 @@ final class PortTests {
 
     static void register() {
         ModGameTests.add("port_line_moves_everything_from_chest_to_chest", AREA, 600, PortTests::line);
+        ModGameTests.add("port_waits_while_another_mod_moves_something", AREA, 600, PortTests::busy);
         ModGameTests.add("port_role_follows_its_belt", AREA, 10, PortTests::roleByBelt);
         ModGameTests.add("port_without_a_store_behind_stays_neutral", AREA, 10, PortTests::noStore);
         ModGameTests.add("port_set_again_in_place_shows_its_role", AREA, 10, PortTests::setAgain);
@@ -96,6 +98,7 @@ final class PortTests {
         ModGameTests.add("port_menu_sets_and_empties_filter_slots", AREA, 10, PortTests::filterRules);
         ModGameTests.add("cargo_port_is_set_only_on_a_side_of_an_inventory", AREA, 5, PortTests::portNeedsAnInventory);
         ModGameTests.add("cargo_port_drops_when_its_store_is_broken", AREA, 5, PortTests::portDropsWithItsStore);
+        ModGameTests.add("cargo_port_stays_when_its_store_is_swapped", AREA, 5, PortTests::portStaysOnSwappedStore);
         ModGameTests.add("cargo_port_keeps_junctions_off_its_belt", AREA, 5, PortTests::junctionStaysOff);
     }
 
@@ -133,7 +136,7 @@ final class PortTests {
         helper.succeed();
     }
 
-    /** A port drops with its store, a belt in the same block stays. */
+    /** A port drops with its store, but not in the same moment. A belt in the same block stays. */
     private static void portDropsWithItsStore(GameTestHelper helper) {
         BlockPos chest = new BlockPos(4, 1, 2);
         BlockPos beltChest = new BlockPos(4, 1, 6);
@@ -145,14 +148,43 @@ final class PortTests {
         helper.assertBlockProperty(beltChest.west(), BeltBlock.PORT, CargoPortSide.towards(Direction.EAST));
         helper.setBlock(chest, Blocks.AIR);
         helper.setBlock(beltChest, Blocks.AIR);
-        helper.assertBlockNotPresent(ModBlocks.CARGO_PORT.get(), chest.west());
-        helper.assertItemEntityPresent(ModItems.CARGO_PORT.get(), chest.west(), 1.5);
-        helper.assertBlockPresent(ModBlocks.SIMPLE_BELT.get(), beltChest.west());
-        helper.assertBlockProperty(beltChest.west(), BeltBlock.PORT, CargoPortSide.NONE);
-        helper.assertItemEntityPresent(ModItems.CARGO_PORT.get(), beltChest.west(), 1.5);
-        helper.assertTrue(ports(helper).filterAt(helper.absolutePos(beltChest.west())) == PortStore.NO_FILTER
-                && ports(helper).accessAt(helper.absolutePos(beltChest.west())) == PortStore.NO_ACCESS, "the port is gone from the store");
-        helper.succeed();
+        helper.assertItemEntityNotPresent(ModItems.CARGO_PORT.get(), chest.west(), 1.5);
+        helper.assertItemEntityNotPresent(ModItems.CARGO_PORT.get(), beltChest.west(), 1.5);
+        helper.runAfterDelay(2, () -> {
+            helper.assertBlockNotPresent(ModBlocks.CARGO_PORT.get(), chest.west());
+            helper.assertItemEntityPresent(ModItems.CARGO_PORT.get(), chest.west(), 1.5);
+            helper.assertBlockPresent(ModBlocks.SIMPLE_BELT.get(), beltChest.west());
+            helper.assertBlockProperty(beltChest.west(), BeltBlock.PORT, CargoPortSide.NONE);
+            helper.assertItemEntityPresent(ModItems.CARGO_PORT.get(), beltChest.west(), 1.5);
+            helper.assertTrue(ports(helper).filterAt(helper.absolutePos(beltChest.west())) == PortStore.NO_FILTER
+                    && ports(helper).accessAt(helper.absolutePos(beltChest.west())) == PortStore.NO_ACCESS, "the port is gone from the store");
+            helper.succeed();
+        });
+    }
+
+    /** Another store in the same tick, like an upgrade that takes the block out first. */
+    private static void portStaysOnSwappedStore(GameTestHelper helper) {
+        BlockPos chest = new BlockPos(4, 1, 2);
+        BlockPos beltChest = new BlockPos(4, 1, 6);
+        helper.setBlock(chest, Blocks.CHEST);
+        helper.setBlock(beltChest, Blocks.CHEST);
+        port(helper, chest.west(), Direction.WEST);
+        port(helper, beltChest.west(), Direction.WEST);
+        belt(helper, beltChest.west(), Direction.WEST);
+        BlockPos output = helper.absolutePos(beltChest.west());
+        ports(helper).setTake(output, FED);
+        for (BlockPos store : List.of(chest, beltChest)) {
+            helper.setBlock(store, Blocks.AIR);
+            helper.setBlock(store, Blocks.BARREL);
+        }
+        helper.runAfterDelay(2, () -> {
+            helper.assertBlockPresent(ModBlocks.CARGO_PORT.get(), chest.west());
+            helper.assertBlockProperty(beltChest.west(), BeltBlock.PORT, CargoPortSide.towards(Direction.EAST));
+            helper.assertItemEntityNotPresent(ModItems.CARGO_PORT.get(), new BlockPos(4, 1, 4), 5);
+            helper.assertValueEqual(role(helper, beltChest.west()), PortRole.OUTPUT, "the port still takes items out");
+            helper.assertValueEqual(ports(helper).takeAt(output), FED, "the port's setting");
+            helper.succeed();
+        });
     }
 
     /** It would replace the belt and the port with it. */
@@ -229,6 +261,19 @@ final class PortTests {
             helper.assertValueEqual(count(helper, TARGET), FED, "everything arrived");
             helper.assertValueEqual(count(helper, SOURCE), 0, "the source is empty");
         });
+    }
+
+    /** A machine can change its block in the middle of a transaction, which the port next to it hears of at once. */
+    private static void busy(GameTestHelper helper) {
+        placeLine(helper, 0);
+        try (Transaction transaction = Transaction.openRoot()) {
+            helper.getBlockEntity(SOURCE, ChestBlockEntity.class).setItem(0, new ItemStack(Items.IRON_INGOT, FED));
+            helper.getLevel().updateNeighborsAt(helper.absolutePos(SOURCE), Blocks.CHEST);
+            helper.assertValueEqual(count(helper, SOURCE), FED, "nothing taken yet");
+            transaction.commit();
+        }
+        helper.runAfterDelay(2, () -> helper.assertTrue(count(helper, SOURCE) < FED, "goes on right after"));
+        helper.runAfterDelay(3, () -> helper.succeedWhen(() -> helper.assertValueEqual(count(helper, TARGET), FED, "everything arrived")));
     }
 
     /**
@@ -740,9 +785,11 @@ final class PortTests {
         helper.assertTrue(menu.exact(), "and the mode");
         helper.assertTrue(menu.stillValid(player), "open while the port is there");
         helper.setBlock(chest, Blocks.AIR);
-        helper.assertBlockPresent(ModBlocks.SIMPLE_BELT.get(), chest.west());
-        helper.assertFalse(menu.stillValid(player), "closed without the port");
-        helper.succeed();
+        helper.runAfterDelay(2, () -> {
+            helper.assertBlockPresent(ModBlocks.SIMPLE_BELT.get(), chest.west());
+            helper.assertFalse(menu.stillValid(player), "closed without the port");
+            helper.succeed();
+        });
     }
 
     /** The package size is sent as a menu button id. Only 1 to 64 is accepted. Saved with the port. */
@@ -820,19 +867,19 @@ final class PortTests {
         CargoPortMenu menu = new CargoPortMenu(1, player.getInventory(), at);
         helper.assertValueEqual(menu.filters(), 1, "one filter");
         helper.assertValueEqual(menu.slots.size(), 36, "no slots but the player's: the filter's slots are the window's");
-        FilterSlotPayload.run(player, menu, 0, -1, Items.IRON_INGOT);
-        FilterSlotPayload.run(player, menu, 0, -1, Items.IRON_INGOT);
-        FilterSlotPayload.run(player, menu, 0, 1, Items.IRON_INGOT);
+        FilterSlotPayload.run(player, menu, 0, -1, ItemKey.of(Items.IRON_INGOT));
+        FilterSlotPayload.run(player, menu, 0, -1, ItemKey.of(Items.IRON_INGOT));
+        FilterSlotPayload.run(player, menu, 0, 1, ItemKey.of(Items.IRON_INGOT));
         helper.assertValueEqual(manager.filters().filter(ports(helper).filterAt(at)), ItemFilter.of(Items.IRON_INGOT), "the same item is there once");
-        FilterSlotPayload.run(player, menu, 0, 3, Items.STONE);
-        ItemFilter both = new ItemFilter(List.of(Items.IRON_INGOT, Items.AIR, Items.AIR, Items.STONE));
+        FilterSlotPayload.run(player, menu, 0, 3, ItemKey.of(Items.STONE));
+        ItemFilter both = ItemFilter.of(Items.IRON_INGOT, Items.AIR, Items.AIR, Items.STONE);
         helper.assertValueEqual(manager.filters().filter(ports(helper).filterAt(at)), both, "stone in the slot it was put into");
         helper.assertValueEqual(new CargoPortMenu(2, player.getInventory(), at).shown(0), both, "a new menu shows it");
         helper.assertFalse(menu.setFilter(player, 1, both), "a filter the menu does not have is turned down");
-        FilterSlotPayload.run(player, menu, 0, 0, Items.AIR);
-        helper.assertValueEqual(manager.filters().filter(ports(helper).filterAt(at)), new ItemFilter(List.of(Items.AIR, Items.AIR, Items.AIR, Items.STONE)),
+        FilterSlotPayload.run(player, menu, 0, 0, ItemKey.of(Items.AIR));
+        helper.assertValueEqual(manager.filters().filter(ports(helper).filterAt(at)), ItemFilter.of(Items.AIR, Items.AIR, Items.AIR, Items.STONE),
                 "the iron is out");
-        FilterSlotPayload.run(player, menu, 0, 3, Items.AIR);
+        FilterSlotPayload.run(player, menu, 0, 3, ItemKey.of(Items.AIR));
         helper.assertValueEqual(ports(helper).filterAt(at), PortStore.NO_FILTER, "every slot empty leaves no filter");
         helper.succeed();
     }

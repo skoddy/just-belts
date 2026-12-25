@@ -20,7 +20,7 @@ import net.minecraft.server.level.ServerPlayer;
  * reference client classes. Handlers run on the main thread.
  */
 public final class ModPayloads {
-    public static final String PROTOCOL_VERSION = "3";
+    public static final String PROTOCOL_VERSION = "4";
 
     public record ToClient<P extends CustomPacketPayload>(CustomPacketPayload.Type<P> type,
             StreamCodec<? super RegistryFriendlyByteBuf, P> codec) {

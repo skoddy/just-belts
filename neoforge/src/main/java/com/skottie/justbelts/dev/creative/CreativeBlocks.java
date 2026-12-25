@@ -2,6 +2,8 @@ package com.skottie.justbelts.dev.creative;
 
 import java.util.function.Supplier;
 
+import org.jspecify.annotations.Nullable;
+
 import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.registry.ModCreativeTabs;
 
@@ -25,7 +27,9 @@ import net.neoforged.neoforge.transfer.EmptyResourceHandler;
 import net.neoforged.neoforge.transfer.InfiniteResourceHandler;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.VoidingResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.resource.Resource;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 /**
@@ -47,6 +51,7 @@ public final class CreativeBlocks {
     private static final DeferredItem<BlockItem> VOID_ITEM = item(VOID);
 
     private static final ResourceHandler<ItemResource> VOIDING = new VoidingResourceHandler<>(ItemResource.EMPTY);
+    private static final ResourceHandler<FluidResource> VOIDING_FLUIDS = new VoidingResourceHandler<>(FluidResource.EMPTY);
 
     private CreativeBlocks() {
     }
@@ -82,20 +87,23 @@ public final class CreativeBlocks {
 
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlock(Capabilities.Item.BLOCK, (level, pos, state, blockEntity, side) -> VOIDING, VOID.get());
-        event.registerBlockEntity(Capabilities.Item.BLOCK, SOURCE_ENTITY.get(), (source, side) -> {
-            ItemResource item = source.item();
-            return item == null ? EmptyResourceHandler.instance() : new Source(item);
-        });
+        event.registerBlock(Capabilities.Fluid.BLOCK, (level, pos, state, blockEntity, side) -> VOIDING_FLUIDS, VOID.get());
+        event.registerBlockEntity(Capabilities.Item.BLOCK, SOURCE_ENTITY.get(), (source, side) -> source(source.item()));
+        event.registerBlockEntity(Capabilities.Fluid.BLOCK, SOURCE_ENTITY.get(), (source, side) -> source(source.fluid()));
     }
 
-    /** Provides infinite items and accepts none, so an input port against it stays blocked. */
-    private static final class Source extends InfiniteResourceHandler<ItemResource> {
-        Source(ItemResource item) {
-            super(item);
+    private static <R extends Resource> ResourceHandler<R> source(@Nullable R given) {
+        return given == null ? EmptyResourceHandler.instance() : new Source<>(given);
+    }
+
+    /** Provides an infinite amount and accepts nothing, so an input port against it stays blocked. */
+    private static final class Source<R extends Resource> extends InfiniteResourceHandler<R> {
+        Source(R given) {
+            super(given);
         }
 
         @Override
-        public int insert(int index, ItemResource resource, int amount, TransactionContext transaction) {
+        public int insert(int index, R resource, int amount, TransactionContext transaction) {
             return 0;
         }
     }

@@ -72,15 +72,15 @@ final class FilterTests {
 
     /** Duplicate items and invalid slots are ignored. */
     private static void slots(GameTestHelper helper) {
-        ItemFilter iron = ItemFilter.NONE.with(2, Items.IRON_INGOT);
-        helper.assertValueEqual(iron, new ItemFilter(List.of(Items.AIR, Items.AIR, Items.IRON_INGOT, Items.AIR)), "into the slot asked for");
-        helper.assertValueEqual(iron.with(0, Items.IRON_INGOT), iron, "not a second time");
-        helper.assertValueEqual(iron.with(2, Items.IRON_INGOT), iron, "the same slot again is no change");
-        helper.assertValueEqual(iron.with(4, Items.STONE), iron, "no fifth slot");
-        helper.assertValueEqual(iron.with(-1, Items.STONE), iron, "nor one before the first");
+        ItemFilter iron = ItemFilter.NONE.with(2, ItemKey.of(Items.IRON_INGOT));
+        helper.assertValueEqual(iron, ItemFilter.of(Items.AIR, Items.AIR, Items.IRON_INGOT, Items.AIR), "into the slot asked for");
+        helper.assertValueEqual(iron.with(0, ItemKey.of(Items.IRON_INGOT)), iron, "not a second time");
+        helper.assertValueEqual(iron.with(2, ItemKey.of(Items.IRON_INGOT)), iron, "the same slot again is no change");
+        helper.assertValueEqual(iron.with(4, ItemKey.of(Items.STONE)), iron, "no fifth slot");
+        helper.assertValueEqual(iron.with(-1, ItemKey.of(Items.STONE)), iron, "nor one before the first");
         helper.assertValueEqual(iron.firstFree(), 0, "the first empty slot");
-        helper.assertValueEqual(iron.picture(), Items.IRON_INGOT, "the picture is the first item");
-        helper.assertTrue(iron.with(2, Items.AIR).isNone(), "emptied, no filter");
+        helper.assertValueEqual(iron.picture(), ItemKey.of(Items.IRON_INGOT), "the picture is the first item");
+        helper.assertTrue(iron.with(2, ItemKey.of(Items.AIR)).isNone(), "emptied, no filter");
         helper.assertValueEqual(ItemFilter.of(Items.STONE, Items.DIRT, Items.SAND, Items.GRAVEL).firstFree(), -1, "a full filter has no empty slot");
         helper.succeed();
     }
@@ -97,7 +97,7 @@ final class FilterTests {
 
     private static void saved(GameTestHelper helper) {
         BeltManager manager = new BeltManager().boundTo(helper.getLevel());
-        ItemFilter several = new ItemFilter(List.of(Items.STONE, Items.AIR, Items.IRON_INGOT, Items.AIR));
+        ItemFilter several = ItemFilter.of(Items.STONE, Items.AIR, Items.IRON_INGOT, Items.AIR);
         int severalId = manager.filters().idOf(several);
         CompoundTag tag = encode(helper, manager);
         helper.assertTrue(tag.contains("item_filters"), "saved as items: " + tag.keySet());

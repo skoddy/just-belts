@@ -4,6 +4,8 @@ import org.jspecify.annotations.Nullable;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.skottie.justbelts.client.render.Quads;
+import com.skottie.justbelts.client.render.TankLook;
 import com.skottie.justbelts.common.Parcel;
 
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -11,13 +13,19 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.state.ItemClusterRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 
 /**
- * Renders cargo as item models. Flat items lie on the belt, everything else stands on it.
+ * Renders cargo as item models. Flat items lie on the belt, everything else stands on it. The content of a tank is shown
+ * in glass blocks.
  * <p>Stacks show several items: flat ones are piled up like dropped items, blocks are placed side by side because two
  * on top of each other would not fit through a gate.
  */
@@ -31,12 +39,27 @@ public final class BeltItems {
     private static final float CLUSTER_STEP = 2 / 16F;
     /** x/z positions for 2, 3 and 4 cubes, in steps. */
     private static final int[][] CLUSTERS = {{-1, 0, 1, 0}, {-1, -1, 1, -1, 0, 1}, {-1, -1, 1, -1, -1, 1, 1, 1}};
+    /** Most units ({@link com.skottie.justbelts.platform.ItemStore#UNIT}) in one glass. */
+    private static final int GLASS_HOLDS = Parcel.MAX_COUNT / 4;
+    /** Gap between the glass and what is in it, as part of the glass. */
+    private static final float GLASS_WALL = 0.5F / 16;
+    /** Opacity of a gas in an almost empty glass. */
+    private static final float THIN_GAS = 0.35F;
+    /** North, south, west, east, up, down. */
+    private static final float[] CONTENT_SHADE = {0.8F, 0.8F, 0.8F, 0.8F, 1, 0.5F};
     /** x/z offset per layer, so a pile looks a bit messy. */
     private static final float[] LAYER_SHIFT = {0, 0, 1 / 32F, -1 / 64F, -1 / 32F, 1 / 64F, 1 / 64F, 1 / 32F, -1 / 64F, -1 / 32F};
     private static final Int2ObjectOpenHashMap<Look> LOOKS = new Int2ObjectOpenHashMap<>();
 
-    /** @param thick height of one flat layer */
-    private record Look(ItemStackRenderState state, boolean flat, float scale, float lift, float thick) {
+    /**
+     * @param thick   height of one flat layer
+     * @param content what is in the glass, null for items
+     */
+    private record Look(ItemStackRenderState state, boolean flat, float scale, float lift, float thick, @Nullable TankLook content) {
+        /** Number of models for a package. */
+        int shown(int count) {
+            return content == null ? ItemClusterRenderState.getRenderedAmount(count) : Mth.positiveCeilDiv(count, GLASS_HOLDS);
+        }
     }
 
     private BeltItems() {
@@ -48,19 +71,22 @@ public final class BeltItems {
         if (look == null) {
             return;
         }
-        int shown = ItemClusterRenderState.getRenderedAmount(Parcel.count(cargo));
+        int count = Parcel.count(cargo);
+        int shown = look.shown(count);
         if (look.flat()) {
             for (int layer = 0; layer < shown; layer++) {
                 one(poses, collector, look, LAYER_SHIFT[2 * layer], layer * look.thick(), LAYER_SHIFT[2 * layer + 1], 1, light);
             }
         } else if (shown == 1) {
             one(poses, collector, look, 0, 0, 0, 1, light);
+            content(poses, collector, look, 0, 0, 1, count, light);
         } else {
             // at most 4 cubes, so the two largest stack sizes look the same
             int[] places = CLUSTERS[Math.min(shown, 4) - 2];
             float small = (float) (CLUSTER_SIZE / BLOCK_SIZE);
             for (int i = 0; i < places.length; i += 2) {
                 one(poses, collector, look, places[i] * CLUSTER_STEP, 0, places[i + 1] * CLUSTER_STEP, small, light);
+                content(poses, collector, look, places[i] * CLUSTER_STEP, places[i + 1] * CLUSTER_STEP, small, count - i / 2 * GLASS_HOLDS, light);
             }
         }
     }
@@ -71,7 +97,7 @@ public final class BeltItems {
         if (look == null) {
             return 0;
         }
-        int shown = ItemClusterRenderState.getRenderedAmount(Parcel.count(cargo));
+        int shown = look.shown(Parcel.count(cargo));
         if (look.flat()) {
             return (float) (FLAT_SIZE / 2) + (shown > 1 ? 1 / 32F : 0);
         }
@@ -90,6 +116,25 @@ public final class BeltItems {
         poses.popPose();
     }
 
+    /** Fills one glass with up to {@code count} units. Nothing for items. */
+    private static void content(PoseStack poses, SubmitNodeCollector collector, Look look, float x, float z, float size, int count, int light) {
+        TankLook content = look.content();
+        if (content == null) {
+            return;
+        }
+        float full = Math.min(1, count / (float) GLASS_HOLDS);
+        float top = GLASS_WALL + (content.gas() ? 1 : full) * (1 - 2 * GLASS_WALL);
+        int color = content.gas() ? ARGB.multiplyAlpha(content.color(), Mth.lerp(full, THIN_GAS, 1)) : content.color();
+        int lit = LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(light), content.light()), LightCoordsUtil.sky(light));
+        float width = (float) BLOCK_SIZE * size;
+        poses.pushPose();
+        poses.translate(x - width / 2, 0, z - width / 2);
+        poses.scale(width, width, width);
+        collector.submitCustomGeometry(poses, RenderTypes.translucentMovingBlock(), (pose, buffer) -> Quads.tintedBox(pose, buffer, lit,
+                content.sprite(), color, CONTENT_SHADE, GLASS_WALL, GLASS_WALL, GLASS_WALL, 1 - GLASS_WALL, top, 1 - GLASS_WALL));
+        poses.popPose();
+    }
+
     /** Cached per cargo id. */
     private static @Nullable Look look(int cargo) {
         Look known = LOOKS.get(cargo);
@@ -101,8 +146,9 @@ public final class BeltItems {
         if (stack == null || stack.isEmpty() || minecraft.level == null) {
             return null;
         }
+        TankLook content = TankLook.of(stack);
         ItemStackRenderState state = new ItemStackRenderState();
-        minecraft.getItemModelResolver().updateForTopItem(state, stack, ItemDisplayContext.FIXED, minecraft.level, null, 0);
+        minecraft.getItemModelResolver().updateForTopItem(state, content == null ? stack : new ItemStack(Items.GLASS), ItemDisplayContext.FIXED, minecraft.level, null, 0);
         if (state.isEmpty()) {
             return null;
         }
@@ -112,7 +158,7 @@ public final class BeltItems {
         float scale = widest <= 0 ? 1 : (float) ((flat ? FLAT_SIZE : BLOCK_SIZE) / widest);
         // lying flat, the model's back (min z) touches the belt
         float lift = (float) -(flat ? box.minZ : box.minY) * scale;
-        Look look = new Look(state, flat, scale, lift, (float) box.getZsize() * scale);
+        Look look = new Look(state, flat, scale, lift, (float) box.getZsize() * scale, content);
         LOOKS.put(cargo, look);
         return look;
     }

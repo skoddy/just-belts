@@ -24,6 +24,7 @@ public class ModLanguageProvider extends LanguageProvider {
     @Override
     protected void addTranslations() {
         add(FilterKeys.key("stack.label"), "Stack size");
+        add(FilterKeys.key("stack.tank"), "Fluids: %s mB");
         add(FilterKeys.key("stack.mode.up_to"), "Up to");
         add(FilterKeys.key("stack.mode.exactly"), "Exactly");
         add(FilterKeys.key("junction.none"), "Cargo Junction");
@@ -54,6 +55,7 @@ public class ModLanguageProvider extends LanguageProvider {
         addBlock(ModBlocks.CARGO_SHREDDER, "Cargo Shredder");
         addBlock(ModBlocks.CARGO_PORT, "Cargo Port");
         add(ModItems.CARGO_SENSOR.get().getDescriptionId(), "Cargo Sensor");
+        add(ModItems.TANK_PACKAGE.get().getDescriptionId(), "Fluid Package");
 
         add(CargoShredderBlock.TURNING_SUBTITLE, "Cargo Shredder turns");
 
@@ -93,6 +95,7 @@ public class ModLanguageProvider extends LanguageProvider {
         add(JadeTexts.PORT_UNLINKED, "%s (Not connected)");
         add(JadeTexts.HOLDING, "Holding %s");
         add(JadeTexts.COUNT, "%s× %s");
+        add(JadeTexts.AMOUNT, "%s mB %s");
 
 
         add("key.category." + JustBelts.MODID + ".main", "Just Belts");

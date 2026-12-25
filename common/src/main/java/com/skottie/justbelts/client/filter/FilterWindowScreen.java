@@ -9,9 +9,13 @@ import org.jspecify.annotations.Nullable;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.client.platform.ClientPlatform;
+import com.skottie.justbelts.client.render.TankLook;
 import com.skottie.justbelts.filter.FilterMenu;
 import com.skottie.justbelts.filter.FilterSlotPayload;
 import com.skottie.justbelts.filter.ItemFilter;
+import com.skottie.justbelts.platform.ItemKey;
+import com.skottie.justbelts.platform.TankContent;
+import com.skottie.justbelts.platform.Tanks;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -23,14 +27,13 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 /**
  * Base for screens with filter slots.
  * <p>Slots are ghost slots: clicking with an item sets it, clicking empty-handed clears it, shift-clicking an inventory
- * item adds it to the first free slot. No items are consumed. The server applies the change ({@link FilterSlotPayload})
+ * item adds it to the first free slot. A filled bucket or tank sets its content, with the right button itself. No items
+ * are consumed. The server applies the change ({@link FilterSlotPayload})
  * and sends the result back.
  * <p>All of them have a picture at the top. A screen without filters has no inventory either ({@link #filtering}).
  */
@@ -103,20 +106,23 @@ public abstract class FilterWindowScreen<M extends FilterMenu> extends AbstractC
         return menu.shown(filter);
     }
 
-    /** {@link Items#AIR} clears the slot. Slot -1 means the first free one. */
-    public void put(int filter, int slot, Item item) {
-        ClientPlatform.INSTANCE.sendToServer(new FilterSlotPayload(menu.containerId, filter, slot, item));
+    /** {@link ItemKey#EMPTY} clears the slot. Slot -1 means the first free one. */
+    public void put(int filter, int slot, ItemKey key) {
+        ClientPlatform.INSTANCE.sendToServer(new FilterSlotPayload(menu.containerId, filter, slot, key));
     }
 
-    /** Adds the item to the first free slot, unless the filter already has it. */
-    public void put(ItemStack stack) {
-        if (stack.isEmpty()) {
-            return;
-        }
-        int filter = menu.fillsNext(stack.getItem());
+    /** Adds {@code key} to the first free slot, unless the filter already has it. */
+    public void put(ItemKey key) {
+        int filter = key.isEmpty() ? -1 : menu.fillsNext(key);
         if (filter >= 0) {
-            put(filter, -1, stack.getItem());
+            put(filter, -1, key);
         }
+    }
+
+    /** What a click with this item sets. */
+    private static ItemKey meant(ItemStack stack, boolean left) {
+        TankContent content = left ? Tanks.INSTANCE.inside(stack) : null;
+        return content == null ? ItemKey.of(stack.getItem()) : ItemKey.of(content);
     }
 
     /** Drop targets for recipe viewers. */
@@ -157,12 +163,13 @@ public abstract class FilterWindowScreen<M extends FilterMenu> extends AbstractC
         double x = event.x();
         double y = event.y();
         boolean left = event.button() == InputConstants.MOUSE_BUTTON_LEFT;
+        boolean right = event.button() == InputConstants.MOUSE_BUTTON_RIGHT;
         if (filtering()) {
             Place place = placeAt(x, y);
             if (place != null) {
-                if (left) {
-                    ItemStack carried = menu.getCarried();
-                    put(place.filter(), place.slot(), carried.isEmpty() ? Items.AIR : carried.getItem());
+                ItemStack carried = menu.getCarried();
+                if (left || right && !carried.isEmpty()) {
+                    put(place.filter(), place.slot(), meant(carried, left));
                 }
                 return true;
             }
@@ -185,7 +192,8 @@ public abstract class FilterWindowScreen<M extends FilterMenu> extends AbstractC
     @Override
     protected void slotClicked(Slot slot, int slotId, int buttonNum, ContainerInput containerInput) {
         if (filtering() && slot != null && slot.hasItem() && containerInput == ContainerInput.QUICK_MOVE) {
-            put(slot.getItem());
+            // not InputConstants: container clicks count the left button as 0
+            put(meant(slot.getItem(), buttonNum == 0));
             return;
         }
         super.slotClicked(slot, slotId, buttonNum, containerInput);
@@ -265,10 +273,9 @@ public abstract class FilterWindowScreen<M extends FilterMenu> extends AbstractC
             for (int slot = 0; slot < ItemFilter.SLOTS; slot++) {
                 int x = leftPos + row.slotX(slot);
                 int y = topPos + row.slotY(slot);
-                Item item = filter.item(slot);
-                if (item != Items.AIR) {
-                    ItemStack picture = new ItemStack(item);
-                    graphics.item(picture, x + 1, y + 1);
+                ItemStack picture = filter.key(slot).toStack(1);
+                if (!picture.isEmpty()) {
+                    TankLook.icon(graphics, picture, x + 1, y + 1);
                     if (hovered != null && hovered.equals(new Place(row.filter(), slot))) {
                         tooltip = List.of(picture.getHoverName());
                     }

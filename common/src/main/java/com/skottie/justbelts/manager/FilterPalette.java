@@ -69,7 +69,7 @@ public final class FilterPalette {
     }
 
     public boolean passes(int id, ItemKey key) {
-        return !key.isEmpty() && filter(id).matches(key.item());
+        return filter(id).matches(key);
     }
 
     List<ItemFilter> saved() {

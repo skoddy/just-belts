@@ -8,7 +8,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Destroys all items inserted through the transfer API. The handler is registered in {@link CreativeBlocks}. */
+/** Destroys all items and fluids inserted through the transfer API. The handler is registered in {@link CreativeBlocks}. */
 public class CreativeItemVoidBlock extends Block {
     public CreativeItemVoidBlock(Properties properties) {
         super(properties);
