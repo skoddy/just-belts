@@ -85,7 +85,7 @@ public class ModModelProvider extends ModelProvider {
     private static final Identifier ENTRANCE_LAMP_WRONG = JustBelts.id("block/entrance_lamp_wrong");
 
     public ModModelProvider(PackOutput output) {
-        super(output, JustBelts.MODID);
+        super(output);
     }
 
     @Override

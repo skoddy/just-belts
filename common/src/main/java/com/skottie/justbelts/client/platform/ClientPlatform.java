@@ -4,7 +4,6 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.skottie.justbelts.client.render.TankLook;
 import com.skottie.justbelts.platform.Services;
@@ -54,8 +53,10 @@ public interface ClientPlatform {
 
     TankLook tankLook(TankContent content);
 
-    /** Private in vanilla. */
-    RenderPipeline.Snippet debugFilledSnippet();
+    /** What another mod's entry in a recipe viewer stands for, null if a filter can't hold it. */
+    default @Nullable TankContent listed(Object ingredient) {
+        return null;
+    }
 
     /** Private in vanilla. */
     RenderType renderType(String name, RenderSetup setup);

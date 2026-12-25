@@ -12,8 +12,8 @@ import com.skottie.justbelts.dev.DevEnvironment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.client.event.RenderHudLayerEvent;
+import net.neoforged.neoforge.client.gui.VanillaHudLayers;
 
 /**
  * Debug table below the F3 screen: delay and clock of the client belts, desyncs, network traffic and garbage
@@ -106,9 +106,9 @@ public final class BeltStats {
                 new Row("Memory cleanup", collections + " runs", String.format("Java's GC, longest pause %d ms, last %s", longestPause, lastCollection()), TEXT));
     }
 
-    public static void onRenderGui(RenderGuiLayerEvent.Post event) {
+    public static void onRenderGui(RenderHudLayerEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (!event.getName().equals(VanillaGuiLayers.CROSSHAIR) || !minecraft.getDebugOverlay().showDebugScreen() || !DevEnvironment.isActive()) {
+        if (!event.getName().equals(VanillaHudLayers.CROSSHAIR) || !minecraft.getDebugOverlay().showDebugScreen() || !DevEnvironment.isActive()) {
             return;
         }
         List<Row> rows = rows();

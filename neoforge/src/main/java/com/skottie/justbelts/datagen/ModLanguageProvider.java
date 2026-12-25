@@ -18,7 +18,7 @@ import net.neoforged.neoforge.common.data.LanguageProvider;
 /** All translations are defined here. */
 public class ModLanguageProvider extends LanguageProvider {
     public ModLanguageProvider(PackOutput output, String locale) {
-        super(output, JustBelts.MODID, locale);
+        super(output, locale);
     }
 
     @Override

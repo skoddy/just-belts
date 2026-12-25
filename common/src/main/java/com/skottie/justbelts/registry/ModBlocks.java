@@ -13,7 +13,7 @@ import com.skottie.justbelts.port.CargoPortBlock;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -52,6 +52,6 @@ public final class ModBlocks {
 
     private static BlockBehaviour.Properties device(BlockBehaviour.Properties properties) {
         // Pistons must not move them, because their data is stored by position.
-        return properties.mapColor(MapColor.COLOR_GRAY).strength(1.5F).sound(SoundType.METAL).noOcclusion().pushReaction(PushReaction.IMMOVEABLE);
+        return properties.mapColor(MapColor.COLOR_GRAY).strength(1.5F).sound(BlockSoundSets.METAL).noOcclusion().pushReaction(PushReaction.IMMOVEABLE);
     }
 }

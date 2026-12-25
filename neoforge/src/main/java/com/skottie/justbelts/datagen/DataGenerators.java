@@ -18,11 +18,11 @@ public final class DataGenerators {
 
     @SubscribeEvent
     static void onGatherData(GatherDataEvent.Client event) {
-        event.createProvider(output -> new ModLanguageProvider(output, "en_us"));
-        event.createProvider(ModModelProvider::new);
-        event.createProvider(ModSoundProvider::new);
-        event.createProvider(TestStructureProvider::new);
-        event.createProvider(ModBlockTagsProvider::new);
+        event.addProvider(output -> new ModLanguageProvider(output, "en_us"));
+        event.addProvider(ModModelProvider::new);
+        event.addProvider(ModSoundProvider::new);
+        event.addProvider(TestStructureProvider::new);
+        event.addProvider(ModBlockTagsProvider::new);
     }
 
     /** Loot tables are a datapack registry since 26.x. */

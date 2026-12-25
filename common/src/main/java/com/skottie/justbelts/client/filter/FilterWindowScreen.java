@@ -18,10 +18,13 @@ import com.skottie.justbelts.platform.TankContent;
 import com.skottie.justbelts.platform.Tanks;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.components.inventory.SlotGroup;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.Rect2i;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -100,6 +103,17 @@ public abstract class FilterWindowScreen<M extends FilterMenu> extends AbstractC
     /** Whether the filters and the inventory are shown. */
     protected boolean filtering() {
         return true;
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        // an inactive slot group gets no mouse wheel and no keyboard focus
+        for (GuiEventListener child : children()) {
+            if (child instanceof SlotGroup group) {
+                group.active = filtering();
+            }
+        }
     }
 
     public ItemFilter filter(int filter) {
@@ -190,25 +204,30 @@ public abstract class FilterWindowScreen<M extends FilterMenu> extends AbstractC
 
     /** Shift-click adds the item to a filter instead of moving it. */
     @Override
-    protected void slotClicked(Slot slot, int slotId, int buttonNum, ContainerInput containerInput) {
-        if (filtering() && slot != null && slot.hasItem() && containerInput == ContainerInput.QUICK_MOVE) {
+    protected void slotClicked(@Nullable SlotWidget slotWidget, int slotId, int buttonNum, ContainerInput containerInput) {
+        if (filtering() && slotWidget != null && slotWidget.slot().hasItem() && containerInput == ContainerInput.QUICK_MOVE) {
             // not InputConstants: container clicks count the left button as 0
-            put(meant(slot.getItem(), buttonNum == 0));
+            put(meant(slotWidget.slot().getItem(), buttonNum == 0));
             return;
         }
-        super.slotClicked(slot, slotId, buttonNum, containerInput);
+        super.slotClicked(slotWidget, slotId, buttonNum, containerInput);
     }
 
-    /** No slot is hovered without an inventory. */
+    /** No slot is hovered or focused without an inventory. */
     @Override
-    protected boolean isHovering(int left, int top, int w, int h, double xm, double ym) {
-        return filtering() && super.isHovering(left, top, w, h, xm, ym);
+    protected @Nullable SlotWidget getHoveredSlot() {
+        return filtering() ? super.getHoveredSlot() : null;
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractBackground(graphics, mouseX, mouseY, a);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, PANEL, leftPos, topPos, imageWidth, imageHeight);
+    protected @Nullable SlotWidget getFocusedSlotWidget() {
+        return filtering() ? super.getFocusedSlotWidget() : null;
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
+        graphics.blitSprite(GuiPipeline.TEXTURED, PANEL, leftPos, topPos, imageWidth, imageHeight);
         graphics.fill(leftPos + 3, topPos + BAND_TOP, leftPos + imageWidth - 3, topPos + BAND_TOP + BAND_HEIGHT, BAND);
         int left = leftPos + PICTURE_X;
         int top = topPos + PICTURE_Y;
@@ -217,15 +236,15 @@ public abstract class FilterWindowScreen<M extends FilterMenu> extends AbstractC
         graphics.fill(left - 1, top - 1, right + 1, bottom + 1, WHITE);
         graphics.fill(left - 1, top - 1, right, bottom, DARK);
         graphics.fill(left, top, right, bottom, BACK);
-        extractPicture(graphics, mouseX, mouseY);
+        extractPicture(graphics, graphics.mouseX(), graphics.mouseY());
         if (filtering()) {
             for (Row row : rows()) {
                 for (int slot = 0; slot < ItemFilter.SLOTS; slot++) {
-                    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, leftPos + row.slotX(slot), topPos + row.slotY(slot), SLOT, SLOT);
+                    graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE, leftPos + row.slotX(slot), topPos + row.slotY(slot), SLOT, SLOT);
                 }
             }
             for (Slot slot : menu.slots) {
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, leftPos + slot.x - 1, topPos + slot.y - 1, SLOT, SLOT);
+                graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE, leftPos + slot.x - 1, topPos + slot.y - 1, SLOT, SLOT);
             }
         }
     }
@@ -235,22 +254,24 @@ public abstract class FilterWindowScreen<M extends FilterMenu> extends AbstractC
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         graphics.enableScissor(titleLabelX, 0, imageWidth - 8, imageHeight);
         graphics.text(font, getTitle(), titleLabelX, titleLabelY, LABEL, false);
         graphics.disableScissor();
     }
 
     @Override
-    protected void extractSlots(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractSlots(GuiGraphicsExtractor graphics) {
         if (filtering()) {
-            super.extractSlots(graphics, mouseX, mouseY);
+            super.extractSlots(graphics);
         }
     }
 
     @Override
-    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractContents(graphics, mouseX, mouseY, a);
+    public void extractContents(GuiGraphicsExtractor graphics) {
+        super.extractContents(graphics);
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         if (!filtering()) {
             return;
         }

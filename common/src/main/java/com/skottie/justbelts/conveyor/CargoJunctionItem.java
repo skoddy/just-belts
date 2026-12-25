@@ -68,7 +68,7 @@ public class CargoJunctionItem extends BlockItem {
             }
             BeltStore.in(server).builtJunction(pos, behind, ahead, true);
             BeltBlock.dropSensor(clicked, server, pos, player);
-            level.playSound(null, pos, SoundEvents.METAL_PLACE, SoundSource.BLOCKS, 1, 1);
+            level.playSound(null, pos, SoundEvents.METAL.placeSound().orElseThrow(), SoundSource.BLOCKS, 1, 1);
             if (!player.hasInfiniteMaterials()) {
                 context.getItemInHand().shrink(1);
                 player.getInventory().placeItemBackInInventory(new ItemStack(belt), Prediction.SERVER_ONLY);

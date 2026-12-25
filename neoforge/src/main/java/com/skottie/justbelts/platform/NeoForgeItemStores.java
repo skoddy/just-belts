@@ -17,7 +17,7 @@ import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.resource.Resource;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 
-/** NeoForge implementation of {@link ItemStores}, based on the item and fluid capabilities. */
+/** NeoForge implementation of {@link ItemStores}, based on the item and fluid capabilities and Mekanism's for chemicals. */
 public final class NeoForgeItemStores implements ItemStores {
     private static final Kind<ItemResource> ITEMS = new Kind<>(Capabilities.Item.BLOCK, 1,
             item -> ItemKey.of(item.getItem(), item.getComponentsPatch()),
@@ -32,12 +32,14 @@ public final class NeoForgeItemStores implements ItemStores {
 
     @Override
     public Cache cache(ServerLevel level, BlockPos pos, Direction side) {
-        return new JoinedStores(ITEMS.cache(level, pos, side), FLUIDS.cache(level, pos, side));
+        Cache store = new JoinedStores(ITEMS.cache(level, pos, side), FLUIDS.cache(level, pos, side));
+        return NeoForgeTanks.MEKANISM ? new JoinedStores(store, MekanismChemicals.kind(level.registryAccess()).cache(level, pos, side)) : store;
     }
 
     @Override
     public boolean present(Level level, BlockPos pos, @Nullable Direction side) {
-        return ITEMS.present(level, pos, side) || FLUIDS.present(level, pos, side);
+        return ITEMS.present(level, pos, side) || FLUIDS.present(level, pos, side)
+                || NeoForgeTanks.MEKANISM && MekanismChemicals.kind(level.registryAccess()).present(level, pos, side);
     }
 
     @Override
@@ -53,7 +55,7 @@ public final class NeoForgeItemStores implements ItemStores {
      * @param unit     amount that counts as one item
      * @param resource null for keys of another kind
      */
-    private record Kind<R extends Resource>(BlockCapability<ResourceHandler<R>, @Nullable Direction> capability, int unit,
+    record Kind<R extends Resource>(BlockCapability<ResourceHandler<R>, @Nullable Direction> capability, int unit,
             Function<R, ItemKey> key, Function<ItemKey, @Nullable R> resource) {
         boolean present(Level level, BlockPos pos, @Nullable Direction side) {
             return level.getCapability(capability, pos, side) != null;

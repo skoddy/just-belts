@@ -2,7 +2,7 @@ package com.skottie.justbelts.client.filter;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -17,7 +17,7 @@ final class VanillaButton {
 
     static void extract(GuiGraphicsExtractor graphics, Font font, int x, int y, int width, int height, Component label, int mouseX, int mouseY) {
         boolean hovered = FilterWindowScreen.in(mouseX, mouseY, x, y, width, height);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, hovered ? HIGHLIGHTED : SURFACE, x, y, width, height);
+        graphics.blitSprite(GuiPipeline.TEXTURED, hovered ? HIGHLIGHTED : SURFACE, x, y, width, height);
         graphics.text(font, label, x + (width - font.width(label) + 1) / 2, y + (height - 8) / 2, WHITE, true);
     }
 }

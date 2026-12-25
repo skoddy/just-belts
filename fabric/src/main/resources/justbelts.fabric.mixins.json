@@ -8,8 +8,6 @@
     "ServerPlayerGameModeMixin"
   ],
   "client": [
-    "client.AbstractContainerScreenMixin",
-    "client.GhostSlotsMixin",
     "client.GuiGraphicsExtractorMixin",
     "client.MultiPlayerGameModeMixin"
   ],

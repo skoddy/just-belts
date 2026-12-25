@@ -58,7 +58,7 @@ public class CargoSensorItem extends Item {
             if (!PlayerPlacement.place(server, player, List.of(new PlayerPlacement.Spot(pos, withSensor)), context.getClickedFace())) {
                 return InteractionResult.FAIL;
             }
-            level.playSound(null, pos, SoundEvents.METAL_PLACE, SoundSource.BLOCKS, 1, 1);
+            level.playSound(null, pos, SoundEvents.METAL.placeSound().orElseThrow(), SoundSource.BLOCKS, 1, 1);
             context.getItemInHand().consume(1, player);
         }
         return InteractionResult.SUCCESS;

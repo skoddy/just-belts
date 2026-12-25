@@ -7,7 +7,10 @@
   "client": [
     "client.SpriteAnimatedTextureMixin",
     "client.SpriteAnimationMixin",
-    "client.TextureAtlasAccessor"
+    "client.TextureAtlasAccessor",
+    "client.TooltipMixin",
+    "client.WidgetTooltipHolderMixin",
+    "client.WidgetTooltipPartsMixin"
   ],
   "injectors": {
     "defaultRequire": 1

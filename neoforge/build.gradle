@@ -163,6 +163,21 @@ dependencies {
     if (iris) {
         localRuntime "maven.modrinth:iris:${iris_version}"
     }
+    compileOnly "maven.modrinth:mekanism:${mekanism_version}"
+    // -Pmekanism=true runs it, also turns on its tests in OtherModTests
+    if (providers.gradleProperty('mekanism').orElse('false').get() == 'true') {
+        localRuntime "maven.modrinth:mekanism:${mekanism_version}"
+    }
+    // The same for AE2: -Pae2=true
+    if (providers.gradleProperty('ae2').orElse('false').get() == 'true') {
+        localRuntime "maven.modrinth:ae2:${ae2_version}"
+        localRuntime "maven.modrinth:guideme:${guideme_version}"
+    }
+    // -PsophisticatedStorage=true, runs only its tests
+    if (providers.gradleProperty('sophisticatedStorage').orElse('false').get() == 'true') {
+        localRuntime "maven.modrinth:sophisticated-storage:${sophisticated_storage_version}"
+        localRuntime "maven.modrinth:sophisticated-core:${sophisticated_core_version}"
+    }
 
     testImplementation "org.junit.jupiter:junit-jupiter:${junit_version}"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"

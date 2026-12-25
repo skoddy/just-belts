@@ -247,7 +247,7 @@ public class BeltItem extends BlockItem {
             player.getInventory().clearOrCountMatchingItems(stack -> stack.is(this), false, blocks.size(), player.inventoryMenu.getCraftSlots());
             replaced.forEach(stack -> player.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY));
         }
-        level.playSound(null, route.steps().getLast().pos(), SoundEvents.METAL_PLACE, SoundSource.BLOCKS, 1, 1);
+        level.playSound(null, route.steps().getLast().pos(), SoundEvents.METAL.placeSound().orElseThrow(), SoundSource.BLOCKS, 1, 1);
         return true;
     }
 

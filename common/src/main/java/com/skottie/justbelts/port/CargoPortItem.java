@@ -44,9 +44,11 @@ public class CargoPortItem extends BlockItem {
                 return InteractionResult.FAIL;
             }
             BeltBlock.dropSensor(belt, server, at, player);
-            var sound = getBlock().defaultBlockState().getSoundType();
-            level.playSound(null, at, getPlaceSound(getBlock().defaultBlockState()), SoundSource.BLOCKS,
-                    (sound.getVolume() + 1) / 2, sound.getPitch() * 0.8F);
+            var sounds = getBlock().defaultBlockState().getSounds(level);
+            var placeSound = getPlaceSound(sounds);
+            if (placeSound != null) {
+                level.playSound(null, at, placeSound, SoundSource.BLOCKS, (sounds.volume() + 1) / 2, sounds.pitch() * 0.8F);
+            }
             context.getItemInHand().consume(1, player);
         }
         return InteractionResult.SUCCESS;

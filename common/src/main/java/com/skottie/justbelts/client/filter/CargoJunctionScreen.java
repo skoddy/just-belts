@@ -16,8 +16,8 @@ import com.skottie.justbelts.conveyor.JunctionLinks;
 import com.skottie.linecore.JunctionRule;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -180,7 +180,7 @@ public class CargoJunctionScreen extends FilterWindowScreen<CargoJunctionMenu> {
     }
 
     private static void button(GuiGraphicsExtractor graphics, int x, int y, int width, int height, boolean hovered) {
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, hovered ? BUTTON_HOVERED : BUTTON, x, y, width, height);
+        graphics.blitSprite(GuiPipeline.TEXTURED, hovered ? BUTTON_HOVERED : BUTTON, x, y, width, height);
     }
 
     /** From every side in use to the middle. In a crossing the lane from top to bottom passes under the other one. */
@@ -253,7 +253,7 @@ public class CargoJunctionScreen extends FilterWindowScreen<CargoJunctionMenu> {
             int y = topPos + CONTROLS_Y;
             boolean active = rule == menu.rule();
             if (active) {
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, BUTTON_PRESSED, x, y, RULE_WIDTH, CONTROLS_HEIGHT);
+                graphics.blitSprite(GuiPipeline.TEXTURED, BUTTON_PRESSED, x, y, RULE_WIDTH, CONTROLS_HEIGHT);
             } else {
                 button(graphics, x, y, RULE_WIDTH, CONTROLS_HEIGHT, rule == hovered);
             }

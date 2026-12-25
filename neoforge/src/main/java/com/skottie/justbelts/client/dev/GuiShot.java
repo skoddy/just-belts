@@ -6,7 +6,6 @@ import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -25,12 +24,15 @@ import com.skottie.justbelts.filter.ItemFilter;
 import com.skottie.justbelts.port.CargoPortMenu;
 import com.skottie.justbelts.port.PortRole;
 import com.skottie.justbelts.registry.ModBlocks;
+import com.skottie.justbelts.registry.ModCreativeTabs;
 import com.skottie.justbelts.registry.ModItems;
 import com.skottie.linecore.JunctionRule;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.WidgetTooltipHolder;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -111,9 +113,9 @@ public final class GuiShot {
         then(1, minecraft -> minecraft.gui.setScreen(new CreativeModeInventoryScreen(minecraft.player, minecraft.player.connection.enabledFeatures(), false)));
         then(5, minecraft -> {
             ItemStack junction = ModItems.CARGO_JUNCTION.get().getDefaultInstance();
-            if (minecraft.gui.screen() instanceof CreativeModeInventoryScreen creative) {
-                minecraft.gui.setScreen(new Tooltip(junction, creative.getTooltipFromContainerItem(junction)));
-            }
+            List<Component> lines = new ArrayList<>(Screen.getTooltipFromItem(minecraft, junction));
+            lines.add(1, Component.translatable(ModCreativeTabs.MAIN_TITLE_KEY));
+            minecraft.gui.setScreen(new Tooltip(junction, lines));
         });
         shot("tooltip_cargo_junction_creative");
         then(1, minecraft -> minecraft.gui.setScreen(new ConfigurationScreen(ModList.get().getModContainerById(JustBelts.MODID).orElseThrow(), null)));
@@ -133,7 +135,7 @@ public final class GuiShot {
     private static boolean press(ContainerEventHandler parent) {
         for (GuiEventListener child : parent.children()) {
             if (child instanceof Button button && button.active && !button.getMessage().equals(CommonComponents.GUI_DONE)) {
-                button.onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+                button.onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0, false));
                 return true;
             }
             if (child instanceof ContainerEventHandler inner && press(inner)) {
@@ -246,9 +248,12 @@ public final class GuiShot {
         }
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-            super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-            graphics.setTooltipForNextFrame(font, lines == null ? getTooltipFromItem(minecraft, stack) : lines, Optional.empty(), stack, width / 3, height / 3);
+        public void extractRenderState(GuiGraphicsExtractor graphics) {
+            super.extractRenderState(graphics);
+            // the same way as a slot
+            WidgetTooltipHolder holder = new WidgetTooltipHolder();
+            holder.set(net.minecraft.client.gui.components.Tooltip.createForItem(lines == null ? getTooltipFromItem(minecraft, stack) : lines, stack));
+            holder.refreshTooltipForNextRenderPass(graphics, width / 3, height / 3, true, false, ScreenRectangle.empty());
         }
     }
 

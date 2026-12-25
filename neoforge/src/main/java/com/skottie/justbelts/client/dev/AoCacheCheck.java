@@ -113,7 +113,7 @@ public final class AoCacheCheck {
             lighter.prepareQuadAmbientOcclusion(level, state, at, quad, alone);
             QuadInstance first = together.get(index);
             for (int vertex = 0; vertex < 4; vertex++) {
-                if (first.getColor(vertex) != alone.getColor(vertex) || first.getLightCoords(vertex) != alone.getLightCoords(vertex)) {
+                if (first.getBrightness(vertex) != alone.getBrightness(vertex) || first.getLightCoords(vertex) != alone.getLightCoords(vertex)) {
                     lines.add(String.format(Locale.ROOT, "%s face %s texture %s shade %s", state, quad.direction().getSerializedName(),
                             quad.materialInfo().sprite().contents().name(), quad.materialInfo().shadeDirectionOverride()));
                     break;

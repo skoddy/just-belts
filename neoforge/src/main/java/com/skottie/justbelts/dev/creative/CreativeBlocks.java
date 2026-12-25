@@ -12,8 +12,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
@@ -65,7 +65,7 @@ public final class CreativeBlocks {
     }
 
     private static BlockBehaviour.Properties properties(BlockBehaviour.Properties properties) {
-        return properties.mapColor(MapColor.COLOR_GRAY).strength(-1.0F, 3600000.0F).sound(SoundType.METAL).noLootTable();
+        return properties.mapColor(MapColor.COLOR_GRAY).strength(-1.0F, 3600000.0F).sound(BlockSoundSets.METAL).noLootTable();
     }
 
     /** Uses the block's name, a name component would be replaced by the translation key. */

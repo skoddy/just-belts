@@ -1,7 +1,6 @@
 package com.skottie.justbelts.client.dev.gametest;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.client.filter.CargoPortScreen;
 import com.skottie.justbelts.conveyor.BeltBlock;
 import com.skottie.justbelts.manager.BeltManager;
@@ -18,9 +17,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -73,7 +69,6 @@ public final class FabricReiShots implements FabricClientGameTest {
             ItemKey dragged = hoverListed(context, fluid);
             context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
             context.waitTicks(2);
-            startDrag(context);
             Rect2i area = context.computeOnClient(minecraft -> ((CargoPortScreen) minecraft.gui.screen()).dropAreas().get(slot));
             move(context, area.getX() - 30, area.getY() + 9);
             context.waitTicks(10);
@@ -90,24 +85,6 @@ public final class FabricReiShots implements FabricClientGameTest {
             });
             if (!set.equals(dragged)) {
                 throw new AssertionError("REI dragged " + dragged + ", the filter slot has " + set);
-            }
-        }
-
-        /** REI's list takes the click before a drag can start (shedaniel/RoughlyEnoughItems#2024), so this passes it on where needed. */
-        private static void startDrag(ClientGameTestContext context) {
-            context.getInput().moveCursor(-40, 0);
-            context.waitTicks(4);
-            boolean started = context.computeOnClient(minecraft -> REIRuntime.getInstance().getOverlay().get().getDraggingContext().isDraggingStack());
-            JustBelts.LOGGER.info("REI starts a drag from its list by itself: {}", started);
-            context.getInput().moveCursor(40, 0);
-            context.waitTicks(4);
-            if (!started) {
-                context.runOnClient(minecraft -> {
-                    double scale = minecraft.getWindow().getGuiScale();
-                    MouseButtonEvent click = new MouseButtonEvent(minecraft.mouseHandler.xpos() / scale, minecraft.mouseHandler.ypos() / scale,
-                            new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
-                    ((GuiEventListener) REIRuntime.getInstance().getOverlay().get().getDraggingContext()).mouseClicked(click, false);
-                });
             }
         }
 

@@ -1,6 +1,5 @@
 package com.skottie.justbelts.datagen;
 
-import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.conveyor.CargoShredderBlock;
 
 import net.minecraft.data.PackOutput;
@@ -8,7 +7,7 @@ import net.neoforged.neoforge.common.data.SoundDefinitionsProvider;
 
 final class ModSoundProvider extends SoundDefinitionsProvider {
     ModSoundProvider(PackOutput output) {
-        super(output, JustBelts.MODID);
+        super(output);
     }
 
     @Override

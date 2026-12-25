@@ -17,9 +17,13 @@ import com.skottie.justbelts.client.platform.NeoForgeClientPlatform;
 import com.skottie.justbelts.client.render.OutlineDrawer;
 import com.skottie.justbelts.client.tooltip.TooltipParts.Carrier;
 import com.skottie.justbelts.registry.ModMenuTypes;
+import com.skottie.justbelts.registry.RegistryEntry;
 
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -31,7 +35,6 @@ import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 import net.neoforged.neoforge.client.event.RenderTooltipEvent;
@@ -40,17 +43,27 @@ import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.model.standalone.SimpleUnbakedStandaloneModel;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
+import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 /** NeoForge client entry point. Forwards NeoForge events to {@link ClientHooks}. */
 @Mod(value = JustBelts.MODID, dist = Dist.CLIENT)
 public class JustBeltsClient {
+    /** Not in the registry package, because a dedicated server loads that one. */
+    private static final DependentDeferredRegister.MenuScreen MENU_SCREENS = DependentDeferredRegister.createMenuScreens(JustBelts.MODID);
+
+    static {
+        MENU_SCREENS.registerScreen(holder(ModMenuTypes.CARGO_JUNCTION), CargoJunctionScreen::new);
+        MENU_SCREENS.registerScreen(holder(ModMenuTypes.CARGO_PORT), CargoPortScreen::new);
+    }
+
     public JustBeltsClient(IEventBus modEventBus, ModContainer modContainer) {
         // config screen in the mod list, synced values can only be edited in singleplayer
         modContainer.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         modEventBus.addListener(JustBeltsClient::registerPayloadHandlers);
-        modEventBus.addListener(JustBeltsClient::registerScreens);
+        MENU_SCREENS.register(modEventBus);
         modEventBus.addListener(JustBeltsClient::registerPictureInPicture);
         modEventBus.addListener(JustBeltsClient::registerPipelines);
         modEventBus.addListener(JustBeltsClient::registerStandaloneModels);
@@ -67,9 +80,9 @@ public class JustBeltsClient {
         NeoForge.EVENT_BUS.addListener(JustBeltsClient::onSubmit);
     }
 
-    private static void registerScreens(RegisterMenuScreensEvent event) {
-        event.register(ModMenuTypes.CARGO_JUNCTION.get(), CargoJunctionScreen::new);
-        event.register(ModMenuTypes.CARGO_PORT.get(), CargoPortScreen::new);
+    /** Finds the registered menu type by the key of the entry. */
+    private static <M extends AbstractContainerMenu> DeferredHolder<MenuType<?>, MenuType<M>> holder(RegistryEntry<MenuType<?>, MenuType<M>> menu) {
+        return DeferredHolder.createCommon(menu.key());
     }
 
     private static void registerPayloadHandlers(RegisterClientPayloadHandlersEvent event) {
@@ -84,8 +97,9 @@ public class JustBeltsClient {
         event.register(StoreBlockState.class, StoreBlockRenderer::new);
     }
 
+    /** The picture in picture draws into a color and depth target. */
     private static void registerPipelines(RegisterRenderPipelinesEvent event) {
-        event.registerPipeline(StoreBlockRenderer.SOLID_PIPELINE);
+        event.registerStaticPipeline(StoreBlockRenderer.SOLID_PIPELINE, RenderPassLayouts.COLOR_DEPTH);
     }
 
     private static void registerStandaloneModels(ModelEvent.RegisterStandalone event) {

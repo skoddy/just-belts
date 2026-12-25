@@ -16,8 +16,9 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.neoforged.neoforge.client.event.RegisterBlockStateModels;
 import net.neoforged.neoforge.client.model.block.CustomBlockModelDefinition;
+import net.neoforged.neoforge.client.registries.NeoForgeClientRegistries;
+import net.neoforged.neoforge.registries.RegisterEvent;
 import org.jspecify.annotations.Nullable;
 
 /** NeoForge version of the {@link BeltModel}. The blockstate files refer to it by {@link #TYPE}. */
@@ -29,8 +30,9 @@ public final class NeoForgeBeltModel extends BeltModel {
         super(shared, state);
     }
 
-    public static void register(RegisterBlockStateModels event) {
-        event.registerDefinition(TYPE, Definition.MAP_CODEC);
+    /** A client registry, so it is filled here and not in the registry package. */
+    public static void register(RegisterEvent event) {
+        event.register(NeoForgeClientRegistries.Keys.BLOCK_STATE_MODEL_DISPATCHER_TYPE, TYPE, () -> Definition.MAP_CODEC);
     }
 
     @Override

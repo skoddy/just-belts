@@ -8,7 +8,7 @@ import com.skottie.justbelts.registry.ModDataComponents;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -45,7 +45,7 @@ public record TankLook(TextureAtlasSprite sprite, int color, boolean gas, int li
         if (look == null) {
             graphics.item(stack, x, y);
         } else {
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, look.sprite, x, y, 16, 16, look.color);
+            graphics.blitSprite(GuiPipeline.TEXTURED, look.sprite, x, y, 16, 16, look.color);
         }
     }
 }

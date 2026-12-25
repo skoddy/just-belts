@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.function.BiConsumer;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.Window;
 import com.skottie.justbelts.client.filter.CargoJunctionScreen;
 import com.skottie.justbelts.conveyor.BeltBlock;
 import com.skottie.justbelts.conveyor.BeltStore;
@@ -221,8 +222,8 @@ public final class FabricJunctionShots implements FabricClientGameTest {
     /** The test input leaves out modifier keys for mouse buttons. */
     private static void shiftClick(ClientGameTestContext context) {
         context.runOnClient(minecraft -> {
-            double scale = minecraft.getWindow().getGuiScale();
-            MouseButtonEvent event = new MouseButtonEvent(minecraft.mouseHandler.xpos() / scale, minecraft.mouseHandler.ypos() / scale,
+            Window window = minecraft.getWindow();
+            MouseButtonEvent event = new MouseButtonEvent(minecraft.mouseHandler.getScaledXPos(window), minecraft.mouseHandler.getScaledYPos(window),
                     new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, InputConstants.MOD_SHIFT));
             minecraft.gui.screen().mouseClicked(event, false);
             minecraft.gui.screen().mouseReleased(event);

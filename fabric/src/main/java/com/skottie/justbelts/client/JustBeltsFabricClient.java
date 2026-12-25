@@ -18,7 +18,8 @@ import com.skottie.justbelts.client.platform.FabricClientPlatform;
 import com.skottie.justbelts.client.render.OutlineDrawer;
 import com.skottie.justbelts.registry.ModMenuTypes;
 
-import fuzs.forgeconfigapiport.fabric.api.v5.client.ConfigScreenFactoryRegistry;
+import fuzs.forgeconfigapiport.fabric.api.v6.client.ConfigScreenFactoryRegistry;
+import fuzs.forgeconfigapiport.fabric.neoforge.client.gui.ConfigurationScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
@@ -31,22 +32,26 @@ import net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegis
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.fabricmc.fabric.api.resource.v1.reloader.ResourceReloaderKeys;
 import net.fabricmc.fabric.api.resource.v1.reloader.SimpleReloadListener;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.MenuAccess;
 import net.minecraft.client.renderer.block.dispatch.BlockModelRotation;
 import net.minecraft.client.renderer.state.level.BlockOutlineRenderState;
 import net.minecraft.client.resources.model.SimpleModelWrapper;
+import net.minecraft.core.WritableRegistry;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.phys.HitResult;
-import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 
 /** Fabric client entry point. Forwards Fabric events to {@link ClientHooks}. */
 public final class JustBeltsFabricClient implements ClientModInitializer {
@@ -57,11 +62,11 @@ public final class JustBeltsFabricClient implements ClientModInitializer {
     public void onInitializeClient() {
         // config screen for Mod Menu, server values can only be edited in singleplayer
         ConfigScreenFactoryRegistry.INSTANCE.register(JustBelts.MODID, ConfigurationScreen::new);
-        MenuScreens.register(ModMenuTypes.CARGO_JUNCTION.get(), CargoJunctionScreen::new);
-        MenuScreens.register(ModMenuTypes.CARGO_PORT.get(), CargoPortScreen::new);
+        screen(ModMenuTypes.CARGO_JUNCTION.get(), CargoJunctionScreen::new);
+        screen(ModMenuTypes.CARGO_PORT.get(), CargoPortScreen::new);
         ClientPayloads.ALL.forEach(JustBeltsFabricClient::receive);
+        // The store view's pipeline is compiled when first drawn: Fabric API has no way to add it to the game's precompiled ones
         PictureInPictureRendererRegistry.register(context -> new StoreBlockRenderer());
-        RenderPipelines.register(StoreBlockRenderer.SOLID_PIPELINE);
         NeoForgeModels.register();
         FabricBeltModel.register();
         // standalone models for the store view, the jam lamps and the sensors' eyes
@@ -89,6 +94,12 @@ public final class JustBeltsFabricClient implements ClientModInitializer {
         resources.addListenerOrdering(ResourceReloaderKeys.Client.MODELS, MODELS_BAKED);
     }
 
+    /** Fabric API makes the vanilla method public and freezes the client registries after the client entrypoints. */
+    private static <M extends AbstractContainerMenu, U extends Screen & MenuAccess<M>> void screen(MenuType<M> type,
+            MenuScreens.ScreenConstructor<M, U> constructor) {
+        MenuScreens.register((WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN, type, constructor);
+    }
+
     /** Handlers run on the render thread. */
     private static <P extends CustomPacketPayload> void receive(ClientPayloads.Handler<P> handler) {
         ClientPlayNetworking.registerGlobalReceiver(handler.type(), (payload, context) -> handler.handler().accept(payload));
@@ -107,7 +118,7 @@ public final class JustBeltsFabricClient implements ClientModInitializer {
     }
 
     /** Draws our outlines instead of the vanilla one. Called once per frame. */
-    private static boolean drawOutlines(LevelRenderContext context, BlockOutlineRenderState outline) {
+    private static boolean drawOutlines(LevelSubmitContext context, BlockOutlineRenderState outline) {
         List<OutlineDrawer> drawers = outline.getData(OUTLINES);
         if (drawers == null) {
             return true;

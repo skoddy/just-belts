@@ -6,16 +6,16 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.jspecify.annotations.Nullable;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.skottie.justbelts.client.render.TankLook;
+import com.skottie.justbelts.platform.MekanismChemicals;
+import com.skottie.justbelts.platform.NeoForgeTanks;
 import com.skottie.justbelts.platform.TankContent;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
@@ -105,14 +105,17 @@ public final class NeoForgeClientPlatform implements ClientPlatform {
 
     @Override
     public TankLook tankLook(TankContent content) {
+        if (NeoForgeTanks.MEKANISM && MekanismChemicals.is(content)) {
+            return MekanismLooks.of(content);
+        }
         FluidStack fluid = FluidResource.of(content.fluid(), content.components()).toStack(1);
         FluidTintSource tint = Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(content.fluid().defaultFluidState()).fluidTintSource();
-        return TankLook.ofFluid(content, tint == null ? -1 : tint.colorAsStack(fluid), fluid.getFluidType().getLightLevel(fluid));
+        return TankLook.ofFluid(content, tint == null ? -1 : tint.colorAsStack(fluid), content.fluid().getLightEmission());
     }
 
     @Override
-    public RenderPipeline.Snippet debugFilledSnippet() {
-        return RenderPipelines.DEBUG_FILLED_SNIPPET;
+    public @Nullable TankContent listed(Object ingredient) {
+        return NeoForgeTanks.MEKANISM ? MekanismChemicals.listed(ingredient) : null;
     }
 
     @Override

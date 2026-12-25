@@ -9,12 +9,14 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.Lighting;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.QuadInstance;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.client.platform.ClientPlatform;
 
@@ -22,6 +24,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
@@ -29,6 +32,7 @@ import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -60,15 +64,21 @@ public final class StoreBlockRenderer extends PictureInPictureRenderer<StoreBloc
      * Opaque colored quads with depth write. Vanilla has no pipeline for that, its debug quads are blended and skip
      * depth.
      */
-    public static final RenderPipeline SOLID_PIPELINE = RenderPipeline.builder(ClientPlatform.INSTANCE.debugFilledSnippet())
+    public static final RenderPipeline SOLID_PIPELINE = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+            .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+            .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
             .withLocation(Identifier.fromNamespaceAndPath(JustBelts.MODID, "pipeline/store_view_solid"))
+            .withVertexShader("core/position_color")
+            .withFragmentShader("core/position_color")
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
             .withColorTargetState(ColorTargetState.DEFAULT)
             .withDepthStencilState(DepthStencilState.DEFAULT)
             // the corners of up, north and west faces run the other way round
             .withCull(false)
             .build();
     private static final RenderType SOLID = ClientPlatform.INSTANCE.renderType("justbelts_store_view_solid",
-            RenderSetup.builder(SOLID_PIPELINE).createRenderSetup());
+            RenderSetup.nonOitBuilder(SOLID_PIPELINE).createRenderSetup());
     private static final RandomSource MODEL_PICK = RandomSource.create();
     private static final int PORT_DIM = 0xFFA6A6A6;
     /** Blocks whose block entity renderer threw an exception. They use the plain cube from then on. */

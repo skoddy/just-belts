@@ -6,7 +6,6 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.jspecify.annotations.Nullable;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.skottie.justbelts.client.render.TankLook;
 import com.skottie.justbelts.platform.TankContent;
@@ -24,7 +23,6 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
@@ -135,11 +133,6 @@ public final class FabricClientPlatform implements ClientPlatform {
     public TankLook tankLook(TankContent content) {
         FluidVariant fluid = FluidVariant.of(content.fluid(), content.components());
         return TankLook.ofFluid(content, FluidVariantRendering.getColor(fluid), FluidVariantAttributes.getLuminance(fluid));
-    }
-
-    @Override
-    public RenderPipeline.Snippet debugFilledSnippet() {
-        return RenderPipelines.DEBUG_FILLED_SNIPPET;
     }
 
     @Override

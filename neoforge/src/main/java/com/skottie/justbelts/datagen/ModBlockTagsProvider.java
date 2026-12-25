@@ -3,7 +3,6 @@ package com.skottie.justbelts.datagen;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.registry.ModBlocks;
 import com.skottie.justbelts.registry.RegistryEntry;
 
@@ -18,7 +17,7 @@ import net.neoforged.neoforge.common.data.BlockTagsProvider;
 /** Our blocks are mined fastest with a pickaxe, but do not require one. */
 public class ModBlockTagsProvider extends BlockTagsProvider {
     public ModBlockTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
-        super(output, lookupProvider, JustBelts.MODID);
+        super(output, lookupProvider);
     }
 
     @Override

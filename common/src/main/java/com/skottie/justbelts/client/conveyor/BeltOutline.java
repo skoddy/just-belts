@@ -204,7 +204,7 @@ public final class BeltOutline {
         GameRenderer renderer = Minecraft.getInstance().gameRenderer;
         boolean highContrast = outline.highContrast();
         if (highContrast) {
-            collector.submitShapeOutline(pose, shape, RenderTypes.secondaryBlockOutline(), ARGB.black(255), HIGH_CONTRAST_BACK_WIDTH, outline.isTranslucent());
+            collector.submitShapeOutline(pose, shape, RenderTypes.lines(), ARGB.black(255), HIGH_CONTRAST_BACK_WIDTH, outline.isTranslucent());
         }
         collector.submitShapeOutline(pose, shape, lineType(highContrast, renderer), highContrast ? HIGH_CONTRAST_COLOR : ARGB.black(102),
                 renderer.gameRenderState().windowRenderState.appropriateLineWidth, outline.isTranslucent());
@@ -215,7 +215,7 @@ public final class BeltOutline {
         GameRenderer renderer = Minecraft.getInstance().gameRenderer;
         boolean highContrast = outline.highContrast();
         if (highContrast) {
-            submit(lines, collector, pose, RenderTypes.secondaryBlockOutline(), ARGB.black(255), HIGH_CONTRAST_BACK_WIDTH);
+            submit(lines, collector, pose, RenderTypes.lines(), ARGB.black(255), HIGH_CONTRAST_BACK_WIDTH);
         }
         submit(lines, collector, pose, lineType(highContrast, renderer), highContrast ? HIGH_CONTRAST_COLOR : ARGB.black(102),
                 renderer.gameRenderState().windowRenderState.appropriateLineWidth);

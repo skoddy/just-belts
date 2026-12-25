@@ -73,7 +73,7 @@ public final class TooltipParts {
 
         @Override
         public String describe() {
-            return name.getString() + (!cap ? "" : shift ? " [Shift held]" : " [Shift]");
+            return name.getString(Integer.MAX_VALUE) + (!cap ? "" : shift ? " [Shift held]" : " [Shift]");
         }
     }
 

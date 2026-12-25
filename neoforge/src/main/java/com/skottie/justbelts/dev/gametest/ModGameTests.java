@@ -45,6 +45,8 @@ public final class ModGameTests {
         String bench = System.getProperty(BeltBench.PROPERTY);
         if (bench != null) {
             add("belt_bench", BeltBench.MAX_TICKS, helper -> runBench(helper, bench));
+        } else if (OtherModTests.refusesMockPlayers()) {
+            OtherModTests.register();
         } else {
             ConveyorTests.register();
             BeltUpgradeTests.register();
@@ -61,6 +63,7 @@ public final class ModGameTests {
             RecipeTests.register();
             CompatTests.register();
             JadeTests.register();
+            OtherModTests.register();
             FilterTests.register();
             SaveTests.register();
             TestStructureTests.register();

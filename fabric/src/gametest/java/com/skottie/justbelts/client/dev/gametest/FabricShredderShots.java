@@ -73,7 +73,7 @@ public final class FabricShredderShots implements FabricClientGameTest {
     /** Heard near a turning shredder, silent a few blocks away and once a signal stops them all. */
     private static void hum(ClientGameTestContext context, TestSingleplayerContext world, BlockPos first) {
         List<SoundInstance> started = new ArrayList<>();
-        SoundEventListener listener = (sound, event, range) -> {
+        SoundEventListener listener = (sound, event, range, loaded) -> {
             // a sound that goes on is reported again and again for its subtitle
             if (!started.contains(sound) && sound.getIdentifier().equals(CargoShredderBlock.TURNING.location())) {
                 started.add(sound);

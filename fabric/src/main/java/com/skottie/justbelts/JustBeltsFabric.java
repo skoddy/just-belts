@@ -8,14 +8,14 @@ import com.skottie.justbelts.port.PortStore;
 import com.skottie.justbelts.registry.FabricPayloads;
 import com.skottie.justbelts.registry.ModRegistries;
 
-import fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry;
+import fuzs.forgeconfigapiport.fabric.api.v6.ConfigRegistry;
+import fuzs.forgeconfigapiport.fabric.fml.config.ModConfig;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.neoforged.fml.config.ModConfig;
 
 /** Fabric entry point. Forwards Fabric events to the common hooks. */
 public final class JustBeltsFabric implements ModInitializer {
@@ -23,7 +23,7 @@ public final class JustBeltsFabric implements ModInitializer {
     public void onInitialize() {
         // Fabric registers immediately, ModRegistries takes care of the order
         ModRegistries.init();
-        ConfigRegistry.INSTANCE.register(JustBelts.MODID, ModConfig.Type.SERVER, ServerConfig.SPEC);
+        ConfigRegistry.INSTANCE.register(JustBelts.MODID, ModConfig.Type.SYNCED, ServerConfig.SPEC);
         FabricPayloads.register();
         // belts first, ports depend on them
         BeltManager.stores(BeltStore.KEY, PortStore.KEY);

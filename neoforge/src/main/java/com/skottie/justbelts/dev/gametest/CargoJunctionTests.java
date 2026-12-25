@@ -524,8 +524,7 @@ final class CargoJunctionTests {
         assertSides(helper, west, Side.NONE, Side.OUT, Side.NONE, Side.IN);
         assertSides(helper, west.east(), Side.OUT, Side.NONE, Side.OUT_SECOND, Side.IN);
         Cargo cargo = new Cargo(helper);
-        StructureTemplate template = new StructureTemplate();
-        template.fillFromWorld(level, from, size, false, List.of());
+        StructureTemplate template = StructureTemplate.createFromWorld(level, from, size, "", false, List.of());
         int copy = 0;
         for (Mirror mirror : List.of(Mirror.NONE, Mirror.LEFT_RIGHT)) {
             for (Rotation rotation : Rotation.values()) {

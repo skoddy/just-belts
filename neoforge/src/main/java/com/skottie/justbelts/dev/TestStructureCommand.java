@@ -1,12 +1,14 @@
 package com.skottie.justbelts.dev;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -25,15 +27,16 @@ public final class TestStructureCommand {
 
     static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("justbelts-test")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("place")
-                        .then(Commands.argument("structure", StringArgumentType.word())
-                                .suggests((context, builder) -> SharedSuggestionProvider.suggest(TestStructures.ALL.keySet(), builder))
+                        .then(Commands.argument("structure", StringArgument.word())
+                                .suggests(SuggestionProviders.serverOnly(
+                                        (server, context, builder) -> SuggestionContext.suggest(TestStructures.ALL.keySet(), builder)))
                                 .executes(TestStructureCommand::place))));
     }
 
     private static int place(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        String name = StringArgumentType.getString(context, "structure");
+        String name = StringArgument.getString(context, "structure");
         TestStructures.Placer structure = TestStructures.ALL.get(name);
         if (structure == null) {
             context.getSource().sendFailure(Component.literal("Unknown test structure: " + name));

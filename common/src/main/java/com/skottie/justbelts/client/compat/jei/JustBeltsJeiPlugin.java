@@ -10,6 +10,7 @@ import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.client.filter.CargoJunctionScreen;
 import com.skottie.justbelts.client.filter.CargoPortScreen;
 import com.skottie.justbelts.client.filter.FilterWindowScreen;
+import com.skottie.justbelts.client.platform.ClientPlatform;
 import com.skottie.justbelts.platform.ItemKey;
 import com.skottie.justbelts.platform.TankContent;
 
@@ -41,7 +42,8 @@ public final class JustBeltsJeiPlugin implements IModPlugin {
     private record RuleDrop<T extends FilterWindowScreen<?>>(IIngredientTypeWithSubtypes<Fluid, ?> fluids) implements IGhostIngredientHandler<T> {
         /** Null if a filter can't hold it. */
         private @Nullable ItemKey key(ITypedIngredient<?> ingredient) {
-            return ingredient.getItemStack().map(stack -> ItemKey.of(stack.getItem())).or(() -> fluid(fluids, ingredient)).orElse(null);
+            return ingredient.getItemStack().map(stack -> ItemKey.of(stack.getItem())).or(() -> fluid(fluids, ingredient))
+                    .or(() -> Optional.ofNullable(ClientPlatform.INSTANCE.listed(ingredient.getIngredient())).map(ItemKey::of)).orElse(null);
         }
 
         private static <F> Optional<ItemKey> fluid(IIngredientTypeWithSubtypes<Fluid, F> fluids, ITypedIngredient<?> ingredient) {
