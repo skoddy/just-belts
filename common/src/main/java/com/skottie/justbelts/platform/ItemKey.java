@@ -10,7 +10,11 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
+import com.skottie.justbelts.registry.ModDataComponents;
+import com.skottie.justbelts.registry.ModItems;
+
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.ExtraCodecs;
@@ -22,6 +26,8 @@ import net.minecraft.world.level.ItemLike;
 /**
  * Item type with components, but without a count. Loader independent equivalent of NeoForge's resource and Fabric's
  * variant. Equal keys can be stacked.
+ * <p>The content of a tank is an item as well ({@link TankPackageItem}), so packages, saves and packets need no second
+ * kind of key.
  * <p>Components at their default value are removed from the patch, so equality works regardless of how the key was
  * created.
  */
@@ -74,6 +80,10 @@ public final class ItemKey {
         return new ItemKey(stack.getItem(), patch);
     }
 
+    public static ItemKey of(TankContent content) {
+        return new ItemKey(ModItems.TANK_PACKAGE.get(), DataComponentPatch.builder().set(ModDataComponents.TANK_CONTENT.get(), content).build());
+    }
+
     /** Returns the empty key if the components are not valid for the item, e.g. a stackable sword. */
     private static ItemKey decoded(Holder<Item> item, DataComponentPatch patch) {
         if (item.value() == Items.AIR || patch.isEmpty()) {
@@ -98,6 +108,27 @@ public final class ItemKey {
 
     public boolean isEmpty() {
         return item == Items.AIR;
+    }
+
+    /** Null for items. */
+    public @Nullable TankContent tank() {
+        return patch.isEmpty() ? null : patch.get(DataComponentMap.EMPTY, ModDataComponents.TANK_CONTENT.get());
+    }
+
+    /** Without the components that filters ignore. */
+    public ItemKey kind() {
+        TankContent content = tank();
+        return content != null ? of(content.kind()) : patch.isEmpty() ? this : of(item);
+    }
+
+    /** Whether {@link #kind} is the same. */
+    public boolean sameKind(ItemKey other) {
+        if (item != other.item) {
+            return false;
+        }
+        TankContent own = tank();
+        TankContent its = other.tank();
+        return own == null || its == null ? own == its : own.sameKind(its);
     }
 
     /** Empty if the key is empty or {@code count} is below 1. */

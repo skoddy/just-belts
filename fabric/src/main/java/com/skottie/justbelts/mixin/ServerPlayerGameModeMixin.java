@@ -50,6 +50,6 @@ public abstract class ServerPlayerGameModeMixin {
                     + "Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;"))
     private InteractionResult justbelts$useOnBlock(BlockState state, ItemStack stack, Level level, Player user, InteractionHand hand,
             BlockHitResult hit, Operation<InteractionResult> original) {
-        return ConveyorInteraction.skipsBlockUse(stack) ? InteractionResult.PASS : original.call(state, stack, level, user, hand, hit);
+        return ConveyorInteraction.skipsBlockUse(stack, state, hit) ? InteractionResult.PASS : original.call(state, stack, level, user, hand, hit);
     }
 }

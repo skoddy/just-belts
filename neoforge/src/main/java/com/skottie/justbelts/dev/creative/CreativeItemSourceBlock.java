@@ -1,7 +1,5 @@
 package com.skottie.justbelts.dev.creative;
 
-import org.jspecify.annotations.Nullable;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -16,11 +14,13 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 
 /**
- * Provides an infinite amount of one item through the transfer API. Right click with an item sets it, an empty hand
- * shows it, sneaking with an empty hand clears it.
+ * Provides an infinite amount of one item or fluid through the transfer API. Right click with an item or a filled bucket
+ * sets it, an empty hand shows it, sneaking with an empty hand clears it.
  */
 public class CreativeItemSourceBlock extends Block implements EntityBlock {
     public CreativeItemSourceBlock(Properties properties) {
@@ -45,8 +45,13 @@ public class CreativeItemSourceBlock extends Block implements EntityBlock {
             return InteractionResult.PASS;
         }
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof CreativeItemSourceBlockEntity source) {
-            source.setItem(ItemResource.of(stack));
-            tell(player, source.item());
+            FluidResource fluid = FluidResource.of(FluidUtil.getFirstStackContained(stack));
+            if (fluid.isEmpty()) {
+                source.setItem(ItemResource.of(stack));
+            } else {
+                source.setFluid(fluid);
+            }
+            tell(player, source);
         }
         return InteractionResult.SUCCESS;
     }
@@ -57,13 +62,14 @@ public class CreativeItemSourceBlock extends Block implements EntityBlock {
             if (player.isSecondaryUseActive()) {
                 source.setItem(null);
             }
-            tell(player, source.item());
+            tell(player, source);
         }
         return InteractionResult.SUCCESS;
     }
 
-    private static void tell(Player player, @Nullable ItemResource item) {
-        player.sendOverlayMessage(item == null ? Component.literal("Gives nothing: right-click with an item")
-                : Component.literal("Gives ").append(item.getHoverName()));
+    private static void tell(Player player, CreativeItemSourceBlockEntity source) {
+        Component given = source.item() != null ? source.item().getHoverName() : source.fluid() != null ? source.fluid().getHoverName() : null;
+        player.sendOverlayMessage(given == null ? Component.literal("Gives nothing: right-click with an item or a filled bucket")
+                : Component.literal("Gives ").append(given));
     }
 }

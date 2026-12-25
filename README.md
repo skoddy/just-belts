@@ -1,19 +1,21 @@
 # Just Belts
 
-Conveyor belts for Minecraft that move items between chests, furnaces and other blocks with an inventory. For NeoForge
-and Fabric.
+Conveyor belts for Minecraft that move items and fluids between chests, furnaces, tanks and other blocks with an
+inventory. For NeoForge and Fabric.
 
 ![A Cargo Junction with four belts](.github/overview.png)
 
-- **Belts** in four tiers move 75 to 600 packages per minute. A package holds up to one item stack.
+- **Belts** in four tiers move 75 to 600 packages per minute. A package holds up to one item stack
+  or 64,000 mB of a fluid.
 - **Two clicks** place a route, with curves, ramps and bridges over other belts.
-- **Cargo Ports** connect belts to any block with an item inventory.
+- **Cargo Ports** connect belts to any block with an item inventory or a tank.
 - **Cargo Lifts** move packages up or down.
 - **Cargo Junctions** split, sort, join, balance and cross belts. Lay the belts, and the block knows what is in and what
   is out.
 - Belts keep moving in unloaded chunks.
 
-Jade, JEI, Sodium and Iris are supported and optional. The Fabric version needs Fabric API and Forge Config API Port.
+Jade, JEI, REI, Sodium and Iris are supported and optional. With Mekanism on Minecraft 26.4.1, belts carry its gases too.
+The Fabric version needs Fabric API and Forge Config API Port.
 
 ## Issues
 
@@ -27,6 +29,7 @@ of the mod.
 | 26.1.2 | `main` |
 | 26.2 | `mc/26.2` |
 | 26.3 | `mc/26.3` |
+| 26.4.1 (beta) | `mc/26.4` |
 
 ## Building
 

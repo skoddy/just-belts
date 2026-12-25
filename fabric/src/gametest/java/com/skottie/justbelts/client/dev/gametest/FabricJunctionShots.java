@@ -12,6 +12,8 @@ import com.skottie.justbelts.conveyor.CargoJunctionMenu;
 import com.skottie.justbelts.filter.ItemFilter;
 import com.skottie.justbelts.port.CargoPortSide;
 import com.skottie.justbelts.registry.ModBlocks;
+import com.skottie.justbelts.registry.ModDataComponents;
+import com.skottie.justbelts.registry.ModItems;
 import com.skottie.linecore.JunctionRule;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -25,6 +27,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -130,12 +133,28 @@ public final class FabricJunctionShots implements FabricClientGameTest {
         open(context, world, at, Direction.NORTH);
         context.setScreen(() -> null);
         context.waitTicks(2);
-        // with the use key and an empty hand
+        // with the use key, whatever is in the hand
         context.runOnClient(minecraft -> minecraft.player.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(at)));
-        context.waitTicks(2);
-        context.getInput().pressKey(options -> options.keyUse);
-        context.waitForScreen(CargoJunctionScreen.class);
-        context.setScreen(() -> null);
+        for (Item held : List.of(Items.AIR, ModItems.CARGO_JUNCTION.get(), ModItems.SIMPLE_BELT.get())) {
+            hold(context, world, held);
+            context.getInput().pressKey(options -> options.keyUse);
+            context.waitForScreen(CargoJunctionScreen.class);
+            context.setScreen(() -> null);
+            context.waitTicks(6);
+        }
+        // sneaking lays a belt from it, and cancels that again
+        context.getInput().holdKey(options -> options.keyShift);
+        for (boolean started : new boolean[] {true, false}) {
+            context.waitTicks(6);
+            context.getInput().pressKey(options -> options.keyUse);
+            context.waitTicks(6);
+            boolean now = world.getServer().computeOnServer(server -> player(server).getMainHandItem().has(ModDataComponents.BELT_START.get()));
+            if (now != started || context.computeOnClient(minecraft -> minecraft.screen != null)) {
+                throw new AssertionError("a sneaking click with belts: route started " + now + " instead of " + started + ", or a screen opened");
+            }
+        }
+        context.getInput().releaseKey(options -> options.keyShift);
+        hold(context, world, Items.AIR);
         open(context, world, at, Direction.NORTH);
         click(context, 76, 73);
         check(world, at, Direction.WEST, CargoJunctionBlock.Side.OUT, "the 2 on the left makes that side go first");
@@ -151,6 +170,11 @@ public final class FabricJunctionShots implements FabricClientGameTest {
         FrameShot.take(context, "junction_clicked");
         world.getServer().runOnServer(server -> player(server).level().setBlockAndUpdate(at, Blocks.AIR.defaultBlockState()));
         context.waitFor(minecraft -> minecraft.screen == null);
+    }
+
+    private static void hold(ClientGameTestContext context, TestSingleplayerContext world, Item item) {
+        world.getServer().runOnServer(server -> player(server).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item)));
+        context.waitTicks(5);
     }
 
     private static void check(TestSingleplayerContext world, BlockPos at, Direction side, CargoJunctionBlock.Side expected, String what) {

@@ -15,6 +15,8 @@ public final class JadeTexts {
     public static final String PORT_UNLINKED = PREFIX + "port.unlinked";
     public static final String HOLDING = PREFIX + "holding";
     public static final String COUNT = PREFIX + "count";
+    /** Of a fluid. */
+    public static final String AMOUNT = PREFIX + "amount";
 
     private JadeTexts() {
     }

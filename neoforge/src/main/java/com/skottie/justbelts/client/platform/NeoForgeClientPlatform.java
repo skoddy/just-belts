@@ -8,6 +8,8 @@ import org.jspecify.annotations.Nullable;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.skottie.justbelts.client.render.TankLook;
+import com.skottie.justbelts.platform.TankContent;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -27,8 +29,11 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.client.fluid.FluidTintSource;
 import net.neoforged.neoforge.client.model.standalone.StandaloneModelKey;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 
 public final class NeoForgeClientPlatform implements ClientPlatform {
     /** NeoForge compares the keys by identity, so there is one per model. */
@@ -96,6 +101,13 @@ public final class NeoForgeClientPlatform implements ClientPlatform {
     @Override
     public @Nullable ScreenRectangle scissor(GuiGraphicsExtractor graphics) {
         return graphics.peekScissorStack();
+    }
+
+    @Override
+    public TankLook tankLook(TankContent content) {
+        FluidStack fluid = FluidResource.of(content.fluid(), content.components()).toStack(1);
+        FluidTintSource tint = Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(content.fluid().defaultFluidState()).fluidTintSource();
+        return TankLook.ofFluid(content, tint == null ? -1 : tint.colorAsStack(fluid), fluid.getFluidType().getLightLevel(fluid));
     }
 
     @Override

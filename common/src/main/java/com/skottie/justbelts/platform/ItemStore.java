@@ -1,9 +1,13 @@
 package com.skottie.justbelts.platform;
 
-/** Loader independent view of a block's inventory. Every call is its own transaction. */
+/**
+ * Loader independent view of a block's inventory and tanks. Every call is its own transaction.
+ * <p>Tanks count in units of {@link #UNIT} mB, a rest below that stays where it is.
+ */
 public interface ItemStore {
     /** For {@link #extract}. */
     int ANY_SLOT = -1;
+    int UNIT = 1000;
 
     int slots();
 

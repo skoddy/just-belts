@@ -2,16 +2,24 @@ package com.skottie.justbelts.dev.gametest;
 
 import java.util.List;
 
+import com.skottie.justbelts.conveyor.BeltBlock;
 import com.skottie.justbelts.conveyor.CargoJunctionBlock;
 import com.skottie.justbelts.conveyor.CargoJunctionBlock.Rule;
 import com.skottie.justbelts.conveyor.CargoJunctionBlock.Side;
 import com.skottie.justbelts.conveyor.CargoJunctionBlock.Sign;
 import com.skottie.justbelts.conveyor.CargoJunctionMenu;
+import com.skottie.justbelts.conveyor.ConveyorInteraction;
 import com.skottie.justbelts.conveyor.JunctionLinks;
 import com.skottie.justbelts.filter.FilterKeys;
 import com.skottie.justbelts.filter.FilterSlotPayload;
 import com.skottie.justbelts.filter.ItemFilter;
+import com.skottie.justbelts.manager.BeltManager;
+import com.skottie.justbelts.manager.ItemPalette;
+import com.skottie.justbelts.platform.ItemKey;
+import com.skottie.justbelts.port.CargoPortBlock;
+import com.skottie.justbelts.port.CargoPortSide;
 import com.skottie.justbelts.registry.ModBlocks;
+import com.skottie.justbelts.registry.ModDataComponents;
 import com.skottie.justbelts.registry.ModItems;
 import com.skottie.linecore.JunctionRule;
 
@@ -27,6 +35,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -47,6 +56,7 @@ final class JunctionScreenTests {
         ModGameTests.add("junction_screen_title_says_what_it_is", AREA, 20, JunctionScreenTests::title);
         ModGameTests.add("junction_screen_shows_what_is_stuck", AREA, 500, JunctionScreenTests::stuck);
         ModGameTests.add("junction_use_with_a_belt_builds", AREA, 20, JunctionScreenTests::use);
+        ModGameTests.add("port_screens_open_with_a_belt_in_hand", AREA, 5, JunctionScreenTests::ports);
     }
 
     private static void sides(GameTestHelper helper, BlockPos at, List<Direction> in, List<Direction> out) {
@@ -134,14 +144,14 @@ final class JunctionScreenTests {
         build(helper, builder -> {
             CargoJunctionMenu menu = open(helper, builder, AT, NORTH);
             helper.assertValueEqual(menu.filling(), filters(EAST, NORTH), "every side that is no input");
-            FilterSlotPayload.run(builder.player(), menu, NORTH.get2DDataValue(), 0, Items.IRON_INGOT);
+            FilterSlotPayload.run(builder.player(), menu, NORTH.get2DDataValue(), 0, ItemKey.of(Items.IRON_INGOT));
             store(helper).setRule(helper.absolutePos(AT), JunctionRule.CROSSING);
             helper.assertValueEqual(menu.filling(), List.of(), "none in a crossing");
             store(helper).setRule(helper.absolutePos(AT), JunctionRule.PRIORITY);
             helper.assertValueEqual(menu.filling(), filters(EAST, NORTH), "back again");
-            FilterSlotPayload.run(builder.player(), menu, NORTH.get2DDataValue(), 0, Items.AIR);
+            FilterSlotPayload.run(builder.player(), menu, NORTH.get2DDataValue(), 0, ItemKey.of(Items.AIR));
             helper.assertTrue(store(helper).graph().filters(helper.absolutePos(AT).asLong()).isEmpty(), "no filter once its last slot is empty");
-            FilterSlotPayload.run(builder.player(), menu, NORTH.get2DDataValue(), 0, Items.IRON_INGOT);
+            FilterSlotPayload.run(builder.player(), menu, NORTH.get2DDataValue(), 0, ItemKey.of(Items.IRON_INGOT));
             line(helper, AT.east(2), WEST, 2);
             helper.assertValueEqual(menu.filling(), List.of(), "none with a single output");
             helper.assertValueEqual(menu.stored(helper.getLevel(), NORTH.get2DDataValue()), ItemFilter.of(Items.IRON_INGOT), "but it is kept");
@@ -162,11 +172,11 @@ final class JunctionScreenTests {
             helper.assertValueEqual(menu.filling(), filters(SOUTH, NORTH, EAST), "to the side, free, straight on");
             Item[] items = {Items.STONE, Items.DIRT, Items.SAND, Items.CLAY, Items.COAL};
             for (Item item : items) {
-                FilterSlotPayload.run(builder.player(), menu, menu.fillsNext(item), -1, item);
+                FilterSlotPayload.run(builder.player(), menu, menu.fillsNext(ItemKey.of(item)), -1, ItemKey.of(item));
             }
             helper.assertValueEqual(menu.stored(helper.getLevel(), SOUTH.get2DDataValue()), ItemFilter.of(Items.STONE, Items.DIRT, Items.SAND, Items.CLAY), "the first one is full");
             helper.assertValueEqual(menu.stored(helper.getLevel(), NORTH.get2DDataValue()), ItemFilter.of(Items.COAL), "then the free side");
-            helper.assertValueEqual(menu.fillsNext(Items.DIRT), -1, "an item that is already in one");
+            helper.assertValueEqual(menu.fillsNext(ItemKey.of(Items.DIRT)), -1, "an item that is already in one");
         });
         helper.succeed();
     }
@@ -207,9 +217,9 @@ final class JunctionScreenTests {
             title(helper, menu, "none");
             line(helper, AT.east(), EAST, 2);
             title(helper, menu, "splitter");
-            FilterSlotPayload.run(builder.player(), menu, WEST.get2DDataValue(), 0, Items.IRON_INGOT);
+            FilterSlotPayload.run(builder.player(), menu, WEST.get2DDataValue(), 0, ItemKey.of(Items.IRON_INGOT));
             title(helper, menu, "splitter");
-            FilterSlotPayload.run(builder.player(), menu, EAST.get2DDataValue(), 0, Items.IRON_INGOT);
+            FilterSlotPayload.run(builder.player(), menu, EAST.get2DDataValue(), 0, ItemKey.of(Items.IRON_INGOT));
             title(helper, menu, "filter_splitter");
             store(helper).setRule(pos, JunctionRule.PRIORITY);
             title(helper, menu, "overflow_splitter");
@@ -256,8 +266,9 @@ final class JunctionScreenTests {
 
     private static void assertStuck(GameTestHelper helper, CargoJunctionMenu menu, Item westToEast, Item northToSouth) {
         menu.broadcastChanges();
-        helper.assertValueEqual(menu.stuckWith(0), westToEast, "from west to east");
-        helper.assertValueEqual(menu.stuckWith(1), northToSouth, "from north to south");
+        ItemPalette items = BeltManager.get(helper.getLevel()).items();
+        helper.assertValueEqual(items.key(menu.stuckWith(0)), ItemKey.of(westToEast), "from west to east");
+        helper.assertValueEqual(items.key(menu.stuckWith(1)), ItemKey.of(northToSouth), "from north to south");
     }
 
     private static void use(GameTestHelper helper) {
@@ -276,8 +287,45 @@ final class JunctionScreenTests {
             helper.assertTrue(player.containerMenu == player.inventoryMenu, "no screen opened");
             // a test player has no client that could open a screen
             BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), WEST, pos, false);
-            helper.assertValueEqual(helper.getBlockState(AT).useItemOn(new ItemStack(Items.STONE), helper.getLevel(), player, InteractionHand.MAIN_HAND, hit),
-                    InteractionResult.TRY_WITH_EMPTY_HAND, "other blocks open the screen");
+            for (Item item : List.of(Items.STONE, ModItems.CARGO_JUNCTION.get(), ModItems.CARGO_LIFT.get(), ModItems.CARGO_PORT.get(), ModItems.SIMPLE_BELT.get())) {
+                assertOpens(helper, player, new ItemStack(item), hit);
+            }
+        });
+        helper.succeed();
+    }
+
+    /** Without sneaking the click goes to the block, whatever is in the hand. */
+    private static void assertOpens(GameTestHelper helper, ServerPlayer player, ItemStack held, BlockHitResult hit) {
+        BlockState state = helper.getLevel().getBlockState(hit.getBlockPos());
+        helper.assertFalse(ConveyorInteraction.skipsBlockUse(held, state, hit), held + " leaves the click to the block");
+        helper.assertValueEqual(state.useItemOn(held, helper.getLevel(), player, InteractionHand.MAIN_HAND, hit), InteractionResult.TRY_WITH_EMPTY_HAND,
+                held + " opens the screen");
+    }
+
+    /** A port alone and one on a belt open with a belt in hand, the belt beside the port does not. The end of a route is no click for a screen. */
+    private static void ports(GameTestHelper helper) {
+        BlockPos chest = AT;
+        helper.setBlock(chest, Blocks.CHEST);
+        helper.setBlock(chest.east(), ModBlocks.CARGO_PORT.get().defaultBlockState().setValue(CargoPortBlock.FACING, EAST));
+        helper.setBlock(chest.west(), ModBlocks.SIMPLE_BELT.get().defaultBlockState().setValue(BeltBlock.FACING, EAST).setValue(BeltBlock.PORT, CargoPortSide.towards(EAST)));
+        build(helper, builder -> {
+            BlockPos alone = helper.absolutePos(chest.east());
+            BlockPos onBelt = helper.absolutePos(chest.west());
+            BlockHitResult port = new BlockHitResult(Vec3.atCenterOf(onBelt).add(0.45, 0, 0), UP, onBelt, false);
+            BlockHitResult belt = new BlockHitResult(Vec3.atCenterOf(onBelt).add(-0.3, 0, 0), UP, onBelt, false);
+            ItemStack held = new ItemStack(ModItems.SIMPLE_BELT.get());
+            assertOpens(helper, builder.player(), held, new BlockHitResult(Vec3.atCenterOf(alone), UP, alone, false));
+            assertOpens(helper, builder.player(), held, port);
+            helper.assertTrue(ConveyorInteraction.skipsBlockUse(held, helper.getLevel().getBlockState(onBelt), belt), "the belt beside the port is for laying");
+            helper.assertTrue(ConveyorInteraction.skipsBlockUse(held, Blocks.CHEST.defaultBlockState(), belt), "a chest too");
+            builder.click(ModItems.SIMPLE_BELT.get(), chest.east(), EAST);
+            ItemStack started = builder.player().getMainHandItem();
+            helper.assertTrue(started.has(ModDataComponents.BELT_START.get()), "sneaking starts a route at the port");
+            helper.assertTrue(ConveyorInteraction.skipsBlockUse(started, helper.getLevel().getBlockState(onBelt), port), "the next click ends it");
+            builder.player().setShiftKeyDown(true);
+            builder.click(ModItems.SIMPLE_BELT.get(), chest.east(), EAST);
+            builder.player().setShiftKeyDown(false);
+            helper.assertFalse(builder.player().getMainHandItem().has(ModDataComponents.BELT_START.get()), "sneaking again cancels it");
         });
         helper.succeed();
     }

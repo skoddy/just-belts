@@ -101,8 +101,8 @@ public final class FabricPortShots implements FabricClientGameTest {
     private static String items(ItemFilter filter) {
         StringBuilder items = new StringBuilder();
         for (int slot = 0; slot < ItemFilter.SLOTS; slot++) {
-            if (filter.item(slot) != Items.AIR) {
-                items.append(filter.item(slot));
+            if (!filter.key(slot).isEmpty()) {
+                items.append(filter.key(slot));
             }
         }
         return items.toString();

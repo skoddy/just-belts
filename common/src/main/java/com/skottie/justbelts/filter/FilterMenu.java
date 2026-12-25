@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.IntStream;
 
+import com.skottie.justbelts.platform.ItemKey;
 import com.skottie.justbelts.platform.Platform;
 
 import net.minecraft.core.BlockPos;
@@ -19,7 +20,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuConstructor;
 import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
@@ -101,10 +101,10 @@ public abstract class FilterMenu extends AbstractContainerMenu {
         return IntStream.range(0, shown.length).boxed().toList();
     }
 
-    /** Filter that a shift-click adds the item to, -1 if one already has it or all are full. */
-    public int fillsNext(Item item) {
+    /** Filter that a shift-click adds {@code key} to, -1 if one already has it or all are full. */
+    public int fillsNext(ItemKey key) {
         for (int filter : filling()) {
-            if (shown[filter].matches(item)) {
+            if (shown[filter].matches(key)) {
                 return -1;
             }
             if (shown[filter].firstFree() >= 0) {

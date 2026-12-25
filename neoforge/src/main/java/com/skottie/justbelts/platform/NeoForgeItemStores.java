@@ -1,47 +1,86 @@
 package com.skottie.justbelts.platform;
 
+import java.util.function.Function;
+
 import org.jspecify.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.resource.Resource;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 
-/** NeoForge implementation of {@link ItemStores}, based on the item capability. */
+/** NeoForge implementation of {@link ItemStores}, based on the item and fluid capabilities. */
 public final class NeoForgeItemStores implements ItemStores {
+    private static final Kind<ItemResource> ITEMS = new Kind<>(Capabilities.Item.BLOCK, 1,
+            item -> ItemKey.of(item.getItem(), item.getComponentsPatch()),
+            key -> key.tank() != null ? null : key.patch().isEmpty() ? ItemResource.of(key.item()) : ItemResource.of(key.toStack(1)));
+    private static final Kind<FluidResource> FLUIDS = new Kind<>(Capabilities.Fluid.BLOCK, ItemStore.UNIT,
+            fluid -> ItemKey.of(TankContent.of(fluid.getFluid(), fluid.getComponentsPatch())),
+            key -> {
+                TankContent content = key.tank();
+                FluidResource fluid = content == null ? FluidResource.EMPTY : FluidResource.of(content.fluid(), content.components());
+                return fluid.isEmpty() ? null : fluid;
+            });
+
     @Override
     public Cache cache(ServerLevel level, BlockPos pos, Direction side) {
-        BlockCapabilityCache<ResourceHandler<ItemResource>, @Nullable Direction> capability =
-                BlockCapabilityCache.create(Capabilities.Item.BLOCK, level, pos, side);
-        return new Cache() {
-            private @Nullable ResourceHandler<ItemResource> handler;
-            private @Nullable Store store;
-
-            /** Reuses the wrapper while the handler stays the same. */
-            @Override
-            public @Nullable ItemStore get() {
-                ResourceHandler<ItemResource> now = capability.getCapability();
-                if (now != handler) {
-                    handler = now;
-                    store = now == null ? null : new Store(now);
-                }
-                return store;
-            }
-        };
+        return new JoinedStores(ITEMS.cache(level, pos, side), FLUIDS.cache(level, pos, side));
     }
 
     @Override
     public boolean present(Level level, BlockPos pos, @Nullable Direction side) {
-        return level.getCapability(Capabilities.Item.BLOCK, pos, side) != null;
+        return ITEMS.present(level, pos, side) || FLUIDS.present(level, pos, side);
+    }
+
+    @Override
+    public boolean busy() {
+        return Transaction.getLifecycle() != Transaction.Lifecycle.NONE;
+    }
+
+    public static ItemStore ofFluids(ResourceHandler<FluidResource> tanks) {
+        return new Store<>(FLUIDS, tanks);
+    }
+
+    /**
+     * @param unit     amount that counts as one item
+     * @param resource null for keys of another kind
+     */
+    private record Kind<R extends Resource>(BlockCapability<ResourceHandler<R>, @Nullable Direction> capability, int unit,
+            Function<R, ItemKey> key, Function<ItemKey, @Nullable R> resource) {
+        boolean present(Level level, BlockPos pos, @Nullable Direction side) {
+            return level.getCapability(capability, pos, side) != null;
+        }
+
+        Cache cache(ServerLevel level, BlockPos pos, Direction side) {
+            BlockCapabilityCache<ResourceHandler<R>, @Nullable Direction> found = BlockCapabilityCache.create(capability, level, pos, side);
+            return new Cache() {
+                private @Nullable ResourceHandler<R> handler;
+                private @Nullable ItemStore store;
+
+                /** Reuses the wrapper while the handler stays the same. */
+                @Override
+                public @Nullable ItemStore get() {
+                    ResourceHandler<R> now = found.getCapability();
+                    if (now != handler) {
+                        handler = now;
+                        store = now == null ? null : new Store<>(Kind.this, now);
+                    }
+                    return store;
+                }
+            };
+        }
     }
 
     /** Runs each call in its own transaction. */
-    private record Store(ResourceHandler<ItemResource> handler) implements ItemStore {
+    private record Store<R extends Resource>(Kind<R> kind, ResourceHandler<R> handler) implements ItemStore {
         @Override
         public int slots() {
             return handler.size();
@@ -49,39 +88,47 @@ public final class NeoForgeItemStores implements ItemStores {
 
         @Override
         public ItemKey at(int slot) {
-            ItemResource resource = handler.getResource(slot);
-            return resource.isEmpty() ? ItemKey.EMPTY : ItemKey.of(resource.getItem(), resource.getComponentsPatch());
+            R resource = handler.getResource(slot);
+            return resource.isEmpty() ? ItemKey.EMPTY : kind.key().apply(resource);
         }
 
         @Override
         public int insert(ItemKey key, int most, boolean whole, boolean commit) {
-            try (Transaction transaction = Transaction.openRoot()) {
-                int taken = handler.insert(resource(key), most, transaction);
-                if (whole && taken < most) {
-                    return 0;
-                }
-                if (commit) {
-                    transaction.commit();
-                }
-                return taken;
-            }
+            R resource = kind.resource().apply(key);
+            return resource == null ? 0 : move(most, whole, commit, (amount, transaction) -> handler.insert(resource, amount, transaction));
         }
 
         @Override
         public int extract(int slot, ItemKey key, int most, boolean commit) {
-            ItemResource resource = resource(key);
-            try (Transaction transaction = Transaction.openRoot()) {
-                int taken = slot == ANY_SLOT ? handler.extract(resource, most, transaction)
-                        : handler.extract(slot, resource, most, transaction);
-                if (taken > 0 && commit) {
-                    transaction.commit();
-                }
-                return taken;
-            }
+            R resource = kind.resource().apply(key);
+            return resource == null ? 0 : move(most, false, commit, (amount, transaction) -> slot == ANY_SLOT
+                    ? handler.extract(resource, amount, transaction) : handler.extract(slot, resource, amount, transaction));
         }
 
-        private static ItemResource resource(ItemKey key) {
-            return key.patch().isEmpty() ? ItemResource.of(key.item()) : ItemResource.of(key.toStack(1));
+        /** Tries again with less if a part of a unit would be moved. */
+        private int move(int most, boolean whole, boolean commit, Move move) {
+            int count = most;
+            while (count > 0) {
+                try (Transaction transaction = Transaction.openRoot()) {
+                    int moved = move.run(count * kind.unit(), transaction);
+                    count = moved / kind.unit();
+                    if (whole && count < most) {
+                        return 0;
+                    }
+                    if (moved % kind.unit() == 0) {
+                        if (moved > 0 && commit) {
+                            transaction.commit();
+                        }
+                        return count;
+                    }
+                }
+            }
+            return 0;
         }
+    }
+
+    @FunctionalInterface
+    private interface Move {
+        int run(int amount, Transaction transaction);
     }
 }

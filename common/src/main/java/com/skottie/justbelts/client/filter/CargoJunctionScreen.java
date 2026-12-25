@@ -8,6 +8,8 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.skottie.justbelts.client.conveyor.ClientBelts;
+import com.skottie.justbelts.client.render.TankLook;
 import com.skottie.justbelts.common.ColorLanguage;
 import com.skottie.justbelts.conveyor.CargoJunctionMenu;
 import com.skottie.justbelts.conveyor.JunctionLinks;
@@ -20,9 +22,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 /**
  * Cargo junction screen: the block from above with what stands around it, a filter at every side that is no input, and a button
@@ -221,18 +221,23 @@ public class CargoJunctionScreen extends FilterWindowScreen<CargoJunctionMenu> {
     /** What the line is stuck with: in the middle, in a crossing on its lane before the middle. */
     private void extractStuck(GuiGraphicsExtractor graphics) {
         for (int lane = 0; lane < 2; lane++) {
-            Item item = menu.stuckWith(lane);
-            if (item != Items.AIR) {
+            ItemStack stuck = stuckWith(lane);
+            if (!stuck.isEmpty()) {
                 boolean crossing = menu.rule() == JunctionRule.CROSSING;
                 Direction from = stuckAt(lane);
                 float size = crossing ? 12.0F : 14.0F;
                 graphics.pose().pushMatrix();
                 graphics.pose().translate(middleX(from, crossing ? STUCK : 0) - size / 2, middleY(from, crossing ? STUCK : 0) - size / 2);
                 graphics.pose().scale(size / 16.0F, size / 16.0F);
-                graphics.item(new ItemStack(item), 0, 0);
+                TankLook.icon(graphics, stuck, 0, 0);
                 graphics.pose().popMatrix();
             }
         }
+    }
+
+    private ItemStack stuckWith(int lane) {
+        ItemStack stuck = ClientBelts.item(menu.stuckWith(lane));
+        return stuck == null ? ItemStack.EMPTY : stuck;
     }
 
     /** The input of a lane. */
@@ -289,9 +294,9 @@ public class CargoJunctionScreen extends FilterWindowScreen<CargoJunctionMenu> {
         for (int lane = 0; lane < 2; lane++) {
             int distance = menu.rule() == JunctionRule.CROSSING ? STUCK : 0;
             Direction from = stuckAt(lane);
-            Item item = menu.stuckWith(lane);
-            if (item != Items.AIR && around(mouseX, mouseY, middleX(from, distance), middleY(from, distance), NUMBER_HEIGHT, NUMBER_HEIGHT)) {
-                return List.of(new ItemStack(item).getHoverName());
+            ItemStack stuck = stuckWith(lane);
+            if (!stuck.isEmpty() && around(mouseX, mouseY, middleX(from, distance), middleY(from, distance), NUMBER_HEIGHT, NUMBER_HEIGHT)) {
+                return List.of(stuck.getHoverName());
             }
         }
         return List.of();
