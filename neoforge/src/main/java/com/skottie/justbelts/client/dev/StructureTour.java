@@ -150,11 +150,9 @@ public final class StructureTour {
         for (var item : ModItems.ITEMS.entries()) {
             Component name = item.get().getDefaultInstance().getHoverName();
             JustBelts.LOGGER.info("[tour] name {}: {} {}", item.id().getPath(), name.getString(), name.getStyle().getColor());
-            for (boolean withControls : new boolean[] {false, true}) {
-                for (var part : ItemTooltips.parts(item.get().getDefaultInstance(), name, withControls)) {
-                    if (part instanceof TooltipParts.Described line) {
-                        JustBelts.LOGGER.info("[tour] tooltip {}{}: {}", item.id().getPath(), withControls ? " (shift)" : "", line.describe());
-                    }
+            for (var part : ItemTooltips.parts(item.get().getDefaultInstance())) {
+                if (part instanceof TooltipParts.Described line) {
+                    JustBelts.LOGGER.info("[tour] tooltip {}: {}", item.id().getPath(), line.describe());
                 }
             }
         }

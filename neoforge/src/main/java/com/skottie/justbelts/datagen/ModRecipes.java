@@ -48,8 +48,8 @@ public final class ModRecipes extends RecipeProvider {
         shaped("cargo_junction", ModItems.CARGO_JUNCTION.get(), 1, Map.of('B', belt, 'I', iron, 'C', copper),
                 " B ",
                 "ICI");
-        shaped("cargo_shredder", ModItems.CARGO_SHREDDER.get(), 1, Map.of('F', Ingredient.of(Items.FLINT), 'J', Ingredient.of(ModItems.CARGO_JUNCTION.get())),
-                "FJF");
+        shaped("cargo_void", ModItems.CARGO_VOID.get(), 1, Map.of('O', Ingredient.of(Items.OBSIDIAN), 'J', Ingredient.of(ModItems.CARGO_JUNCTION.get())),
+                "OJO");
         shaped("cargo_sensor", ModItems.CARGO_SENSOR.get(), 2, Map.of('C', copper, 'R', redstone),
                 "CRC");
         shaped("cargo_lift", ModItems.CARGO_LIFT.get(), 2, Map.of(

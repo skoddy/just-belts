@@ -59,6 +59,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -345,26 +346,43 @@ public final class FabricSmokeTests {
         helper.succeed();
     }
 
-    /** Clicking a chest with a belt starts a route and does not open the chest. */
+    /** Belts in hand: a click opens a chest, a sneaking one starts a route there, and the end of a route opens nothing. */
     @GameTest(structure = AREA, maxTicks = 5)
-    public void beltClickOnAChestStartsARoute(GameTestHelper helper) {
+    public void chestOpensWithBeltsInHand(GameTestHelper helper) {
         @SuppressWarnings("removal")
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         try {
             player.setGameMode(GameType.SURVIVAL);
-            BlockPos chest = new BlockPos(4, 1, 4);
-            helper.setBlock(chest, Blocks.CHEST);
+            BlockPos from = new BlockPos(2, 1, 4);
+            BlockPos to = from.east(4);
+            helper.setBlock(from, Blocks.CHEST);
+            helper.setBlock(to, Blocks.CHEST);
             ItemStack belts = new ItemStack(ModItems.SIMPLE_BELT.get(), 8);
             player.setItemInHand(InteractionHand.MAIN_HAND, belts);
-            BlockPos absolute = helper.absolutePos(chest);
-            player.gameMode.useItemOn(player, helper.getLevel(), belts, InteractionHand.MAIN_HAND,
-                    new BlockHitResult(Vec3.atCenterOf(absolute).add(0, 0.5, 0), Direction.UP, absolute, false));
-            helper.assertTrue(belts.has(ModDataComponents.BELT_START.get()), "the belts took the chest as their start");
-            helper.assertTrue(player.containerMenu == player.inventoryMenu, "the chest's screen stays shut");
+            clickSide(helper, player, from, Direction.EAST);
+            helper.assertTrue(player.containerMenu instanceof ChestMenu, "a click opens the chest");
+            helper.assertFalse(belts.has(ModDataComponents.BELT_START.get()), "and starts no route");
+            player.closeContainer();
+            player.setShiftKeyDown(true);
+            clickSide(helper, player, from, Direction.EAST);
+            player.setShiftKeyDown(false);
+            helper.assertTrue(belts.has(ModDataComponents.BELT_START.get()), "a sneaking click takes the chest as the start");
+            helper.assertTrue(player.containerMenu == player.inventoryMenu, "and the chest stays shut");
+            clickSide(helper, player, to, Direction.WEST);
+            helper.assertTrue(player.containerMenu == player.inventoryMenu, "the chest at the end of the route stays shut too");
+            for (int step = 1; step < 4; step++) {
+                helper.assertBlockPresent(ModBlocks.SIMPLE_BELT.get(), from.east(step));
+            }
         } finally {
             helper.getLevel().getServer().getPlayerList().remove(player);
         }
         helper.succeed();
+    }
+
+    private static void clickSide(GameTestHelper helper, ServerPlayer player, BlockPos at, Direction side) {
+        BlockPos pos = helper.absolutePos(at);
+        player.gameMode.useItemOn(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(side.getUnitVec3i()).scale(0.4)), side, pos, false));
     }
 
     /** Breaks either the port or the belt, depending on where the player looks. */

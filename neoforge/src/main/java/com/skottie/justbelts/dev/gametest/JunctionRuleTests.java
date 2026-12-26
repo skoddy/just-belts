@@ -65,7 +65,7 @@ final class JunctionRuleTests {
         ModGameTests.add("crossing_row_over_a_bus", AREA, 500, JunctionRuleTests::bus);
         ModGameTests.add("crossing_jam_lights_its_lane_only", AREA, 5, JunctionRuleTests::jam);
         ModGameTests.add("rule_and_back_leaves_everything_running", AREA, 700, JunctionRuleTests::ruleAndBack);
-        ModGameTests.add("filters_rest_in_a_crossing", AREA, 500, JunctionRuleTests::filtersRest);
+        ModGameTests.add("filters_go_in_a_crossing", AREA, 500, JunctionRuleTests::filtersGo);
         ModGameTests.add("join_set_for_a_whole_row", AREA, 900, JunctionRuleTests::wholeRow);
         ModGameTests.add("join_not_set_where_there_is_none", AREA, 10, JunctionRuleTests::noJoin);
         ModGameTests.add("junction_rules_test_structure_does_every_function", LARGE, 3000, JunctionRuleTests::rulesStructure);
@@ -502,23 +502,23 @@ final class JunctionRuleTests {
         });
     }
 
-    private static void filtersRest(GameTestHelper helper) {
-        place(helper, AT, JunctionRule.CROSSING, List.of(WEST, NORTH), List.of(EAST, SOUTH));
+    private static void filtersGo(GameTestHelper helper) {
+        place(helper, AT, JunctionRule.BALANCE, List.of(WEST, NORTH), List.of(EAST, SOUTH));
         BlockPos pos = helper.absolutePos(AT);
         // would hold up one lane and send the other one's packages here
         store(helper).setFilter(pos, EAST, ItemFilter.of(Items.COPPER_INGOT));
+        store(helper).setRule(pos, JunctionRule.CROSSING);
         Cargo cargo = new Cargo(helper).feed(AT.west(3), Items.IRON_INGOT).feed(AT.north(3), Items.COPPER_INGOT).end(AT.east(3), "east").end(AT.south(3), "south");
         helper.runAfterDelay(200, () -> {
             cargo.only("east", Items.IRON_INGOT);
             cargo.only("south", Items.COPPER_INGOT);
-            helper.assertValueEqual(store(helper).filter(pos, EAST), ItemFilter.of(Items.COPPER_INGOT), "the filter is kept");
+            helper.assertValueEqual(store(helper).filter(pos, EAST), ItemFilter.NONE, "the filter");
             store(helper).setRule(pos, JunctionRule.BALANCE);
         });
         int[] before = new int[1];
-        // what was on the belts has left
         helper.runAfterDelay(260, () -> before[0] = cargo.got("east", Items.IRON_INGOT));
         helper.runAfterDelay(400, () -> {
-            helper.assertValueEqual(cargo.got("east", Items.IRON_INGOT), before[0], "iron past the filter, which counts again");
+            helper.assertTrue(cargo.got("east", Items.IRON_INGOT) > before[0] + 5, "iron still goes east with Balance, got " + cargo.got);
             helper.succeed();
         });
     }

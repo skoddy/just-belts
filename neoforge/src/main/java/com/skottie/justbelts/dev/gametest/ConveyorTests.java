@@ -38,6 +38,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
@@ -99,7 +100,7 @@ final class ConveyorTests {
         ModGameTests.add("junction_gate_ignores_a_curve_bending_away", AREA, 5, ConveyorTests::curveBesideJunction);
         ModGameTests.add("loaded_belt_takes_a_junction_by_a_click", AREA, 5, ConveyorTests::clickOntoLoadedBelt);
         ModGameTests.add("lone_belt_points_to_the_edge_aimed_at", AREA, 5, ConveyorTests::loneBeltByAim);
-        ModGameTests.add("belt_click_on_a_chest_starts_a_route", AREA, 5, ConveyorTests::beltClickOnAChest);
+        ModGameTests.add("chest_opens_with_belts_in_hand", AREA, 5, ConveyorTests::chestOpensWithBeltsInHand);
         ModGameTests.add("lift_joins_the_blocks_it_touches", LIFT_AREA, 5, ConveyorTests::liftJoins);
         ModGameTests.add("lift_opens_towards_its_bottom_port", LIFT_AREA, 5, ConveyorTests::liftOpenSide);
         ModGameTests.add("lift_stops_at_its_height", LIFT_AREA, 5, ConveyorTests::liftHeight);
@@ -845,27 +846,44 @@ final class ConveyorTests {
     }
 
     /**
-     * Clicking a chest with belts starts a route and does not open the chest ({@code ConveyorInteraction}). Fabric has
-     * the same test for its mixins.
+     * Belts in hand: a click opens a chest, a sneaking one starts a route there, and the end of a route opens nothing. Fabric
+     * has the same test for its mixins.
      */
-    private static void beltClickOnAChest(GameTestHelper helper) {
+    private static void chestOpensWithBeltsInHand(GameTestHelper helper) {
         @SuppressWarnings("removal")
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         try {
             player.setGameMode(GameType.SURVIVAL);
-            BlockPos chest = new BlockPos(4, 1, 4);
-            helper.setBlock(chest, Blocks.CHEST);
+            BlockPos from = new BlockPos(2, 1, 4);
+            BlockPos to = from.east(4);
+            helper.setBlock(from, Blocks.CHEST);
+            helper.setBlock(to, Blocks.CHEST);
             ItemStack belts = new ItemStack(ModItems.SIMPLE_BELT.get(), 8);
             player.setItemInHand(InteractionHand.MAIN_HAND, belts);
-            BlockPos absolute = helper.absolutePos(chest);
-            player.gameMode.useItemOn(player, helper.getLevel(), belts, InteractionHand.MAIN_HAND,
-                    new BlockHitResult(Vec3.atCenterOf(absolute).add(0, 0.5, 0), Direction.UP, absolute, false));
-            helper.assertTrue(belts.has(ModDataComponents.BELT_START.get()), "the belts took the chest as their start");
-            helper.assertTrue(player.containerMenu == player.inventoryMenu, "the chest's screen stays shut");
+            clickSide(helper, player, from, Direction.EAST);
+            helper.assertTrue(player.containerMenu instanceof ChestMenu, "a click opens the chest");
+            helper.assertFalse(belts.has(ModDataComponents.BELT_START.get()), "and starts no route");
+            player.closeContainer();
+            player.setShiftKeyDown(true);
+            clickSide(helper, player, from, Direction.EAST);
+            player.setShiftKeyDown(false);
+            helper.assertTrue(belts.has(ModDataComponents.BELT_START.get()), "a sneaking click takes the chest as the start");
+            helper.assertTrue(player.containerMenu == player.inventoryMenu, "and the chest stays shut");
+            clickSide(helper, player, to, Direction.WEST);
+            helper.assertTrue(player.containerMenu == player.inventoryMenu, "the chest at the end of the route stays shut too");
+            for (int step = 1; step < 4; step++) {
+                helper.assertBlockPresent(ModBlocks.SIMPLE_BELT.get(), from.east(step));
+            }
         } finally {
             helper.getLevel().getServer().getPlayerList().remove(player);
         }
         helper.succeed();
+    }
+
+    private static void clickSide(GameTestHelper helper, ServerPlayer player, BlockPos at, Direction side) {
+        BlockPos pos = helper.absolutePos(at);
+        player.gameMode.useItemOn(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(side.getUnitVec3i()).scale(0.4)), side, pos, false));
     }
 
     private static void junctionDropsItsBuffer(GameTestHelper helper) {

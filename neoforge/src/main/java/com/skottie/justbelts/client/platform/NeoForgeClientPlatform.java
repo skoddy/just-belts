@@ -7,11 +7,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.Nullable;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.platform.InputConstants;
 import com.skottie.justbelts.client.render.TankLook;
 import com.skottie.justbelts.platform.TankContent;
 
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -46,11 +44,6 @@ public final class NeoForgeClientPlatform implements ClientPlatform {
     @Override
     public void sendToServer(CustomPacketPayload payload) {
         ClientPacketDistributor.sendToServer(payload);
-    }
-
-    @Override
-    public InputConstants.Key boundKey(KeyMapping mapping) {
-        return mapping.getKey();
     }
 
     private record Key<T>(ContextKey<T> context) implements RenderKey<T> {

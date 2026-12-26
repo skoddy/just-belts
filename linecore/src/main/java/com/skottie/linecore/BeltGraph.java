@@ -37,7 +37,12 @@ public final class BeltGraph {
     public static final int END_MARGIN = TransportLine.ITEM_SPACING / 2;
     /** Max number of lines to search when aligning new cargo with the traffic. */
     static final int BEAT_REACH = 6;
-    /** Packages a junction with one input can hold. With more inputs it holds one, a crossing one per lane. */
+    /**
+     * Packages a junction holds from each of several inputs, a crossing holds one per lane. With one place a full input could
+     * not be told from one that just keeps up.
+     */
+    public static final int JUNCTION_PLACES = 2;
+    /** Packages a junction with one input can hold. */
     public static final int JUNCTION_BUFFER = 9;
 
     /** Takes cargo off the belt at the end of a cell. */
@@ -120,8 +125,6 @@ public final class BeltGraph {
     private final List<Feeder> waitingFeeders = new ArrayList<>();
     /** Junctions with a non-empty buffer. */
     final List<Junction> holding = new ArrayList<>();
-    /** How many junctions are letting something out at the moment, each for the one before it. */
-    int sending;
     final Map<Long, List<Taker>> takers = new HashMap<>();
     final Map<Long, Integer> feedPoints = new HashMap<>();
     /** Cells connected to a cargo port at their edge, with the distance the line extends beyond it. */
@@ -281,13 +284,6 @@ public final class BeltGraph {
         if (!dirty) {
             junction.wakeInputs();
         }
-        wakeBeside(junction);
-    }
-
-    private void wakeBeside(Junction junction) {
-        if (!dirty) {
-            junction.wakeBeside();
-        }
     }
 
     public JunctionRule rule(long position) {
@@ -443,7 +439,6 @@ public final class BeltGraph {
         Junction junction = junctions.get(position);
         if (junction != null) {
             junction.filters.put(output, filter);
-            wakeBeside(junction);
         }
     }
 
@@ -451,7 +446,6 @@ public final class BeltGraph {
         Junction junction = junctions.get(position);
         if (junction != null) {
             junction.filters.remove(output);
-            wakeBeside(junction);
         }
     }
 
@@ -473,8 +467,8 @@ public final class BeltGraph {
      */
     public int waiting(long position, int lane, int ticks) {
         Junction junction = junctions.get(position);
-        Junction.Held oldest = junction == null ? null : junction.oldest(1 << lane);
-        return oldest == null || junction.waited(lane) < ticks ? NO_CARGO : oldest.cargo();
+        Junction.Held stuck = junction == null ? null : junction.stuck(lane, ticks);
+        return stuck == null ? NO_CARGO : stuck.cargo();
     }
 
     /**

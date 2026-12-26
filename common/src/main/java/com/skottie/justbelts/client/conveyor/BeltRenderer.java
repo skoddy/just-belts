@@ -7,10 +7,11 @@ import org.joml.Matrix4f;
 import org.jspecify.annotations.Nullable;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.QuadInstance;
 import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.client.platform.ClientPlatform;
 import com.skottie.justbelts.client.platform.RenderKey;
-import com.skottie.justbelts.client.render.Quads;
+import com.skottie.justbelts.client.render.CameraView;
 import com.skottie.justbelts.conveyor.BeltEnd;
 import com.skottie.justbelts.conveyor.BeltEnds;
 import com.skottie.justbelts.conveyor.BeltLinks;
@@ -30,45 +31,36 @@ import com.skottie.linecore.TransportLine;
 
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongIterator;
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Renders packages, lift trays and curtains. Belts have no block entities, so everything in range is drawn in one pass
- * over {@link ClientBelts}.
+ * Renders packages, lift trays and curtains. Belts have no block entities, so everything in range is collected in one pass
+ * over {@link ClientBelts}. What the camera does not see is only left out when drawing: curtains also follow packages
+ * outside the picture.
  */
 public final class BeltRenderer {
     private static final RenderKey<List<Parcel>> PARCELS = ClientPlatform.INSTANCE.renderKey(JustBelts.id("belt_parcels"));
     private static final RenderKey<List<Tray>> TRAYS = ClientPlatform.INSTANCE.renderKey(JustBelts.id("lift_trays"));
     private static final RenderKey<LiftCurtains.Ports> PORTS = ClientPlatform.INSTANCE.renderKey(JustBelts.id("lift_ports"));
-    private static final RenderType TRAY = RenderTypes.entitySolid(JustBelts.id("textures/block/lift_tray.png"));
-    private static final RenderType TRAY_BRACE = RenderTypes.entitySolid(JustBelts.id("textures/block/lift_rail.png"));
-    /** Lighter texture that compensates for the darker shading of downward faces. */
-    private static final RenderType TRAY_UNDER = RenderTypes.entitySolid(JustBelts.id("textures/block/lift_tray_under.png"));
-    /** Tray size: deck, back brace and front lip. */
-    private static final float TRAY_DECK = 1 / 16F;
-    /** Small offset against z-fighting. */
-    private static final float TRAY_TOP = 0.02F / 16F;
-    /** Keeps the lighter underside from showing at the tray edges. */
-    private static final float TRAY_EDGE = 0.05F / 16F;
-    private static final float TRAY_BRACE_HEIGHT = 1.5F / 16F;
-    private static final float TRAY_BRACE_DEPTH = 1 / 16F;
-    private static final float TRAY_LIP_HEIGHT = 0.5F / 16F;
-    private static final float TRAY_LIP_DEPTH = 0.75F / 16F;
-    /** Packages in a shaft sit 1 px towards the posts, so they clear the hatch rim. */
-    private static final float SHAFT_OFFSET = -1 / 16F;
+    /** Standalone model of a tray in a lift open to the north, its top at height 0. Registered by the client entry point. */
+    public static final Identifier TRAY = JustBelts.id("block/lift_tray");
     /** Where a package turns inside the lift housing. Hidden between the curtain and the flaps. */
     private static final float HOUSING_TURN_START = 0.47F;
     private static final float HOUSING_TURN = 0.18F;
@@ -86,7 +78,8 @@ public final class BeltRenderer {
     public record Parcel(float x, float y, float z, float yaw, float pitch, int cargo, int light) {
     }
 
-    public record Tray(float x, float y, float z, float yaw, int light) {
+    /** @param front the lift's open side */
+    public record Tray(float x, float y, float z, Direction front, int light, CardinalLighting lighting) {
     }
 
     private static @Nullable BeltProbe probe;
@@ -112,50 +105,29 @@ public final class BeltRenderer {
         List<Tray> trays = new ArrayList<>();
         List<LiftCurtains.Port> ports = new ArrayList<>();
         List<LiftCurtains.Hood> hoods = new ArrayList<>();
-        LongOpenHashSet junctions = new LongOpenHashSet();
-        ClientBelts.replica().forEachCell((pos, speed) -> {
-            BlockPos block = BlockPos.of(pos);
-            if (block.distToCenterSqr(camera) <= DRAW_DISTANCE * DRAW_DISTANCE) {
-                BlockState state = level.getBlockState(block);
-                if (state.getBlock() instanceof BeltBlock && state.getValue(BeltBlock.PORT).store() != null) {
-                    LiftEndChanges.ports().add(pos);
-                }
-                junctions(belts, pos, junctions);
-            }
-            int lift = block.distToCenterSqr(camera) > DRAW_DISTANCE * DRAW_DISTANCE ? BeltLinks.NONE : belts.liftAt(pos);
-            if (lift != BeltLinks.NONE && LiftLinks.part(lift) == LiftPart.INLET) {
-                trays(block, lift, partial, camera, level, belts, trays);
-            }
-            if (lift != BeltLinks.NONE && LiftCurtains.hasCurtain(lift)) {
-                ports.add(new LiftCurtains.Port(block, lift));
-                LiftEndChanges.ends().remove(pos);
-            }
-        });
-        // The client belts lag a few ticks behind the block states. Checking both keeps the curtains of new or removed
-        // gates.
-        LiftEndChanges.junctions().addAll(junctions);
-        for (LongIterator linked = LiftEndChanges.junctions().iterator(); linked.hasNext(); ) {
-            long pos = linked.nextLong();
-            BlockState state = level.getBlockState(BlockPos.of(pos));
+        BeltSearch.update(level, belts);
+        // The block states decide what is drawn, the client belts lag a few ticks behind them.
+        for (LongIterator junctions = LiftEndChanges.junctions().iterator(); junctions.hasNext(); ) {
+            BlockPos pos = BlockPos.of(junctions.nextLong());
+            BlockState state = level.getBlockState(pos);
             if (!(state.getBlock() instanceof JunctionSides junction)
                     || Direction.Plane.HORIZONTAL.stream().noneMatch(side -> junction.inUse(state, side))) {
-                linked.remove();
-                junctions.remove(pos);
-            } else if (BlockPos.of(pos).distToCenterSqr(camera) <= DRAW_DISTANCE * DRAW_DISTANCE) {
-                junctions.add(pos);
+                junctions.remove();
+            } else if (pos.distToCenterSqr(camera) <= DRAW_DISTANCE * DRAW_DISTANCE) {
+                junctionHoods(level, pos, hoods);
             }
         }
-        for (long junction : junctions) {
-            junctionHoods(level, BlockPos.of(junction), hoods);
-        }
-        // lift ends the client belts do not know yet
         for (LongIterator ends = LiftEndChanges.ends().iterator(); ends.hasNext(); ) {
-            long pos = ends.nextLong();
-            int lift = belts.liftAt(pos);
+            BlockPos pos = BlockPos.of(ends.nextLong());
+            int lift = belts.liftAt(pos.asLong());
             if (lift == BeltLinks.NONE || !LiftCurtains.hasCurtain(lift)) {
                 ends.remove();
-            } else if (BlockPos.of(pos).distToCenterSqr(camera) <= DRAW_DISTANCE * DRAW_DISTANCE) {
-                ports.add(new LiftCurtains.Port(BlockPos.of(pos), lift));
+            } else if (pos.distToCenterSqr(camera) <= DRAW_DISTANCE * DRAW_DISTANCE) {
+                ports.add(new LiftCurtains.Port(pos, lift));
+                // the trays move with the client belts
+                if (LiftLinks.part(lift) == LiftPart.INLET && BeltSearch.knows(pos.asLong())) {
+                    trays(pos, lift, partial, camera, level, belts, trays);
+                }
             }
         }
         BeltReplica.CargoVisitor draw = (pos, distance, cargo, way) -> {
@@ -229,7 +201,6 @@ public final class BeltRenderer {
                     shown = length;
                 }
             }
-            SensorEyes.passing(at, shown);
             parcels.add(parcel(BlockPos.of(at), belt, Math.clamp(shown, 0, length) / (float) length, cargo, camera, level, belts));
         };
         ClientBelts.replica().forEachCargo(draw);
@@ -259,7 +230,7 @@ public final class BeltRenderer {
         if (!trays.isEmpty()) {
             ClientPlatform.INSTANCE.putRenderData(levelState, TRAYS, trays);
         }
-        // same lag as above, for belts with a port
+        // the same for belts with a port
         for (LongIterator portBelts = LiftEndChanges.ports().iterator(); portBelts.hasNext(); ) {
             long pos = portBelts.nextLong();
             LiftCurtains.Hood hood = portHood(level.getBlockState(BlockPos.of(pos)), BlockPos.of(pos));
@@ -281,22 +252,6 @@ public final class BeltRenderer {
             return null;
         }
         return new LiftCurtains.Hood(pos, store, BeltBlock.portRole(state) == PortRole.OUTPUT, pos, LiftCurtains.PORT_WALL, null);
-    }
-
-    /** Adds the junctions connected to the belt at {@code pos}. */
-    private static void junctions(BeltLinks.Lookup belts, long pos, LongOpenHashSet found) {
-        int belt = belts.beltAt(pos);
-        if (belt == BeltLinks.NONE) {
-            return;
-        }
-        long next = BeltLinks.next(belts, pos, belt);
-        if (next != BeltGraph.NOWHERE && BeltLinks.junctionAt(belts, next)) {
-            found.add(next);
-        }
-        long from = BeltLinks.from(belts, pos, belt);
-        if (from != BeltGraph.NOWHERE && BeltLinks.junctionAt(belts, from)) {
-            found.add(from);
-        }
     }
 
     /** Curtains of the sides in use. The other sides have theirs in the block model. */
@@ -337,7 +292,6 @@ public final class BeltRenderer {
     private static void lifted(BlockPos pos, int lift, float left, int cargo, Vec3 camera, ClientLevel level, List<Parcel> parcels) {
         float along = Math.clamp(1 - left, 0, 1);
         LiftPart part = LiftLinks.part(lift);
-        Direction front = LiftLinks.front(lift);
         // relative to the block center
         float past = along - 0.5F;
         float rise = switch (part) {
@@ -347,8 +301,8 @@ public final class BeltRenderer {
         };
         float toPort = part == LiftPart.INLET ? Math.max(0, -past) * 2 : part == LiftPart.OUTLET ? Math.max(0, past) * 2 : 0;
         Direction port = LiftLinks.port(lift);
-        float x = 0.5F + front.getStepX() * SHAFT_OFFSET * (1 - toPort) + port.getStepX() * 0.5F * toPort;
-        float z = 0.5F + front.getStepZ() * SHAFT_OFFSET * (1 - toPort) + port.getStepZ() * 0.5F * toPort;
+        float x = 0.5F + port.getStepX() * 0.5F * toPort;
+        float z = 0.5F + port.getStepZ() * 0.5F * toPort;
         float y = BeltBlock.SURFACE + (LiftLinks.down(lift) ? -rise : rise);
         parcels.add(new Parcel((float) (pos.getX() + x - camera.x), (float) (pos.getY() + y - camera.y), (float) (pos.getZ() + z - camera.z),
                 liftedYaw(lift, along), 0, cargo, LevelRenderer.getLightCoords(level, pos)));
@@ -385,14 +339,14 @@ public final class BeltRenderer {
         }
         Direction front = LiftLinks.front(inlet);
         Direction along = LiftLinks.down(inlet) ? Direction.DOWN : Direction.UP;
-        float x = (float) (pos.getX() + 0.5 + front.getStepX() * SHAFT_OFFSET - camera.x);
-        float z = (float) (pos.getZ() + 0.5 + front.getStepZ() * SHAFT_OFFSET - camera.z);
+        float x = (float) (pos.getX() + 0.5 - camera.x);
+        float z = (float) (pos.getZ() + 0.5 - camera.z);
         BeltReplica.Chain chain = ClientBelts.replica().chainAt(LiftLinks.ahead(pos.asLong(), inlet));
         float drawn = chain == null ? 0 : chain.travelled() - chain.step() * (1 - partial);
         float past = (drawn % TransportLine.ITEM_SPACING + TransportLine.ITEM_SPACING) % TransportLine.ITEM_SPACING / TransportLine.ITEM_SPACING;
         for (int tray = 0; tray + past < blocks - 1; tray++) {
             float y = (float) (pos.getY() + BeltBlock.SURFACE + along.getStepY() * (tray + past) - camera.y);
-            trays.add(new Tray(x, y, z, -front.toYRot() + 180, LevelRenderer.getLightCoords(level, pos.relative(along, Math.round(tray + past)))));
+            trays.add(new Tray(x, y, z, front, LevelRenderer.getLightCoords(level, pos.relative(along, Math.round(tray + past))), level.cardinalLighting()));
         }
     }
 
@@ -557,44 +511,38 @@ public final class BeltRenderer {
         List<Parcel> parcels = ClientPlatform.INSTANCE.renderData(levelState, PARCELS);
         List<Tray> trays = ClientPlatform.INSTANCE.renderData(levelState, TRAYS);
         LiftCurtains.Ports ports = ClientPlatform.INSTANCE.renderData(levelState, PORTS);
+        CameraView view = CameraView.of(levelState);
         Matrix4f rotation = new Matrix4f();
-        for (Tray tray : trays == null ? List.<Tray>of() : trays) {
+        BlockStateModelPart trayModel = trays == null ? null : ClientPlatform.INSTANCE.standaloneModel(TRAY);
+        for (Tray tray : trayModel == null ? List.<Tray>of() : trays) {
+            if (!view.sees(tray.x(), tray.y(), tray.z())) {
+                continue;
+            }
             poses.pushPose();
             poses.translate(tray.x(), tray.y(), tray.z());
-            poses.mulPose(rotation.rotationY((float) Math.toRadians(tray.yaw())));
-            poses.translate(-0.5F, -1, -0.5F);
-            float left = 0.5F - HALF_WIDTH;
-            float right = 0.5F + HALF_WIDTH;
-            float front = left - TRAY_LIP_DEPTH;
-            float braceFront = right - TRAY_BRACE_DEPTH;
-            float deck = 1 - TRAY_DECK;
-            float braceFoot = deck - TRAY_BRACE_HEIGHT;
-            float lipTop = 1 + TRAY_LIP_HEIGHT;
-            collector.submitCustomGeometry(poses, TRAY, (pose, buffer) -> {
-                Quads.texturedBox(pose, buffer, tray.light(), left, deck, left, right, 1, right);
-                Quads.texturedBox(pose, buffer, tray.light(), left, braceFoot, braceFront, right, deck, right);
-                Quads.texturedBox(pose, buffer, tray.light(), left, deck, front, right, lipTop, left);
-            });
-            collector.submitCustomGeometry(poses, TRAY_BRACE, (pose, buffer) -> {
-                for (float x : new float[] {left - TRAY_TOP, right + TRAY_TOP}) {
-                    Quads.texturedBox(pose, buffer, tray.light(), x, deck, left, x, 1, right);
-                    Quads.texturedBox(pose, buffer, tray.light(), x, braceFoot, braceFront, x, deck, right);
-                    Quads.texturedBox(pose, buffer, tray.light(), x, deck, front, x, lipTop, left);
+            poses.mulPose(rotation.rotationY((float) Math.toRadians(180 - tray.front().toYRot())));
+            poses.translate(-0.5F, 0, -0.5F);
+            collector.submitCustomGeometry(poses, RenderTypes.solidMovingBlock(), (pose, buffer) -> {
+                QuadInstance instance = new QuadInstance();
+                instance.setLightCoords(tray.light());
+                instance.setOverlayCoords(OverlayTexture.NO_OVERLAY);
+                for (BakedQuad quad : trayModel.getQuads(null)) {
+                    // shaded like the shaft in the chunk
+                    Direction side = quad.direction();
+                    Direction turned = side.getAxis().isVertical() ? side : Direction.fromYRot(side.toYRot() + tray.front().toYRot() + 180);
+                    instance.setColor(ARGB.gray(tray.lighting().byFace(turned)));
+                    buffer.putBakedQuad(pose, quad, instance);
                 }
-            });
-            // downward faces use the lighter texture
-            collector.submitCustomGeometry(poses, TRAY_UNDER, (pose, buffer) -> {
-                Quads.texturedBox(pose, buffer, tray.light(), left + TRAY_EDGE, deck - TRAY_TOP, front + TRAY_EDGE,
-                        right - TRAY_EDGE, deck - TRAY_TOP, right - TRAY_EDGE);
-                Quads.texturedBox(pose, buffer, tray.light(), left + TRAY_EDGE, braceFoot - TRAY_TOP, braceFront + TRAY_EDGE,
-                        right - TRAY_EDGE, braceFoot - TRAY_TOP, right - TRAY_EDGE);
             });
             poses.popPose();
         }
         if (ports != null) {
-            LiftCurtains.submit(ports, poses, collector);
+            LiftCurtains.submit(ports, view, poses, collector);
         }
         for (Parcel parcel : parcels == null ? List.<Parcel>of() : parcels) {
+            if (!view.sees(parcel.x(), parcel.y(), parcel.z())) {
+                continue;
+            }
             poses.pushPose();
             poses.translate(parcel.x(), parcel.y(), parcel.z());
             float yaw = (float) Math.toRadians(parcel.yaw());

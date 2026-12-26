@@ -1,0 +1,12 @@
+{
+  "loader": "neoforge:obj",
+  "model": "justbelts:models/block/lift_tray.obj",
+  "automatic_culling": false,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "justbelts:block/lift_tray",
+    "lift_tray": "justbelts:block/lift_tray",
+    "lift_tray_under": "justbelts:block/lift_tray_under"
+  }
+}

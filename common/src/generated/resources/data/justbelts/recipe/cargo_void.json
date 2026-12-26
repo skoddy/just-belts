@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "J": "justbelts:cargo_junction",
+    "O": "minecraft:obsidian"
+  },
+  "pattern": [
+    "OJO"
+  ],
+  "result": {
+    "id": "justbelts:cargo_void"
+  }
+}

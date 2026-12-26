@@ -139,7 +139,13 @@ public final class JadeLines {
                     tooltip.add(stack.getCount() > 1 ? Component.translatable(JadeTexts.COUNT, stack.getCount(), itemName(stack)).withStyle(ChatFormatting.GRAY)
                             : itemName(stack));
                 }
+                if (data.signal() > 0 && PortOnBelt.onSensor(accessor)) {
+                    line(tooltip, JadeTexts.COMPARATOR, value(Component.literal(Integer.toString(data.signal()))));
+                }
             });
+            if (PortOnBelt.onSensor(accessor) && accessor.getBlockState().getValue(BeltBlock.UNLINKED)) {
+                line(tooltip, JadeTexts.LOCKED);
+            }
         }
 
         @Override

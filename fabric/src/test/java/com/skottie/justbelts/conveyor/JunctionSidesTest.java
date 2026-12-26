@@ -465,44 +465,44 @@ class JunctionSidesTest {
         return junction;
     }
 
-    /** A shredder only gets the rest, wherever it stands and whatever the rule. */
+    /** A cargo void only gets the rest, wherever it stands and whatever the rule. */
     @Test
-    void shredderLast() {
+    void voidLast() {
         for (JunctionRule rule : new JunctionRule[] {JunctionRule.BALANCE, JunctionRule.PRIORITY}) {
-            for (Direction shredder : new Direction[] {EAST, NORTH, SOUTH}) {
+            for (Direction last : new Direction[] {EAST, NORTH, SOUTH}) {
                 for (Direction chest : new Direction[] {EAST, NORTH, SOUTH}) {
-                    if (shredder == chest) {
+                    if (last == chest) {
                         continue;
                     }
                     Scene s = new Scene().line(-4, 0, EAST, 4).junction(0, 0, EAST);
-                    s.w.shredder(BlockPos.offset(Scene.at(0, 0), shredder), shredder.getOpposite());
-                    s.w.built(BlockPos.offset(Scene.at(0, 0), shredder));
+                    s.w.cargoVoid(BlockPos.offset(Scene.at(0, 0), last));
+                    s.w.built(BlockPos.offset(Scene.at(0, 0), last));
                     long end = BlockPos.offset(Scene.at(0, 0), 4 * chest.getStepX(), 0, 4 * chest.getStepZ());
                     s.line(BlockPos.offset(Scene.at(0, 0), chest), chest, 4).end(end, "chest").rule(0, 0, rule).feed(-4, 0, "x").run(1500, 1);
-                    String where = rule + ", shredder " + shredder + ", chest " + chest;
-                    check(where, s.w.shredded.isEmpty() && s.got("chest", "x") > 100, s.w.shredded.size() + " shredded " + s.got);
-                    check(where + ", numbers", JunctionLinks.number(s.w.lookup, Scene.at(0, 0), chest) == 1 && JunctionLinks.number(s.w.lookup, Scene.at(0, 0), shredder) == 2, "");
+                    String where = rule + ", void " + last + ", chest " + chest;
+                    check(where, s.w.destroyed.isEmpty() && s.got("chest", "x") > 100, s.w.destroyed.size() + " destroyed " + s.got);
+                    check(where + ", numbers", JunctionLinks.number(s.w.lookup, Scene.at(0, 0), chest) == 1 && JunctionLinks.number(s.w.lookup, Scene.at(0, 0), last) == 2, "");
                     s.w.graph.setBelt(end, BeltGraph.NOWHERE, BlockPos.offset(end, chest.getOpposite()), 0);
                     s.run(1500, 1);
-                    check(where + ", chest full", s.w.shredded.size() > 100, s.w.shredded.size());
+                    check(where + ", chest full", s.w.destroyed.size() > 100, s.w.destroyed.size());
                 }
             }
         }
         Scene chosen = new Scene().line(-4, 0, EAST, 9).junction(0, 0, EAST).rule(0, 0, JunctionRule.PRIORITY).feed(-4, 0, "x").end(4, 0, "chest");
-        chosen.w.shredder(Scene.at(0, 1), NORTH);
+        chosen.w.cargoVoid(Scene.at(0, 1));
         chosen.w.built(Scene.at(0, 1));
         chosen.w.first(Scene.at(0, 0), false, SOUTH);
         chosen.run(1000, 1);
-        check("a click puts it first", chosen.got("chest", "x") == 0 && chosen.w.shredded.size() > 100, chosen.got);
+        check("a click puts it first", chosen.got("chest", "x") == 0 && chosen.w.destroyed.size() > 100, chosen.got);
         chosen.rule(0, 0, JunctionRule.BALANCE);
-        int before = chosen.w.shredded.size();
+        int before = chosen.w.destroyed.size();
         chosen.run(1000, 1);
-        check("which only counts under priority", chosen.w.shredded.size() <= before + 1 && chosen.got("chest", "x") > 100, chosen.w.shredded.size() - before);
+        check("which only counts under priority", chosen.w.destroyed.size() <= before + 1 && chosen.got("chest", "x") > 100, chosen.w.destroyed.size() - before);
         Scene only = new Scene().line(-4, 0, EAST, 4).junction(0, 0, EAST).feed(-4, 0, "x");
-        only.w.shredder(Scene.at(1, 0), WEST);
+        only.w.cargoVoid(Scene.at(1, 0));
         only.w.built(Scene.at(1, 0));
         only.run(1000, 1);
-        check("alone it gets everything", only.w.shredded.size() > 100, only.w.shredded.size());
+        check("alone it gets everything", only.w.destroyed.size() > 100, only.w.destroyed.size());
     }
 
     /** A chain of junctions reaches every output. */
@@ -803,34 +803,34 @@ class JunctionSidesTest {
         return pos;
     }
 
-    /** A shredder takes only what the first output leaves. */
+    /** A cargo void takes only what the first output leaves. */
     @Test
-    void shredder() {
+    void cargoVoid() {
         Scene s = new Scene().line(-4, 0, EAST, 9).junction(0, 0, EAST).rule(0, 0, JunctionRule.PRIORITY);
-        s.w.shredder(Scene.at(0, 1), NORTH);
+        s.w.cargoVoid(Scene.at(0, 1));
         s.feed(-4, 0, "x").end(4, 0, "e").run(2000, 1);
-        check("nothing shredded while the line runs", s.w.shredded.isEmpty() && s.got("e", "x") > 50, s.w.shredded.size());
+        check("nothing destroyed while the line runs", s.w.destroyed.isEmpty() && s.got("e", "x") > 50, s.w.destroyed.size());
         s.w.graph.setBelt(Scene.at(4, 0), BeltGraph.NOWHERE, Scene.at(3, 0), 0);
         s.run(2000, 1);
-        check("the rest is shredded once it stands", s.w.shredded.size() > 100, s.w.shredded.size());
-        int before = s.w.shredded.size();
+        check("the rest is destroyed once it stands", s.w.destroyed.size() > 100, s.w.destroyed.size());
+        int before = s.w.destroyed.size();
         s.w.stopped.add(Scene.at(0, 1));
         s.run(500, 1);
-        check("a stopped shredder takes one more at most", s.w.shredded.size() == before && s.w.graph.buffered(Scene.at(0, 1)) == 1, s.w.graph.buffered(Scene.at(0, 1)));
+        check("a stopped void takes one more at most", s.w.destroyed.size() == before && s.w.graph.buffered(Scene.at(0, 1)) == 1, s.w.graph.buffered(Scene.at(0, 1)));
     }
 
-    /** A shredder gives nothing back, whatever stands at its other sides. */
+    /** A cargo void gives nothing back, whatever stands at its other sides. */
     @Test
-    void shredderBack() {
+    void voidBack() {
         Scene s = new Scene().line(-4, 0, EAST, 4).feed(-4, 0, "x");
-        s.w.shredder(Scene.at(0, 0), WEST);
+        s.w.cargoVoid(Scene.at(0, 0));
         s.line(1, 0, EAST, 3).end(3, 0, "behind").line(0, 1, SOUTH, 3).end(0, 3, "beside");
         s.w.lift(Scene.at(0, 64, -1), 3, SOUTH, NORTH);
         s.junction(0, 5, SOUTH).run(2000, 1);
-        check("all shredded", s.w.shredded.size() > 100 && s.got("behind", "x") + s.got("beside", "x") == 0, s.w.shredded.size() + " " + s.got);
+        check("all destroyed", s.w.destroyed.size() > 100 && s.got("behind", "x") + s.got("beside", "x") == 0, s.w.destroyed.size() + " " + s.got);
     }
 
-    /** A ring with a shredder at it never jams and only loses what does not fit. */
+    /** A ring with a cargo void at it never jams and only loses what does not fit. */
     @Test
     void ring() {
         for (JunctionRule rule : new JunctionRule[] {JunctionRule.BALANCE, JunctionRule.PRIORITY}) {
@@ -841,20 +841,20 @@ class JunctionSidesTest {
             s.line(2, 2, WEST, 2);
             s.w.belt(Scene.at(0, 2), NORTH, BeltShape.CURVE_RIGHT, BeltTier.RAPID);
             s.line(0, 1, NORTH, 1).rule(0, 0, rule).feed(-4, 0, "x");
-            s.w.shredder(Scene.at(0, -1), SOUTH);
+            s.w.cargoVoid(Scene.at(0, -1));
             s.w.built(Scene.at(0, -1));
             s.run(3000, 1);
-            int shredded = s.w.shredded.size();
+            int destroyed = s.w.destroyed.size();
             Map<Integer, Double> before = where(s);
             s.run(20, 1);
             Map<Integer, Double> after = where(s);
-            check(rule + ", keeps moving", !before.equals(after) && shredded > 100, shredded);
+            check(rule + ", keeps moving", !before.equals(after) && destroyed > 100, destroyed);
             s.feeds.clear();
             s.run(3000, 1);
-            shredded = s.w.shredded.size();
+            destroyed = s.w.destroyed.size();
             before = where(s);
             s.run(1000, 1);
-            check(rule + ", without new goods nothing more is lost", s.w.shredded.size() == shredded && before.size() > 5, (s.w.shredded.size() - shredded) + " lost, " + before.size() + " left");
+            check(rule + ", without new goods nothing more is lost", s.w.destroyed.size() == destroyed && before.size() > 5, (s.w.destroyed.size() - destroyed) + " lost, " + before.size() + " left");
         }
     }
 

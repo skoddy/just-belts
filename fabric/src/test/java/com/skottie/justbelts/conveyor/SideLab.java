@@ -140,10 +140,9 @@ final class SideLab {
             }
             case 11 -> {
                 if (world.empty(pos)) {
-                    Direction mouth = side(random);
-                    world.shredder(pos, mouth);
+                    world.cargoVoid(pos);
                     world.built(pos);
-                    return "shredder " + name(pos) + " " + mouth;
+                    return "void " + name(pos);
                 }
             }
             default -> {
@@ -153,8 +152,8 @@ final class SideLab {
                     world.removeJunction(pos);
                 } else if (world.lifts.containsKey(pos)) {
                     world.removeLift(pos);
-                } else if (world.shredders.containsKey(pos)) {
-                    world.removeShredder(pos);
+                } else if (world.voids.contains(pos)) {
+                    world.removeVoid(pos);
                 }
                 return "removed " + name(pos);
             }
@@ -224,7 +223,7 @@ final class SideLab {
             }
         }
         int inside = count(world);
-        int gone = world.lost.size() + world.shredded.size();
+        int gone = world.lost.size() + world.destroyed.size();
         starts.forEach(world.graph::addEdgeFeedPoint);
         ends.forEach(world.graph::addEdgeTaker);
         int fed = 0;
@@ -243,7 +242,7 @@ final class SideLab {
             new WayOut(world).check();
         }
         int now = count(world);
-        if (inside + fed != now + got[0] + world.lost.size() + world.shredded.size() - gone) {
+        if (inside + fed != now + got[0] + world.lost.size() + world.destroyed.size() - gone) {
             fail("packages went missing or came from nowhere", inside + " and " + fed + " fed, " + now + " inside, " + got[0] + " arrived");
         }
         starts.forEach(world.graph::removeFeedPoint);
@@ -291,7 +290,7 @@ final class SideLab {
         }
 
         private Fate step(long pos, Direction cameIn) {
-            if (world.shredders.containsKey(pos)) {
+            if (world.voids.contains(pos)) {
                 return Fate.LEAVES;
             }
             Integer belt = world.belts.get(pos);
@@ -345,7 +344,7 @@ final class SideLab {
         for (long pos : world.junctions.keySet()) {
             count[0] += world.graph.buffered(pos);
         }
-        for (long pos : world.shredders.keySet()) {
+        for (long pos : world.voids) {
             count[0] += world.graph.buffered(pos);
         }
         return count[0];

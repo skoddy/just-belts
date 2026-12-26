@@ -21,7 +21,6 @@ public final class DataGenerators {
     static void onGatherData(GatherDataEvent.Client event) {
         event.createProvider(output -> new ModLanguageProvider(output, "en_us"));
         event.createProvider(ModModelProvider::new);
-        event.createProvider(ModSoundProvider::new);
         event.createProvider(TestStructureProvider::new);
         event.createProvider(ModBlockTagsProvider::new);
         event.createProvider((output, registries) -> new LootTableProvider(output, Set.of(),

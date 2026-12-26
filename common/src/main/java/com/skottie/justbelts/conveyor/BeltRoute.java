@@ -160,9 +160,8 @@ public final class BeltRoute {
             }
 
             @Override
-            public @Nullable Direction shredderAt(long position) {
-                BlockState state = level.getBlockState(BlockPos.of(position));
-                return state.getBlock() instanceof CargoShredderBlock ? state.getValue(CargoShredderBlock.FACING) : null;
+            public boolean voidAt(long position) {
+                return level.getBlockState(BlockPos.of(position)).getBlock() instanceof CargoVoidBlock;
             }
 
             @Override
@@ -251,7 +250,7 @@ public final class BeltRoute {
             int lift = belts.liftAt(beside);
             return belt != BeltLinks.NONE && BeltLinks.facing(belt) == way && BeltLinks.shape(belt) == BeltShape.STRAIGHT
                     || lift != BeltLinks.NONE && LiftLinks.part(lift) == LiftPart.INLET && LiftLinks.way(lift) == way
-                    || BeltLinks.junctionTakesFrom(belts, beside, way.getOpposite()) || belts.shredderAt(beside) == way.getOpposite();
+                    || BeltLinks.junctionTakesFrom(belts, beside, way.getOpposite()) || belts.voidAt(beside);
         });
     }
 
@@ -287,7 +286,7 @@ public final class BeltRoute {
                 return new Anchor(behind, Optional.of(facing));
             }
         }
-        boolean merges = face.getAxis().isHorizontal() && (block instanceof CargoLiftBlock || belts.shredderAt(clicked.asLong()) == face
+        boolean merges = face.getAxis().isHorizontal() && (block instanceof CargoLiftBlock || block instanceof CargoVoidBlock
                 || block instanceof BeltBlock && BeltLinks.takesNewFrom(belts, clicked.asLong(), face));
         BlockPos spot = spot(level, clicked, face);
         Direction spotPort = lonePortAt(level, spot);
@@ -455,7 +454,7 @@ public final class BeltRoute {
     }
 
     /**
-     * Overlays the planned belts on {@code world}. With {@code replaces}, they hide junctions, shredders and lifts in the
+     * Overlays the planned belts on {@code world}. With {@code replaces}, they hide junctions, cargo voids and lifts in the
      * same block. Ports are not included.
      */
     public static BeltLinks.Lookup withBelts(BeltLinks.Lookup world, Map<Long, Integer> laid, boolean replaces) {
@@ -472,8 +471,8 @@ public final class BeltRoute {
             }
 
             @Override
-            public @Nullable Direction shredderAt(long position) {
-                return replaces && laid.containsKey(position) ? null : world.shredderAt(position);
+            public boolean voidAt(long position) {
+                return !(replaces && laid.containsKey(position)) && world.voidAt(position);
             }
 
             @Override

@@ -279,7 +279,8 @@ final class JunctionTests {
             for (BlockPos entry : entries) {
                 helper.assertTrue(store.graph().cargoOn(helper.absolutePos(entry).asLong()).length > 0, "both lines lead in and are full");
             }
-            helper.assertValueEqual(store.graph().buffered(helper.absolutePos(taking).asLong()), 1, "one package inside with two lines leading in");
+            helper.assertValueEqual(store.graph().buffered(helper.absolutePos(taking).asLong()), BeltGraph.JUNCTION_PLACES,
+                    "both lines share the places of their side");
             helper.succeed();
         });
     }

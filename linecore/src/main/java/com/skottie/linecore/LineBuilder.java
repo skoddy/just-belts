@@ -8,7 +8,7 @@ import java.util.Map;
 
 import com.skottie.linecore.BeltGraph.Taker;
 import com.skottie.linecore.Junction.Feeder;
-import com.skottie.linecore.Junction.JunctionInlet;
+import com.skottie.linecore.Junction.Inlet;
 
 import static com.skottie.linecore.BeltGraph.END_MARGIN;
 import static com.skottie.linecore.BeltGraph.HALF_BLOCK;
@@ -343,7 +343,7 @@ final class LineBuilder {
                 line.junction = graph.junctions.get(graph.next[last]);
                 if (line.junction != null) {
                     line.junction.inputs.add(line);
-                    line.inlet = new Junction.LineInlet(line.junction.side(graph.sideKey.applyAsLong(line.junction.pos, line.positions[line.positions.length - 1])), line);
+                    line.inlet = new Inlet(line.junction.side(graph.sideKey.applyAsLong(line.junction.pos, line.positions[line.positions.length - 1])));
                     line.junction.inlets.add(line.inlet);
                 }
             }
@@ -371,7 +371,7 @@ final class LineBuilder {
             for (long to : graph.links.get(from)) {
                 Junction target = graph.junctions.get(to);
                 if (target != null && target != source) {
-                    JunctionInlet inlet = new Junction.JunctionInlet(target.side(source.pos), source);
+                    Inlet inlet = new Inlet(target.side(source.pos));
                     target.inlets.add(inlet);
                     source.outlets.add(new Junction.JunctionOutlet(source.side(target.pos), target, inlet));
                 }

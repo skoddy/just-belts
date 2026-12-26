@@ -7,14 +7,14 @@ import com.mojang.datafixers.util.Either;
 import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.client.conveyor.BeltBendControl;
 import com.skottie.justbelts.client.filter.PixelIcons;
+import com.skottie.justbelts.client.tooltip.Pictograms;
+import com.skottie.justbelts.client.tooltip.TooltipParts;
 import com.skottie.justbelts.client.tooltip.TooltipParts.Carrier;
-import com.skottie.justbelts.client.tooltip.TooltipParts.Control;
 import com.skottie.justbelts.client.tooltip.TooltipParts.Gap;
-import com.skottie.justbelts.client.tooltip.TooltipParts.Keys;
-import com.skottie.justbelts.client.tooltip.TooltipParts.Name;
+import com.skottie.justbelts.client.tooltip.TooltipParts.KeyHint;
+import com.skottie.justbelts.client.tooltip.TooltipParts.Plain;
 import com.skottie.justbelts.client.tooltip.TooltipParts.Pips;
 import com.skottie.justbelts.client.tooltip.TooltipParts.Spec;
-import com.skottie.justbelts.client.tooltip.TooltipSheets;
 import com.skottie.justbelts.common.ColorLanguage;
 import com.skottie.justbelts.common.TooltipKeys;
 import com.skottie.justbelts.config.ServerConfig;
@@ -29,7 +29,6 @@ import com.skottie.linecore.TransportLine;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Options;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -40,7 +39,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Item tooltips built from icons and values, with the controls shown while Shift is held.
+ * Item tooltips built from icons and values.
  * <p>The parts are only created when the tooltip is drawn ({@link #gather}). Vanilla also requests tooltips off-thread
  * for the creative search, where fonts and keys must not be touched.
  */
@@ -86,89 +85,66 @@ public final class ItemTooltips {
         return stack.is(ModItems.CARGO_JUNCTION.get()) ? 1 : 0;
     }
 
-    /** Replaces the name line and adds the drawn parts. */
+    /** Adds the drawn parts below the name. */
     public static void gather(ItemStack stack, List<Either<FormattedText, TooltipComponent>> elements) {
-        if (elements.isEmpty() || elements.getFirst().left().isEmpty()) {
-            return;
-        }
-        List<ClientTooltipComponent> parts = parts(stack, elements.getFirst().left().get(), Minecraft.getInstance().hasShiftDown());
-        if (parts.isEmpty()) {
+        List<ClientTooltipComponent> parts = parts(stack);
+        if (parts.isEmpty() || elements.isEmpty()) {
             return;
         }
         ownLineUp(stack, elements.stream().map(element -> element.left().orElse(FormattedText.EMPTY)).toList(), elements);
-        elements.set(0, Either.right(new Carrier(parts.getFirst())));
         int below = Math.min(1 + ownLines(stack), elements.size());
-        for (int i = 1; i < parts.size(); i++) {
-            elements.add(below + i - 1, Either.right(new Carrier(parts.get(i))));
+        for (int i = 0; i < parts.size(); i++) {
+            elements.add(below + i, Either.right(new Carrier(parts.get(i))));
         }
     }
 
-    public static List<ClientTooltipComponent> parts(ItemStack stack, FormattedText name, boolean shift) {
-        TooltipSheets.Sheet sheet = sheet(stack.getItem());
+    /** Empty for items of other mods. */
+    public static List<ClientTooltipComponent> parts(ItemStack stack) {
+        List<ClientTooltipComponent> facts = facts(stack.getItem());
         List<ClientTooltipComponent> parts = new ArrayList<>();
-        if (sheet.isEmpty()) {
+        if (facts.isEmpty()) {
             return parts;
         }
-        parts.add(new Name(name, !sheet.controls().isEmpty(), shift));
-        parts.add(new Gap(2));
-        parts.addAll(sheet.facts());
-        if (shift && !sheet.controls().isEmpty()) {
-            int column = sheet.controls().stream().mapToInt(control -> Keys.width(Minecraft.getInstance().font, control.keys())).max().orElse(0);
+        parts.add(new Gap(3));
+        parts.addAll(facts);
+        if (!inCreativeInventory()) {
+            // the mod name follows, from this mod or another one
             parts.add(new Gap(3));
-            for (TooltipSheets.Row control : sheet.controls()) {
-                parts.add(new Control(control.keys(), control.effect(), column));
-            }
         }
         return parts;
     }
 
-    private static TooltipSheets.Sheet sheet(Item item) {
-        Options options = Minecraft.getInstance().options;
-        Keys.Key use = Keys.Key.of(options.keyUse);
-        Keys.Key sneak = Keys.Key.of(options.keyShift);
-        TooltipSheets.Sheet sheet = new TooltipSheets.Sheet();
+    private static List<ClientTooltipComponent> facts(Item item) {
         if (item instanceof BeltItem belt) {
             BeltTier tier = ((BeltBlock) belt.getBlock()).tier();
             int perMinute = TICKS_PER_MINUTE * tier.speed() / TransportLine.ITEM_SPACING;
-            sheet.fact(new Pips(tier.ordinal() + 1, BeltTier.values().length, tier.color(), Component.translatable(TooltipKeys.PER_MINUTE, perMinute)));
-            sheet.control(TooltipKeys.LAY, use);
-            sheet.control(TooltipKeys.BEND, Keys.Key.of(BeltBendControl.BEND));
-            sheet.control(TooltipKeys.CANCEL, sneak, use);
-        } else if (item == ModItems.CARGO_LIFT.get()) {
-            sheet.fact(TooltipSheets.spec(TooltipSheets.LIFT, TooltipSheets.GRAY,
-                    value(Component.translatable(TooltipKeys.BLOCKS, ServerConfig.valueOrDefault(ServerConfig.LIFT_MAX_HEIGHT)))));
-            sheet.control(TooltipKeys.STACK, use);
-        } else if (item == ModItems.CARGO_JUNCTION.get()) {
-            sheet.fact(rule(PixelIcons.BALANCE, "rule.balance"));
-            sheet.fact(rule(PixelIcons.PRIORITY, "rule.priority"));
-            sheet.fact(rule(PixelIcons.CROSSING, "rule.crossing"));
-            sheet.control(TooltipKeys.PLACE_ON_BELT, use);
-            sheet.control(TooltipKeys.OPEN_RULE, use);
-        } else if (item == ModItems.CARGO_SHREDDER.get()) {
-            sheet.fact(TooltipSheets.spec(TooltipSheets.IN, ColorLanguage.ITEMS_IN, value(Component.translatable(TooltipKeys.DESTROYS)),
-                    new Spec.Value(Component.translatable(TooltipKeys.REDSTONE_STOPS), TooltipSheets.GRAY)));
-        } else if (item == ModItems.CARGO_SENSOR.get()) {
-            sheet.fact(TooltipSheets.spec(TooltipSheets.OUT, TooltipSheets.GRAY, value(Component.translatable(TooltipKeys.COMPARATOR_READS))));
-            sheet.fact(TooltipSheets.spec(TooltipSheets.IN, TooltipSheets.GRAY, value(Component.translatable(TooltipKeys.REDSTONE_STOPS_BELT))));
-            sheet.control(TooltipKeys.PLACE_ON_BELT, use);
-        } else if (item == ModItems.CARGO_PORT.get()) {
-            sheet.fact(TooltipSheets.spec(TooltipSheets.IN, ColorLanguage.ITEMS_IN,
-                    new Spec.Value(Component.translatable(TooltipKeys.INSERTS), ColorLanguage.ITEMS_IN)));
-            sheet.fact(TooltipSheets.spec(TooltipSheets.OUT, ColorLanguage.ITEMS_OUT,
-                    new Spec.Value(Component.translatable(TooltipKeys.EXTRACTS), ColorLanguage.ITEMS_OUT)));
-            sheet.control(TooltipKeys.PLACE_ON_STORAGE, use);
-            sheet.control(TooltipKeys.OPEN_FILTER, use);
+            return List.of(new Pips(tier.ordinal() + 1, BeltTier.values().length, tier.color(), Component.translatable(TooltipKeys.PER_MINUTE, perMinute)),
+                    new KeyHint(BeltBendControl.BEND, Component.translatable(TooltipKeys.BEND)));
         }
-        return sheet;
+        if (item == ModItems.CARGO_LIFT.get()) {
+            return List.of(new Spec(Pictograms.LIFT, TooltipParts.GRAY,
+                    Component.translatable(TooltipKeys.BLOCKS, ServerConfig.valueOrDefault(ServerConfig.LIFT_MAX_HEIGHT))));
+        }
+        if (item == ModItems.CARGO_JUNCTION.get()) {
+            return List.of(rule(PixelIcons.BALANCE, "rule.balance"), rule(PixelIcons.PRIORITY, "rule.priority"), rule(PixelIcons.CROSSING, "rule.crossing"));
+        }
+        if (item == ModItems.CARGO_VOID.get()) {
+            return List.of(new Plain(Component.translatable(TooltipKeys.VOIDS).withStyle(ChatFormatting.ITALIC)),
+                    new Plain(Component.translatable(TooltipKeys.REDSTONE_LOCK)));
+        }
+        if (item == ModItems.CARGO_SENSOR.get()) {
+            return List.of(new Plain(Component.translatable(TooltipKeys.COMPARATOR)), new Plain(Component.translatable(TooltipKeys.REDSTONE_LOCK)));
+        }
+        if (item == ModItems.CARGO_PORT.get()) {
+            return List.of(new Spec(Pictograms.IN, ColorLanguage.ITEMS_IN, Component.translatable(TooltipKeys.INPUT)),
+                    new Spec(Pictograms.OUT, ColorLanguage.ITEMS_OUT, Component.translatable(TooltipKeys.OUTPUT)));
+        }
+        return List.of();
     }
 
     /** A rule of the cargo junction with its sign. */
     private static Spec rule(String[] sign, String key) {
-        return TooltipSheets.spec(sign, SIGN, value(Component.translatable(FilterKeys.key(key))));
-    }
-
-    private static Spec.Value value(Component text) {
-        return new Spec.Value(text, ColorLanguage.TEXT_HIGHLIGHT);
+        return new Spec(sign, SIGN, Component.translatable(FilterKeys.key(key)));
     }
 
     /**

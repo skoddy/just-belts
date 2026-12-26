@@ -1,10 +1,8 @@
 package com.skottie.linecore;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -14,17 +12,15 @@ import com.skottie.linecore.BeltGraph.Taker;
 /**
  * Up to four inputs and outputs that share packages by a {@link JunctionRule}. Inputs and outputs can be lines, adjacent
  * junctions or cargo ports. Cargo passes straight through if possible and is held otherwise.
- * <p>Inputs take turns: one is only accepted if no input before it is waiting. This way a fast belt cannot block a slow
- * one.
+ * <p>Every input has its own places inside, so what waits from one never holds up another. Inputs take turns, with
+ * {@link JunctionRule#PRIORITY} after the first one.
  */
 final class Junction {
     private static final int NEVER = Integer.MAX_VALUE;
-    /** Both lanes of a crossing. Without one, everything uses both. */
+    /** Both lanes of a crossing. */
     private static final int BOTH = 3;
     /** Ticks after which the oldest package no longer waits for its best output. */
     private static final int PATIENCE = 40;
-    /** How many junctions in a row make room for each other in one tick. */
-    private static final int CHAIN = 64;
 
     /** One side, kept across rebuilds. */
     static final class Side {
@@ -32,6 +28,14 @@ final class Junction {
         private final int index;
         /** When cargo from here last used each output, by index. */
         private long[] served = new long[4];
+        /** Tick in which the last package left that was ahead of those from here. */
+        private long left;
+        /** Something from here found no room since then. It may be asleep now. */
+        private boolean asked;
+        /** Number of the last package from here that left. The input with the lowest one is next. */
+        private long turn;
+        /** The input at this side that something came through last. */
+        private Inlet latest;
 
         private Side(long key, int index) {
             this.key = key;
@@ -62,7 +66,7 @@ final class Junction {
     long firstOut = BeltGraph.NOWHERE;
     /** First positions of the outputs that only get what no other one takes. */
     Set<Long> last = Set.of();
-    /** How many packages one input can fill it with. */
+    /** How many packages a single input can fill it with. */
     int room = BeltGraph.JUNCTION_BUFFER;
     final Map<Long, Integer> filters = new HashMap<>();
     /** Whether {@link #filters} count at the moment. */
@@ -73,17 +77,12 @@ final class Junction {
     final List<Inlet> inlets = new ArrayList<>(3);
     final List<Outlet> outlets = new ArrayList<>(4);
     /** Oldest first. */
-    final ArrayDeque<Held> held = new ArrayDeque<>();
+    final List<Held> held = new ArrayList<>(1);
     /** Whether it is in {@link BeltGraph#holding}. */
     boolean listed;
-    private int nextInput;
     private long serving;
-    /** While something is on its way out. In a ring of junctions the way can lead back here. */
-    private boolean sending;
-    /** Something asked for the place of the oldest since the last one left, in vain. It may be asleep now. */
-    private boolean asked;
-    /** Tick in which something left last, by lane. */
-    private final long[] left = new long[2];
+    /** Tick in which something left last. */
+    private long left;
     private final List<Side> sides = new ArrayList<>(4);
 
     Junction(BeltGraph graph, long pos) {
@@ -102,9 +101,9 @@ final class Junction {
         return side;
     }
 
-    /** With several inputs only one, so what waits in here never outweighs their turns. */
+    /** How many packages can wait from one input. */
     private int capacity() {
-        return inlets.size() > 1 ? 1 : room;
+        return rule == JunctionRule.CROSSING ? 1 : inlets.size() > 1 ? BeltGraph.JUNCTION_PLACES : room;
     }
 
     void setRule(JunctionRule rule, long firstIn, long firstOut) {
@@ -122,139 +121,101 @@ final class Junction {
     }
 
     boolean accept(Line from, int cargo, int overshoot) {
-        return accept(from.inlet, cargo, from, overshoot);
-    }
-
-    /** Returns false if there is no space or it is not this feeder's turn. */
-    boolean feed(Feeder feeder, int cargo) {
-        return accept(feeder, cargo, null, 0);
-    }
-
-    private boolean accept(Inlet inlet, int cargo, Line from, int overshoot) {
-        if (!turnOf(inlet)) {
+        Side side = from.inlet.side;
+        if (!isTurnOf(from) || !accept(side, cargo, from, overshoot)) {
             return false;
         }
-        if (nothingAhead(inlet.side) && pass(cargo, inlet.side, from, overshoot, true) || hold(cargo, inlet.side)) {
-            took(inlet);
-            return true;
+        side.latest = from.inlet;
+        return true;
+    }
+
+    /** Two belts at one side, a ramp below a level one, share its places and take turns. */
+    private boolean isTurnOf(Line from) {
+        if (from.inlet.side.latest == from.inlet) {
+            for (Line other : inputs) {
+                if (other != from && other.inlet.side == from.inlet.side && other.belt.count() > 0 && other.belt.distance(0) <= other.speed) {
+                    graph.wake(other);
+                    return false;
+                }
+            }
         }
-        return false;
+        return true;
+    }
+
+    /** Returns false if there is no space. */
+    boolean feed(Feeder feeder, int cargo) {
+        return accept(feeder.side, cargo, null, 0);
+    }
+
+    private boolean accept(Side side, int cargo, Line from, int overshoot) {
+        // with several inputs the next tick decides whose turn it is
+        boolean straight = rule == JunctionRule.CROSSING || inlets.size() < 2;
+        return straight && waiting(side) == 0 && pass(cargo, side, from, overshoot, true) || hold(cargo, side);
     }
 
     /** Takes cargo from an adjacent junction. It moves on in the next tick. */
     boolean handOver(Inlet inlet, int cargo) {
-        if (!hasRoom(inlet.side) && !ranked() || !turnOf(inlet) || !hold(cargo, inlet.side)) {
-            return false;
-        }
-        took(inlet);
-        return true;
+        return hold(cargo, inlet.side);
     }
 
     boolean hasRoomFor(Feeder feeder) {
-        return hasRoom(feeder.side) && turnOf(feeder);
+        return waiting(feeder.side) < capacity();
     }
 
-    /** Lanes that cargo at this side uses, as bits. */
+    /** Lanes of a crossing that cargo at this side uses, as bits. */
     private int lanes(Side side) {
-        return rule != JunctionRule.CROSSING || side.key == BeltGraph.NOWHERE ? BOTH : 1 << graph.laneOf(pos, side.key);
+        return side.key == BeltGraph.NOWHERE ? BOTH : 1 << graph.laneOf(pos, side.key);
     }
 
-    private boolean nothingAhead(Side from) {
-        return oldest(lanes(from)) == null;
-    }
-
-    private boolean hasRoom(Side from) {
-        return rule == JunctionRule.CROSSING ? nothingAhead(from) : held.size() < capacity();
-    }
-
-    /** Whether no other input with waiting cargo comes first. That input is woken up. */
-    boolean turnOf(Inlet from) {
-        int rank = rank(from);
-        int count = inlets.size();
-        for (Inlet input : inlets) {
-            if (rank(input) < rank && input.waits()) {
-                input.goesFirst();
-                return false;
-            }
+    /**
+     * Whether older cargo from {@code first} has to leave before cargo from {@code then}. What came from a side that is no input
+     * any more goes before everything.
+     */
+    private boolean isAhead(Side first, Side then) {
+        if (rule == JunctionRule.CROSSING) {
+            return (lanes(first) & lanes(then)) != 0;
         }
-        for (int i = 0; i < count; i++) {
-            Inlet input = inlets.get((nextInput + i) % count);
-            if (input == from) {
+        return first == then || inlets.size() < 2 || !isInput(first);
+    }
+
+    private boolean isInput(Side side) {
+        for (Inlet inlet : inlets) {
+            if (inlet.side == side) {
                 return true;
             }
-            if (rank(input) == rank && (lanes(input.side) & lanes(from.side)) != 0 && input.waits()) {
-                input.goesFirst();
-                return false;
-            }
         }
-        return true;
+        return false;
     }
 
-    private int rank(Inlet input) {
-        return rule == JunctionRule.PRIORITY && input.side.key != firstIn ? 1 : 0;
-    }
-
-    /** Moves the turn to the next input. One that goes first anyway leaves the others' turns alone. */
-    void took(Inlet from) {
-        int index = inlets.indexOf(from);
-        if (index >= 0 && (rule != JunctionRule.PRIORITY || rank(from) > 0)) {
-            nextInput = (index + 1) % inlets.size();
-        }
-        for (Inlet input : inlets) {
-            if (input != from) {
-                input.nudge();
+    /** How many packages are ahead of the next one from this side. */
+    private int waiting(Side from) {
+        int count = 0;
+        for (Held next : held) {
+            if (isAhead(next.from, from)) {
+                count++;
             }
         }
+        return count;
+    }
+
+    /** What has to leave before anything else from this side can, null if there is nothing. */
+    private Held oldest(Side from) {
+        for (Held next : held) {
+            if (isAhead(next.from, from)) {
+                return next;
+            }
+        }
+        return null;
     }
 
     /** Returns false if there is no room. */
     private boolean hold(int cargo, Side from) {
-        if (hasRoom(from)) {
+        if (waiting(from) < capacity()) {
             stow(cargo, from);
             return true;
         }
-        if (!makeRoom()) {
-            return false;
-        }
-        stow(cargo, from);
-        wakeBeside();
-        return true;
-    }
-
-    /** Whether some outputs come after others. */
-    private boolean ranked() {
-        return rule == JunctionRule.PRIORITY || !last.isEmpty();
-    }
-
-    /** The oldest goes on to a later output when nothing more fits in here. */
-    private boolean makeRoom() {
-        if (sending || graph.sending == CHAIN || !ranked() || held.size() != capacity()) {
-            return false;
-        }
-        if (!letOut(held.peek(), false)) {
-            asked = true;
-            return false;
-        }
-        held.poll();
-        return true;
-    }
-
-    private boolean letOut(Held next, boolean bestOnly) {
-        sending = true;
-        graph.sending++;
-        boolean sent = pass(next.cargo, next.from, null, 0, bestOnly);
-        graph.sending--;
-        sending = false;
-        if (!sent) {
-            return false;
-        }
-        asked = false;
-        for (int lane = 0; lane < left.length; lane++) {
-            if ((lanes(next.from) & 1 << lane) != 0) {
-                left[lane] = graph.ticks;
-            }
-        }
-        return true;
+        oldest(from).from.asked = true;
+        return false;
     }
 
     /** Adds cargo that has to go somewhere, even beyond the usual limit. */
@@ -266,46 +227,66 @@ final class Junction {
         }
     }
 
-    /** Lets out as much as possible, oldest first. */
+    /** Lets out as much as possible. */
     void drain() {
-        boolean sent = false;
-        int blocked = 0;
-        for (Iterator<Held> waiting = held.iterator(); waiting.hasNext() && blocked != BOTH;) {
-            Held next = waiting.next();
-            int lanes = lanes(next.from);
-            if ((blocked & lanes) == 0 && letOut(next, waitsForTheBest())) {
-                waiting.remove();
-                wakeInputs();
-                sent = true;
-            } else {
-                blocked |= lanes;
+        // what comes back through a ring meanwhile waits for the next tick
+        List<Held> inside = new ArrayList<>(held);
+        List<Side> sent = new ArrayList<>(1);
+        for (Held next = next(inside); next != null; next = next(inside)) {
+            inside.remove(next);
+            if (pass(next.cargo, next.from, null, 0, waitsForTheBest(next))) {
+                held.remove(next);
+                sent.add(next.from);
+                hasLeft(next.from);
             }
         }
-        // something else may have come in through a ring meanwhile, so the number inside says nothing
-        if (sent) {
-            wakeBeside();
+        if (!sent.isEmpty()) {
+            // only now, so an input that found no room can use every output that got free in this tick
+            sent.forEach(side -> side.asked = false);
+            wakeInputs();
         }
     }
 
-    /**
-     * Until nothing more fits in here or the oldest has waited long enough. With several inputs there is only one place, so
-     * being full is not enough, one of them has to ask for it ({@link #makeRoom}).
-     */
-    private boolean waitsForTheBest() {
-        return !asked && held.size() < Math.max(2, capacity()) && waited(0) < PATIENCE;
+    private void hasLeft(Side from) {
+        left = graph.ticks;
+        for (Side side : sides) {
+            if (isAhead(from, side)) {
+                side.left = graph.ticks;
+            }
+        }
     }
 
-    /** How long the oldest package on this lane has been the oldest, 0 if there is none. */
-    long waited(int lane) {
-        Held oldest = oldest(1 << lane);
-        return oldest == null ? 0 : graph.ticks - Math.max(oldest.since, left[lane]);
+    /** Which of these leaves next, null if all have to wait for something else. */
+    private Held next(List<Held> of) {
+        Held best = null;
+        for (Held next : of) {
+            if (oldest(next.from) == next && (best == null || goesBefore(next.from, best.from))) {
+                best = next;
+            }
+        }
+        return best;
     }
 
-    /** What waits in here the longest and uses one of these lanes, null if there is nothing. */
-    Held oldest(int lanes) {
-        for (Held cargo : held) {
-            if ((lanes(cargo.from) & lanes) != 0) {
-                return cargo;
+    private boolean goesBefore(Side input, Side other) {
+        return goesFirst(input) == goesFirst(other) ? input.turn < other.turn : goesFirst(input);
+    }
+
+    private boolean goesFirst(Side input) {
+        return rule == JunctionRule.PRIORITY && input.key == firstIn;
+    }
+
+    /** Until nothing more fits in here or it has waited long enough. */
+    private boolean waitsForTheBest(Held oldest) {
+        return !oldest.from.asked && waiting(oldest.from) < Math.max(2, capacity())
+                && graph.ticks - Math.max(oldest.since, oldest.from.left) < PATIENCE;
+    }
+
+    /** The oldest package if nothing has left for this many ticks, in a crossing on this lane. Otherwise null. */
+    Held stuck(int lane, int ticks) {
+        boolean crossing = rule == JunctionRule.CROSSING;
+        for (Held next : held) {
+            if (!crossing || (lanes(next.from) & 1 << lane) != 0) {
+                return graph.ticks - Math.max(next.since, crossing ? next.from.left : left) < ticks ? null : next;
             }
         }
         return null;
@@ -319,22 +300,12 @@ final class Junction {
         }
     }
 
-    /** Wakes belts into adjacent junctions that let cargo from here go first, if it no longer goes there. */
-    void wakeBeside() {
-        for (Outlet output : outlets) {
-            if (output instanceof JunctionOutlet beside && beside.inlet.wentFirst && !offers(beside)) {
-                beside.inlet.wentFirst = false;
-                beside.target.wakeInputs();
-            }
-        }
-    }
-
     /**
      * Sends cargo to the best output with room. Among equal ones the least recently used goes first, separately for each
      * input, so two inputs in step do not each get an output of their own.
      * @param bestOnly not to one that comes after another, even if that one is full
      */
-    boolean pass(int cargo, Side input, Line from, int overshoot, boolean bestOnly) {
+    private boolean pass(int cargo, Side input, Line from, int overshoot, boolean bestOnly) {
         int count = outlets.size();
         boolean named = rule == JunctionRule.BALANCE && named(cargo);
         int limit = NEVER;
@@ -362,6 +333,7 @@ final class Junction {
             tried |= 1 << picked;
             if (pick.send(cargo, from, overshoot)) {
                 input.used(pick.turn, ++serving);
+                input.turn = serving;
                 return true;
             }
         }
@@ -412,73 +384,11 @@ final class Junction {
         return false;
     }
 
-    /** Whether the next package to leave is meant for {@code output}. */
-    boolean offers(Outlet output) {
-        Held next = oldest(lanes(output.side));
-        if (next == null) {
-            return false;
-        }
-        int rank = rank(output, next.cargo, next.from, rule == JunctionRule.BALANCE && named(next.cargo));
-        return rank != NEVER && !(waitsForTheBest() && outlets.stream().anyMatch(other -> rank(other, next.cargo, next.from, false) < rank));
-    }
-
-    abstract static class Inlet {
+    static class Inlet {
         Side side;
 
-        /** Whether it has cargo ready. */
-        abstract boolean waits();
-
-        /** Another input was served, try again. */
-        void nudge() {
-        }
-
-        /** Another input was turned away because of this one. */
-        void goesFirst() {
-            nudge();
-        }
-    }
-
-    static final class LineInlet extends Inlet {
-        final Line line;
-
-        LineInlet(Side side, Line line) {
+        Inlet(Side side) {
             this.side = side;
-            this.line = line;
-        }
-
-        @Override
-        boolean waits() {
-            return line.speed > 0 && line.belt.count() > 0 && line.belt.distance(0) <= line.speed;
-        }
-
-        @Override
-        void nudge() {
-            if (line.belt.count() > 0) {
-                line.graph.wake(line);
-            }
-        }
-    }
-
-    /** An adjacent junction ({@link BeltGraph#setLinks}). */
-    static final class JunctionInlet extends Inlet {
-        final Junction source;
-        JunctionOutlet outlet;
-        /** Whether another input was turned away because of this one. That one may be asleep now. */
-        boolean wentFirst;
-
-        JunctionInlet(Side side, Junction source) {
-            this.side = side;
-            this.source = source;
-        }
-
-        @Override
-        boolean waits() {
-            return source.offers(outlet);
-        }
-
-        @Override
-        void goesFirst() {
-            wentFirst = true;
         }
     }
 
@@ -488,14 +398,11 @@ final class Junction {
         final long key;
         final List<Runnable> waiters = new ArrayList<>(1);
 
+        /** Gets its side with the next rebuild. */
         Feeder(long junction, long key) {
+            super(null);
             this.junction = junction;
             this.key = key;
-        }
-
-        @Override
-        boolean waits() {
-            return !waiters.isEmpty();
         }
     }
 
@@ -533,7 +440,7 @@ final class Junction {
             if (from == null) {
                 line.receiveStanding(cargo);
             } else {
-                line.receive(cargo, overshoot - from.stillToMove(line), from.speed);
+                line.receiveFrom(from, cargo, overshoot);
             }
             return true;
         }
@@ -542,13 +449,12 @@ final class Junction {
     /** An adjacent junction. */
     static final class JunctionOutlet extends Outlet {
         final Junction target;
-        final JunctionInlet inlet;
+        final Inlet inlet;
 
-        JunctionOutlet(Side side, Junction target, JunctionInlet inlet) {
+        JunctionOutlet(Side side, Junction target, Inlet inlet) {
             super(side, side);
             this.target = target;
             this.inlet = inlet;
-            inlet.outlet = this;
         }
 
         @Override

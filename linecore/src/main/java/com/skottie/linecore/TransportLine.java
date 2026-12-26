@@ -392,6 +392,16 @@ public final class TransportLine {
         }
     }
 
+    /** How far each item came in the last step, front first. For a line that takes over items which were already moving. */
+    void setWays(int[] ways) {
+        int distance = 0;
+        for (int i = 0; i < count; i++) {
+            int index = index(i);
+            distance += gaps[index];
+            before[index] = distance + ways[i];
+        }
+    }
+
     /** Front first. */
     public void forEachItem(ItemVisitor visitor) {
         int distance = 0;

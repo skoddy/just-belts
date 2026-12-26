@@ -11,7 +11,6 @@ import com.skottie.justbelts.common.Parcel;
 import com.skottie.justbelts.conveyor.BeltBlock;
 import com.skottie.justbelts.conveyor.BeltShape;
 import com.skottie.justbelts.conveyor.BeltStore;
-import com.skottie.justbelts.conveyor.CargoShredderBlock;
 import com.skottie.justbelts.dev.TestStructures;
 import com.skottie.justbelts.dev.gametest.CargoJunctionTests.Cargo;
 import com.skottie.justbelts.manager.BeltManager;
@@ -56,7 +55,7 @@ final class SensorTests {
         ModGameTests.add("sensor_reads_the_next_package_at_once", AREA, 200, SensorTests::next);
         ModGameTests.add("sensor_stops_the_belt_and_lets_it_go", AREA, 500, SensorTests::stops);
         ModGameTests.add("sensor_reads_a_waiting_package", AREA, 400, SensorTests::waiting);
-        ModGameTests.add("sensor_right_before_a_junction_and_a_shredder", AREA, 500, SensorTests::beforeJunctionAndShredder);
+        ModGameTests.add("sensor_right_before_a_junction_and_a_void", AREA, 500, SensorTests::beforeJunctionAndVoid);
         ModGameTests.add("sensor_keeps_through_upgrade_and_reload", AREA, 300, SensorTests::upgradeAndReload);
         ModGameTests.add("sensor_drops_with_curve_port_and_junction", AREA, 20, SensorTests::drops);
         ModGameTests.add("sensor_never_stops_itself", AREA, 400, SensorTests::neverItself);
@@ -247,22 +246,21 @@ final class SensorTests {
         });
     }
 
-    private static void beforeJunctionAndShredder(GameTestHelper helper) {
+    private static void beforeJunctionAndVoid(GameTestHelper helper) {
         BlockPos junction = AT.north(2);
-        BlockPos shredder = AT.south(2);
+        BlockPos cargoVoid = AT.south(2);
         Cargo cargo = new Cargo(helper);
-        for (BlockPos at : List.of(junction, shredder)) {
+        for (BlockPos at : List.of(junction, cargoVoid)) {
             line(helper, at.west(), ModBlocks.RAPID_BELT.get());
             helper.setBlock(at, Blocks.AIR);
-            helper.setBlock(at, at == junction ? ModBlocks.CARGO_JUNCTION.get().defaultBlockState()
-                    : ModBlocks.CARGO_SHREDDER.get().defaultBlockState().setValue(CargoShredderBlock.FACING, WEST));
+            helper.setBlock(at, at == junction ? ModBlocks.CARGO_JUNCTION.get() : ModBlocks.CARGO_VOID.get());
             helper.assertBlockProperty(at.west(), BeltBlock.PORT, CargoPortSide.SENSOR);
             cargo.feed(at.west(4), Items.IRON_INGOT);
             helper.setBlock(at.west().south(), Blocks.REDSTONE_BLOCK);
         }
         cargo.end(junction.east(), "end");
         helper.runAfterDelay(150, () -> {
-            for (BlockPos at : List.of(junction, shredder)) {
+            for (BlockPos at : List.of(junction, cargoVoid)) {
                 helper.assertValueEqual(inside(helper, at), 0, "nothing reaches " + at.toShortString());
                 helper.assertValueEqual(reading(helper, at.west()), 1, "read before " + at.toShortString());
                 helper.setBlock(at.west().south(), Blocks.AIR);
@@ -271,10 +269,10 @@ final class SensorTests {
             helper.assertValueEqual(cargo.fed(), 8, "packages waiting");
         });
         int[] given = {0};
-        helper.onEachTick(() -> given[0] += reading(helper, junction.west()) + reading(helper, shredder.west()));
+        helper.onEachTick(() -> given[0] += reading(helper, junction.west()) + reading(helper, cargoVoid.west()));
         helper.runAfterDelay(400, () -> {
             helper.assertTrue(cargo.all("end") > 40, "the junction gets them, got " + cargo.all("end"));
-            helper.assertTrue(cargo.fed() > 80, "the shredder as well, fed " + cargo.fed());
+            helper.assertTrue(cargo.fed() > 80, "the void as well, fed " + cargo.fed());
             helper.assertTrue(given[0] > 200, "both are read while they run, got " + given[0]);
             helper.succeed();
         });
@@ -395,10 +393,10 @@ final class SensorTests {
 
         helper.setBlock(at, Blocks.AIR);
         sensorBelt(helper, at);
-        helper.setBlock(at, ModBlocks.CARGO_SHREDDER.get());
+        helper.setBlock(at, ModBlocks.CARGO_VOID.get());
         // a command drops nothing
         helper.assertItemEntityNotPresent(ModItems.CARGO_SENSOR.get(), at, 2);
-        forgotten(helper, at, "with a shredder");
+        forgotten(helper, at, "with a void");
 
         helper.setBlock(at, Blocks.AIR);
         helper.killAllEntitiesOfClass(ItemEntity.class);

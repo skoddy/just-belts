@@ -7,7 +7,8 @@
   "ambientocclusion": false,
   "textures": {
     "particle": "justbelts:block/entrance_hull",
-    "dark": "justbelts:block/entrance_dark",
+    "chamfer": "justbelts:block/entrance_chamfer",
+    "frame": "justbelts:block/entrance_frame",
     "hull": "justbelts:block/entrance_hull"
   }
 }

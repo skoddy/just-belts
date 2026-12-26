@@ -182,10 +182,16 @@ final class Line implements TransportLine.Sink {
     }
 
     /**
-     * Receives cargo from another line.
-     * @param way distance the cargo moved in this tick
+     * Takes cargo from the end of another line. It moves the rest of the tick at this line's speed, otherwise a short slow belt
+     * after a fast one would carry more than its share.
      */
-    void receive(int cargo, int overshoot, int way) {
+    void receiveFrom(Line before, int cargo, int overshoot) {
+        int beyond = before.speed == speed ? overshoot : overshoot * speed / Math.max(1, before.speed);
+        receive(cargo, beyond - before.stillToMove(this), before.speed - overshoot + beyond);
+    }
+
+    /** @param way distance the cargo moved in this tick */
+    private void receive(int cargo, int overshoot, int way) {
         belt.insert(cargo, overshoot, way);
         log(advancing ? BeltEvents.HANDED_TO_ITSELF : BeltEvents.HANDED, cargo, overshoot, way);
         graph.wake(this);
@@ -226,7 +232,7 @@ final class Line implements TransportLine.Sink {
             return gate.hold(cargo);
         }
         if (next != null && next.belt.canInsert() && !(takers.length > 0 && next.standsFull())) {
-            next.receive(cargo, overshoot - stillToMove(next), speed);
+            next.receiveFrom(this, cargo, overshoot);
             return true;
         }
         return false;

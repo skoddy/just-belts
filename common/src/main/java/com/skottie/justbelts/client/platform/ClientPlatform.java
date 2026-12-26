@@ -5,12 +5,10 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.platform.InputConstants;
 import com.skottie.justbelts.client.render.TankLook;
 import com.skottie.justbelts.platform.Services;
 import com.skottie.justbelts.platform.TankContent;
 
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
@@ -31,8 +29,6 @@ public interface ClientPlatform {
     ClientPlatform INSTANCE = Services.load(ClientPlatform.class);
 
     void sendToServer(CustomPacketPayload payload);
-
-    InputConstants.Key boundKey(KeyMapping mapping);
 
     <T> RenderKey<T> renderKey(Identifier id);
 
