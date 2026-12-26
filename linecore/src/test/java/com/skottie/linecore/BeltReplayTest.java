@@ -170,11 +170,64 @@ class BeltReplayTest {
             return came[0];
         }
 
+        /** How much cargo did not move in the last tick. */
+        long standing() {
+            long[] count = new long[1];
+            client.forEachCargo((pos, distance, cargo, way) -> count[0] += way == 0 ? 1 : 0);
+            return count[0];
+        }
+
         /** Distances all cargo moved in the last tick. */
         Set<Integer> ways() {
             Set<Integer> ways = new HashSet<>();
             client.forEachCargo((pos, distance, cargo, way) -> ways.add(way));
             return ways;
+        }
+    }
+
+    /** A sensor or a belt set into a running line splits or joins it. That is no reason to stop for anything on it. */
+    @Test
+    void cargoKeepsMovingWhileItsLineIsRebuilt() {
+        BeltGraph.Taker sensor = new BeltGraph.Taker() {
+            @Override
+            public boolean take(int cargo) {
+                return false;
+            }
+
+            @Override
+            public boolean ready(int cargo) {
+                return false;
+            }
+        };
+        for (int phase = 0; phase < TICKS_PER_CARGO; phase++) {
+            Replay replay = new Replay();
+            replay.straight(0, 20);
+            replay.server.addFeedPoint(0);
+            replay.server.addEdgeTaker(20, cargo -> true);
+            // longer and shorter gaps, so cargo is everywhere on the cells in turn
+            int[] fed = new int[1];
+            replay.beforeTick = () -> {
+                if (fed[0] % 3 != 0 || replay.server.tickCount() % (TICKS_PER_CARGO + 5) == 0) {
+                    fed[0] += replay.server.feed(0, fed[0]) ? 1 : 0;
+                }
+            };
+            replay.ticks(30 * TICKS_PER_BLOCK + phase);
+            List<Runnable> changes = List.of(() -> replay.server.addTaker(9, sensor), () -> replay.server.addTaker(5, sensor),
+                    () -> replay.server.removeTaker(9, sensor), () -> replay.server.setBelt(30, BeltGraph.NOWHERE, 31, SPEED),
+                    () -> replay.server.removeTaker(5, sensor), () -> replay.server.addFeedPoint(12));
+            for (int change = 0; change < changes.size(); change++) {
+                changes.get(change).run();
+                for (int tick = 0; tick < 3; tick++) {
+                    replay.tick();
+                    Set<Integer> ways = replay.ways();
+                    // what was just fed has not moved yet
+                    ways.remove(0);
+                    assertEquals(Set.of(SPEED), ways, "change " + change + ", phase " + phase + ", tick " + tick);
+                    long standing = replay.standing();
+                    assertTrue(standing <= 1, standing + " stand, change " + change + ", phase " + phase + ", tick " + tick);
+                }
+                replay.ticks(7);
+            }
         }
     }
 
@@ -752,6 +805,31 @@ class BeltReplayTest {
             replay.ticks(TICKS_PER_CARGO);
         }
         replay.ticks(20 * TICKS_PER_BLOCK);
+    }
+
+    @Test
+    void onlySegmentsThatComeOrGoCountAsChanges() {
+        Replay replay = new Replay();
+        replay.straight(0, 9);
+        replay.server.addFeedPoint(0);
+        replay.ticks(5);
+        int changes = replay.client.changes();
+        replay.fill(0, 4);
+        replay.ticks(5 * TICKS_PER_BLOCK);
+        assertEquals(changes, replay.client.changes(), "cargo that moves");
+
+        replay.straight(20, 25);
+        replay.ticks(1);
+        assertTrue(replay.client.changes() > changes, "a new belt");
+
+        changes = replay.client.changes();
+        replay.wanted = cell -> cell < 10;
+        replay.ticks(1);
+        assertTrue(replay.client.changes() > changes, "a belt out of reach");
+
+        changes = replay.client.changes();
+        replay.client.clear();
+        assertTrue(replay.client.changes() > changes, "nothing left");
     }
 
     @Test

@@ -31,9 +31,9 @@ public final class BeltLinks {
             return NONE;
         }
 
-        /** Side at which the shredder takes packages, null if there is no shredder. */
-        default @Nullable Direction shredderAt(long pos) {
-            return null;
+        /** Whether there is a cargo void. */
+        default boolean voidAt(long pos) {
+            return false;
         }
 
         /** The other end of the lift that has an end at {@code pos}. */
@@ -175,9 +175,9 @@ public final class BeltLinks {
         return from == giver || from == BlockPos.offset(giver, Direction.UP);
     }
 
-    /** Also a shredder, which only takes packages at one side. */
+    /** Also a cargo void, which takes packages at every side. */
     private static boolean entersJunction(Lookup belts, long pos, Direction facing) {
-        return junctionTakesFrom(belts, pos, facing.getOpposite()) || belts.shredderAt(pos) == facing.getOpposite();
+        return junctionTakesFrom(belts, pos, facing.getOpposite()) || belts.voidAt(pos);
     }
 
     private static boolean entersLift(Lookup belts, long pos, Direction facing) {
@@ -196,10 +196,10 @@ public final class BeltLinks {
         };
     }
 
-    /** Same, but only if a junction there has an output on this side. A shredder never gives anything. */
+    /** Same, but only if a junction there has an output on this side. A cargo void never gives anything. */
     public static long from(Lookup belts, long pos, int belt) {
         long from = from(pos, belt);
-        if (belts.shredderAt(from) != null) {
+        if (belts.voidAt(from)) {
             return BeltGraph.NOWHERE;
         }
         if (junctionAt(belts, from)) {
@@ -212,6 +212,18 @@ public final class BeltLinks {
             return BeltGraph.NOWHERE;
         }
         return from;
+    }
+
+    /** The belt that feeds the one at {@code pos}, {@link BeltGraph#NOWHERE} without one. A rising ramp comes from one block lower. */
+    static long beltBefore(Lookup belts, long pos) {
+        long from = from(pos, belts.beltAt(pos));
+        for (long giver : new long[] {from, BlockPos.offset(from, Direction.DOWN)}) {
+            int belt = belts.beltAt(giver);
+            if (belt != NONE && next(belts, giver, belt) == pos) {
+                return giver;
+            }
+        }
+        return BeltGraph.NOWHERE;
     }
 
     /**
@@ -263,9 +275,9 @@ public final class BeltLinks {
         return belts.junctionAt(pos) != NONE;
     }
 
-    /** A junction or a shredder. Packages that belts lead there disappear inside the block. */
+    /** A junction or a cargo void. Packages that belts lead there disappear inside the block. */
     public static boolean entranceAt(Lookup belts, long pos) {
-        return junctionAt(belts, pos) || belts.shredderAt(pos) != null;
+        return junctionAt(belts, pos) || belts.voidAt(pos);
     }
 
     /**

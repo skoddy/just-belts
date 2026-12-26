@@ -19,13 +19,14 @@ import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
- * Takes screenshots of the Jade overlay on cargo ports and on fluids. Run with {@code ./gradlew runTest -PjadeShot=true}, saved as
+ * Takes screenshots of the Jade overlay on cargo ports, on fluids and on a sensor. Run with {@code ./gradlew runTest -PjadeShot=true}, saved as
  * {@code run/screenshots/jade_<name>.png}. Dev only.
  */
 public final class JadeShot {
@@ -39,6 +40,8 @@ public final class JadeShot {
     /** Belts with a package of water, and of hydrogen if Mekanism is there. */
     private static final int FLUID = 10;
     private static final int GAS = 12;
+    /** Stopped by the redstone behind it. */
+    private static final int SENSOR = 15;
 
     private record Step(int delay, Consumer<Minecraft> action) {
     }
@@ -72,9 +75,15 @@ public final class JadeShot {
             setblock(minecraft, 8, "justbelts:cargo_port[facing=east]");
             setblock(minecraft, FLUID, "justbelts:simple_belt[facing=south]");
             setblock(minecraft, GAS, "justbelts:simple_belt[facing=south]");
+            setblock(minecraft, SENSOR, "justbelts:simple_belt[facing=east,port=sensor]");
+            command(minecraft, "setblock " + SENSOR + " " + GROUND + " " + (ROW - 1) + " redstone_block");
         }));
         steps.add(new Step(10, minecraft -> {
             put(minecraft, FLUID, TankContent.of(Fluids.WATER), 16);
+            minecraft.getSingleplayerServer().execute(() -> {
+                BeltManager manager = BeltManager.get(minecraft.getSingleplayerServer().getPlayerList().getPlayers().getFirst().level());
+                BeltStore.of(manager).graph().putAt(new BlockPos(SENSOR, GROUND, ROW).asLong(), 200, Parcel.of(manager.items().idOf(ItemKey.of(Items.OAK_LOG)), 32));
+            });
             put(minecraft, GAS, new TankContent(Identifier.parse("mekanism:chemical"), Identifier.parse("mekanism:hydrogen"), DataComponentPatch.EMPTY), 40);
         }));
         look(steps, "out_port", 1, 1 + IN_PORT);
@@ -84,6 +93,7 @@ public final class JadeShot {
         look(steps, "lone_port", 8, 8 + IN_PORT);
         look(steps, "fluid", FLUID, FLUID + 0.5);
         look(steps, "gas", GAS, GAS + 0.5);
+        look(steps, "sensor", SENSOR, SENSOR + 0.5, 0.3);
         steps.add(new Step(10, minecraft -> {
             clear(minecraft);
             minecraft.stop();
@@ -93,8 +103,12 @@ public final class JadeShot {
 
     /** Looks at the south face of block {@code x} from two blocks away. */
     private static void look(List<Step> steps, String name, int x, double atX) {
+        look(steps, name, x, atX, 0.5);
+    }
+
+    private static void look(List<Step> steps, String name, int x, double atX, double height) {
         steps.add(new Step(10, minecraft -> command(minecraft, "tp @s " + (x + 0.5) + " " + GROUND + " " + (ROW + 3.5))));
-        steps.add(new Step(10, minecraft -> minecraft.player.lookAt(EntityAnchorArgument.Anchor.EYES, new Vec3(atX, GROUND + 0.5, ROW + 1))));
+        steps.add(new Step(10, minecraft -> minecraft.player.lookAt(EntityAnchorArgument.Anchor.EYES, new Vec3(atX, GROUND + height, ROW + 1))));
         steps.add(new Step(20, minecraft -> {
             String hit = minecraft.hitResult instanceof BlockHitResult block ? block.getBlockPos() + " at " + block.getLocation()
                     + ", on a port: " + BeltBlock.hitsPort(minecraft.level.getBlockState(block.getBlockPos()), block.getBlockPos(), block)
@@ -134,7 +148,7 @@ public final class JadeShot {
 
     private static void clear(Minecraft minecraft) {
         // strict: no neighbor updates, otherwise the ports would drop
-        command(minecraft, "fill -1 " + GROUND + " " + (ROW - 1) + " 13 " + (GROUND + 2) + " " + (ROW + 1) + " air strict");
+        command(minecraft, "fill -1 " + GROUND + " " + (ROW - 1) + " 17 " + (GROUND + 2) + " " + (ROW + 1) + " air strict");
     }
 
     private static void command(Minecraft minecraft, String command) {

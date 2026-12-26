@@ -20,6 +20,7 @@ import com.skottie.justbelts.conveyor.BeltShape;
 import com.skottie.justbelts.conveyor.BeltStore;
 import com.skottie.justbelts.conveyor.JunctionLinks;
 import com.skottie.justbelts.dev.TestStructures;
+import com.skottie.justbelts.filter.ItemFilter;
 import com.skottie.justbelts.manager.BeltManager;
 import com.skottie.justbelts.manager.ItemPalette;
 import com.skottie.justbelts.platform.ItemKey;
@@ -79,6 +80,7 @@ final class SaveTests {
         ModGameTests.add("junction_buffer_sides_are_saved", AREA, 300, SaveTests::bufferSides);
         ModGameTests.add("the_old_world_was_saved_at_work", 5, SaveTests::oldWorld);
         ModGameTests.add("the_old_world_loads_with_junctions", 5, SaveTests::oldWorldLoads);
+        ModGameTests.add("junction_filters_without_a_slot_go_after_loading", AREA, 10, SaveTests::hiddenFilters);
         ModGameTests.add("old_splitters_and_mergers_become_junctions", MEDIUM, 10, SaveTests::oldJunctions);
     }
 
@@ -265,6 +267,13 @@ final class SaveTests {
         CompoundTag saved = savedBelts(helper, TEST_WORLD_PROPERTY);
         RegistryOps<Tag> ops = ops(helper);
         BeltManager loaded = BeltManager.CODEC.parse(ops, saved).getOrThrow().boundTo(helper.getLevel());
+        // it was saved while the cargo void was still the cargo shredder
+        CompoundTag belts = belts(saved);
+        helper.assertValueEqual(belts.getLongArray("shredder_cells").orElseThrow().length, 0, "shredders in the test world");
+        belts.remove("shredder_cells");
+        belts.remove("shredders");
+        belts.putLongArray("voids", new long[0]);
+        belts.putLongArray("stopped_voids", new long[0]);
         helper.assertValueEqual(BeltManager.CODEC.encodeStart(ops, loaded).getOrThrow(), saved, "written back");
         helper.succeed();
     }
@@ -315,13 +324,14 @@ final class SaveTests {
         return saved.getCompoundOrEmpty("stores").getCompoundOrEmpty("belts");
     }
 
-    /** The belts, lifts and old junctions of this test's area, without any packages, ports or other parts. */
+    /** The belts, lifts and junctions of this test's area, without any packages, ports or other parts. */
     private static CompoundTag onlyHere(GameTestHelper helper, CompoundTag saved) {
         CompoundTag all = belts(saved);
         CompoundTag kept = new CompoundTag();
         for (List<String> table : List.of(List.of("pos", "belts", "ends"), List.of("cells", "next", "from"), List.of("lift_cells", "lifts"),
-                List.of("splitters", "splitter_facings"), List.of("mergers", "merger_facings"))) {
-            long[] positions = all.getLongArray(table.getFirst()).orElseThrow();
+                List.of("splitters", "splitter_facings"), List.of("mergers", "merger_facings"), List.of("junction_cells", "junctions"),
+                List.of("filter_splitters", "filter_outputs", "filter_cargo"))) {
+            long[] positions = all.getLongArray(table.getFirst()).orElse(new long[0]);
             int[] rows = IntStream.range(0, positions.length).filter(row -> helper.getBounds().contains(Vec3.atCenterOf(BlockPos.of(positions[row])))).toArray();
             for (String column : table) {
                 all.getLongArray(column).ifPresent(values -> kept.putLongArray(column, IntStream.of(rows).mapToLong(row -> values[row]).toArray()));
@@ -366,10 +376,37 @@ final class SaveTests {
             helper.assertValueEqual(IntStream.of(belts(written).getIntArray(column).orElseThrow()).sorted().boxed().toList(),
                     IntStream.of(old.getIntArray(column).orElseThrow()).sorted().boxed().toList(), "everything is still in " + column);
         }
+        long[] filtered = old.getLongArray("filter_splitters").orElseThrow();
+        long[] outputs = old.getLongArray("filter_outputs").orElseThrow();
+        for (int row = 0; row < filtered.length; row++) {
+            BlockPos at = BlockPos.of(filtered[row]);
+            Direction side = Direction.getNearest(BlockPos.of(outputs[row]).subtract(at), null);
+            helper.assertTrue(JunctionLinks.hasFilter(junctions(written).get(filtered[row]), side), "the filter in the " + side + " of " + at + " stays");
+        }
         helper.assertFalse(belts(written).contains("splitters") || belts(written).contains("mergers"), "the old lists are gone");
         helper.assertValueEqual(junctions((CompoundTag) BeltManager.CODEC.encodeStart(ops(helper), load(helper, written)).getOrThrow()), junctions(written),
                 "the same junctions after loading again");
         helper.succeed();
+    }
+
+    /** Until 0.4.0 a filter stayed with a side that was no output. */
+    private static void hiddenFilters(GameTestHelper helper) {
+        BlockPos at = new BlockPos(4, 1, 4);
+        BlockPos pos = helper.absolutePos(at);
+        CargoJunctionTests.sides(helper, at, List.of(Direction.WEST), List.of(Direction.EAST));
+        helper.runAfterDelay(2, () -> {
+            ItemFilter filter = ItemFilter.of(Items.IRON_INGOT);
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                BeltStore.in(helper.getLevel()).setFilter(pos, side, filter);
+            }
+            CompoundTag saved = (CompoundTag) BeltManager.CODEC.encodeStart(ops(helper), BeltManager.get(helper.getLevel())).getOrThrow();
+            BeltManager loaded = load(helper, onlyHere(helper, saved));
+            loaded.advance(helper.getLevel());
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                helper.assertValueEqual(BeltStore.of(loaded).filter(pos, side), side == Direction.EAST ? filter : ItemFilter.NONE, "the filter in the " + side);
+            }
+            helper.succeed();
+        });
     }
 
     /**

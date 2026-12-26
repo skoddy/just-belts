@@ -8,11 +8,10 @@ import com.skottie.justbelts.client.conveyor.BeltBendControl;
 import com.skottie.justbelts.client.conveyor.BeltOutline;
 import com.skottie.justbelts.client.conveyor.BeltRenderer;
 import com.skottie.justbelts.client.conveyor.BeltRouteOverlay;
+import com.skottie.justbelts.client.conveyor.BeltSearch;
 import com.skottie.justbelts.client.conveyor.BeltSurface;
 import com.skottie.justbelts.client.conveyor.ClientBelts;
 import com.skottie.justbelts.client.conveyor.JamLamps;
-import com.skottie.justbelts.client.conveyor.SensorEyes;
-import com.skottie.justbelts.client.conveyor.ShredderRollers;
 import com.skottie.justbelts.client.conveyor.EntranceOutline;
 import com.skottie.justbelts.client.render.OutlineDrawer;
 
@@ -21,6 +20,7 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Client hooks, called from the events of each loader. */
@@ -32,15 +32,17 @@ public final class ClientHooks {
         BeltBendControl.onClientTick();
         ClientBelts.onClientTick();
         BeltSurface.onClientTick();
-        ShredderRollers.onClientTick();
+    }
+
+    /** After the chunk's blocks are there, also when their data is replaced. */
+    public static void onChunkLoaded(ChunkPos chunk) {
+        BeltSearch.onChunkLoaded(chunk);
     }
 
     public static void onExtract(LevelRenderState levelState, DeltaTracker deltaTracker) {
         BeltRenderer.onExtract(levelState, deltaTracker);
         JamLamps.onExtract(levelState);
-        SensorEyes.onExtract(levelState);
         BeltSurface.onExtract(deltaTracker);
-        ShredderRollers.onExtract(levelState, deltaTracker);
         BeltRouteOverlay.onExtract(levelState);
     }
 
@@ -48,8 +50,6 @@ public final class ClientHooks {
     public static void onSubmit(LevelRenderState levelState, PoseStack poses, SubmitNodeCollector collector) {
         BeltRenderer.onSubmit(levelState, poses, collector);
         JamLamps.onSubmit(levelState, poses, collector);
-        SensorEyes.onSubmit(levelState, poses, collector);
-        ShredderRollers.onSubmit(levelState, poses, collector);
         BeltRouteOverlay.onSubmit(levelState, poses, collector);
     }
 

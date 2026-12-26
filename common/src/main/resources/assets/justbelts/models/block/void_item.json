@@ -1,0 +1,14 @@
+{
+  "loader": "neoforge:obj",
+  "parent": "minecraft:block/block",
+  "model": "justbelts:models/block/void_item.obj",
+  "automatic_culling": true,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "justbelts:block/entrance_hull",
+    "chamfer": "justbelts:block/entrance_chamfer",
+    "glass_void": "justbelts:block/entrance_glass_void",
+    "hull": "justbelts:block/entrance_hull"
+  }
+}

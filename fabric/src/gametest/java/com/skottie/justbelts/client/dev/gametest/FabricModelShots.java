@@ -50,7 +50,7 @@ public final class FabricModelShots implements FabricClientGameTest {
     private static final int VIEW_TICKS = 350;
     private static final int SETTLE_TICKS = 20;
     /** Same order as in {@code ItemShot}. */
-    private static final List<Supplier<? extends Item>> ITEMS = List.of(ModItems.CARGO_JUNCTION, ModItems.CARGO_SHREDDER, ModItems.CARGO_SENSOR,
+    private static final List<Supplier<? extends Item>> ITEMS = List.of(ModItems.CARGO_JUNCTION, ModItems.CARGO_VOID, ModItems.CARGO_SENSOR,
             ModItems.CARGO_LIFT, ModItems.CARGO_PORT, ModItems.SIMPLE_BELT);
     /** Same distance as in {@code TestStructureCommand}. */
     private static final int AHEAD = 4;

@@ -29,6 +29,7 @@ import com.skottie.justbelts.registry.ModBlocks;
 import com.skottie.justbelts.registry.ModDataComponents;
 import com.skottie.justbelts.registry.ModItems;
 import com.skottie.linecore.BeltGraph;
+import com.skottie.linecore.JunctionRule;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -90,7 +91,10 @@ final class CargoJunctionTests {
         ModGameTests.add("junction_route_over_a_ramp_end_is_red", AREA, 5, CargoJunctionTests::overRamp);
         ModGameTests.add("junction_saves_and_loads", AREA, 200, CargoJunctionTests::saved);
         ModGameTests.add("junction_catches_up_when_its_chunk_is_back", AREA, 60, CargoJunctionTests::chunkBack);
-        ModGameTests.add("junction_filter_splits_and_rests_in_a_merger", AREA, 900, CargoJunctionTests::filter);
+        ModGameTests.add("junction_filter_splits_and_goes_in_a_merger", AREA, 900, CargoJunctionTests::filter);
+        ModGameTests.add("junction_filter_goes_with_its_output", AREA, 40, CargoJunctionTests::filterGoes);
+        ModGameTests.add("junction_first_input_gets_the_first_output", AREA, 700, CargoJunctionTests::firstToFirst);
+        ModGameTests.add("junction_stuck_package_holds_up_only_its_own_belt", AREA, 600, CargoJunctionTests::ownBeltOnly);
         ModGameTests.add("junction_basics_test_structure_runs", LARGE, 700, CargoJunctionTests::basics);
     }
 
@@ -104,6 +108,13 @@ final class CargoJunctionTests {
         for (int step = 0; step < length; step++) {
             helper.setBlock(from.relative(way, step), belt(way, BeltShape.STRAIGHT));
         }
+    }
+
+    /** A junction with two belts at each of these sides. */
+    static void sides(GameTestHelper helper, BlockPos at, List<Direction> in, List<Direction> out) {
+        helper.setBlock(at, ModBlocks.CARGO_JUNCTION.get());
+        in.forEach(side -> line(helper, at.relative(side, 2), side.getOpposite(), 2));
+        out.forEach(side -> line(helper, at.relative(side), side, 2));
     }
 
     static BeltStore store(GameTestHelper helper) {
@@ -753,14 +764,13 @@ final class CargoJunctionTests {
         helper.setBlock(next, TestStructures.cargoJunction(Rule.BALANCE, WEST, EAST));
         line(helper, AT.west(3), EAST, 3);
         helper.setBlock(AT.south(), belt(NORTH, BeltShape.STRAIGHT));
-        store(helper).setFilter(helper.absolutePos(next), NORTH, ItemFilter.of(Items.COAL));
-        // rests, as this is the only output
+        line(helper, next.east(), EAST, 1);
+        store(helper).setFilter(helper.absolutePos(next), EAST, ItemFilter.of(Items.IRON_INGOT));
         helper.setBlock(AT.north(), belt(SOUTH, BeltShape.STRAIGHT));
-        store(helper).setFilter(helper.absolutePos(AT), EAST, ItemFilter.of(Items.COAL));
         new Cargo(helper).feed(AT.west(3), Items.IRON_INGOT);
         helper.runAfterDelay(150, () -> {
             helper.assertValueEqual(inside(helper, next), BeltGraph.JUNCTION_BUFFER, "waiting in the second one");
-            helper.assertValueEqual(inside(helper, AT), 1, "waiting in the one with three inputs");
+            helper.assertValueEqual(inside(helper, AT), BeltGraph.JUNCTION_PLACES, "waiting in the one with three inputs, only one of them brings something");
             BeltManager manager = BeltManager.get(helper.getLevel());
             RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, helper.getLevel().registryAccess());
             CompoundTag saved = (CompoundTag) BeltManager.CODEC.encodeStart(ops, manager).getOrThrow();
@@ -770,7 +780,7 @@ final class CargoJunctionTests {
                 helper.assertValueEqual(store.graph().buffered(helper.absolutePos(at).asLong()), inside(helper, at), "packages at " + at.toShortString());
                 helper.assertValueEqual(store.graph().rule(helper.absolutePos(at).asLong()), store(helper).graph().rule(helper.absolutePos(at).asLong()), "the rule");
             }
-            helper.assertValueEqual(store.filter(helper.absolutePos(next), NORTH), ItemFilter.of(Items.COAL), "the filter of a free side");
+            helper.assertValueEqual(store.filter(helper.absolutePos(next), EAST), ItemFilter.of(Items.IRON_INGOT), "the filter");
             CompoundTag again = (CompoundTag) BeltManager.CODEC.encodeStart(ops, loaded).getOrThrow();
             Map<Long, Integer> before = junctions(saved);
             helper.assertTrue(before.containsKey(helper.absolutePos(AT).asLong()), "the junction is saved");
@@ -783,7 +793,7 @@ final class CargoJunctionTests {
             for (int tick = 0; tick < 100; tick++) {
                 graph.tick();
             }
-            helper.assertValueEqual(graph.buffered(first), 1, "still room for one only");
+            helper.assertValueEqual(graph.buffered(first), BeltGraph.JUNCTION_PLACES, "still no more room");
             int[] arrived = new int[1];
             graph.addJunctionTaker(second, helper.absolutePos(next.east()).asLong(), cargo -> ++arrived[0] > 0);
             for (int tick = 0; tick < 200; tick++) {
@@ -850,7 +860,7 @@ final class CargoJunctionTests {
         helper.runAfterDelay(400, () -> {
             cargo.only("north", Items.COPPER_INGOT);
             cargo.only("east", Items.IRON_INGOT);
-            // a merger: the only output takes everything, the filter waits
+            // a merger: the only output takes everything
             for (int step = 1; step <= 3; step++) {
                 helper.setBlock(AT.north(step), Blocks.AIR);
             }
@@ -860,7 +870,114 @@ final class CargoJunctionTests {
         });
         helper.runAfterDelay(700, () -> {
             helper.assertTrue(cargo.got.get("east").getOrDefault(Items.COPPER_INGOT, 0) > 5, "the filter does not count, got " + cargo.got);
-            helper.assertValueEqual(store(helper).filter(junction, EAST), ItemFilter.of(Items.IRON_INGOT), "the filter is kept");
+            assertFilter(helper, EAST, ItemFilter.NONE, "a merger has none");
+            helper.succeed();
+        });
+    }
+
+    private static void assertFilter(GameTestHelper helper, Direction side, ItemFilter expected, String what) {
+        helper.assertValueEqual(store(helper).filter(helper.absolutePos(AT), side), expected, "the filter in the " + side + ", " + what);
+    }
+
+    /** It stays while the side is an output, also when the belt there is upgraded, replaced or makes way for a junction. */
+    private static void filterGoes(GameTestHelper helper) {
+        ItemFilter iron = ItemFilter.of(Items.IRON_INGOT);
+        ItemFilter copper = ItemFilter.of(Items.COPPER_INGOT);
+        sides(helper, AT, List.of(WEST), List.of(EAST, NORTH));
+        BlockPos pos = helper.absolutePos(AT);
+        store(helper).setFilter(pos, EAST, iron);
+        store(helper).setFilter(pos, NORTH, copper);
+        build(helper, builder -> {
+            for (BlockPos end : List.of(AT.east(), AT.east(2))) {
+                builder.click(ModItems.LIGHTSPEED_BELT.get(), end, UP);
+            }
+            builder.junction(AT.north(), NORTH);
+        });
+        helper.assertBlockPresent(ModBlocks.LIGHTSPEED_BELT.get(), AT.east());
+        helper.runAfterDelay(BUILT, () -> {
+            assertSides(helper, AT, Side.OUT, Side.OUT, Side.NONE, Side.IN);
+            assertFilter(helper, EAST, iron, "kept by an upgraded belt");
+            assertFilter(helper, NORTH, copper, "kept by a junction on the belt");
+            helper.setBlock(AT.east(), Blocks.AIR);
+            assertSides(helper, AT, Side.OUT, Side.NONE, Side.NONE, Side.IN);
+            line(helper, AT.east(), EAST, 1);
+        });
+        helper.runAfterDelay(2 * BUILT, () -> {
+            assertFilter(helper, EAST, iron, "kept by a belt replaced within a tick");
+            helper.setBlock(AT.east(), Blocks.AIR);
+        });
+        helper.runAfterDelay(3 * BUILT, () -> {
+            assertFilter(helper, EAST, ItemFilter.NONE, "without a belt");
+            assertFilter(helper, NORTH, copper, "where nothing changed");
+            line(helper, AT.east(), EAST, 1);
+        });
+        helper.runAfterDelay(4 * BUILT, () -> {
+            assertSides(helper, AT, Side.OUT, Side.OUT, Side.NONE, Side.IN);
+            assertFilter(helper, EAST, ItemFilter.NONE, "with a new belt");
+            store(helper).setRule(pos, JunctionRule.CROSSING);
+        });
+        helper.runAfterDelay(5 * BUILT, () -> {
+            assertFilter(helper, NORTH, ItemFilter.NONE, "in a crossing");
+            helper.succeed();
+        });
+    }
+
+    /** Redstone from the west, lamps from the south, out to the north and the east. */
+    private static Cargo twoLines(GameTestHelper helper) {
+        line(helper, AT.west(3), EAST, 3);
+        line(helper, AT.south(3), NORTH, 3);
+        line(helper, AT.east(), EAST, 3);
+        line(helper, AT.north(), NORTH, 3);
+        helper.setBlock(AT, ModBlocks.CARGO_JUNCTION.get());
+        return new Cargo(helper).feed(AT.west(3), Items.REDSTONE).feed(AT.south(3), Items.REDSTONE_LAMP).end(AT.east(3), "east").end(AT.north(3), "north");
+    }
+
+    /** With Priority, also after the first output was cut off for a while. */
+    private static void firstToFirst(GameTestHelper helper) {
+        Cargo cargo = twoLines(helper);
+        BlockPos junction = helper.absolutePos(AT);
+        store(helper).setRule(junction, JunctionRule.PRIORITY);
+        store(helper).setFirst(junction, SOUTH);
+        store(helper).setFirst(junction, EAST);
+        Runnable sorted = () -> {
+            cargo.only("east", Items.REDSTONE_LAMP);
+            cargo.only("north", Items.REDSTONE);
+        };
+        Runnable forget = () -> cargo.got.values().forEach(Map::clear);
+        helper.runAfterDelay(100, forget);
+        helper.runAfterDelay(250, sorted);
+        helper.runAfterDelay(251, () -> helper.setBlock(AT.east(), Blocks.AIR));
+        helper.runAfterDelay(400, () -> line(helper, AT.east(), EAST, 1));
+        helper.runAfterDelay(500, forget);
+        helper.runAfterDelay(650, () -> {
+            sorted.run();
+            helper.succeed();
+        });
+    }
+
+    private static void ownBeltOnly(GameTestHelper helper) {
+        Cargo cargo = twoLines(helper);
+        BlockPos junction = helper.absolutePos(AT);
+        store(helper).setRule(junction, JunctionRule.BALANCE);
+        store(helper).setFilter(junction, EAST, ItemFilter.of(Items.REDSTONE_LAMP));
+        store(helper).setFilter(junction, NORTH, ItemFilter.of(Items.REDSTONE));
+        cargo.closed.add("east");
+        Runnable forget = () -> cargo.got.values().forEach(Map::clear);
+        helper.runAfterDelay(150, forget);
+        helper.runAfterDelay(300, () -> {
+            cargo.only("north", Items.REDSTONE);
+            cargo.nothing("east");
+            store(helper).setRule(junction, JunctionRule.PRIORITY);
+            store(helper).setFirst(junction, WEST);
+            forget.run();
+        });
+        helper.runAfterDelay(450, () -> {
+            cargo.only("north", Items.REDSTONE);
+            cargo.nothing("east");
+            cargo.open();
+        });
+        helper.runAfterDelay(590, () -> {
+            cargo.only("east", Items.REDSTONE_LAMP);
             helper.succeed();
         });
     }

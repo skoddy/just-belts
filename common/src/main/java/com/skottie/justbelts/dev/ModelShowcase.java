@@ -7,7 +7,6 @@ import com.skottie.justbelts.conveyor.BeltBlock;
 import com.skottie.justbelts.conveyor.BeltShape;
 import com.skottie.justbelts.conveyor.BeltStore;
 import com.skottie.justbelts.conveyor.CargoJunctionBlock;
-import com.skottie.justbelts.conveyor.CargoShredderBlock;
 import com.skottie.justbelts.port.CargoPortBlock;
 import com.skottie.justbelts.port.CargoPortSide;
 import com.skottie.justbelts.registry.ModBlocks;
@@ -28,7 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * <li>x 0-5, z 13 and 15: ramps</li>
  * <li>x 8-25, z 13-18: cargo junctions with balance, twice priority and crossing (z 14), the same without belts (z 18)</li>
  * <li>x 13-16: lift (z 1), cargo port on a chest (z 6), belt with a port (z 9)</li>
- * <li>x 19-21: cargo shredder with a belt (z 6), the same without (z 9)</li>
+ * <li>x 19-21: cargo void with a belt (z 6), the same without (z 9)</li>
  * </ul>
  */
 public final class ModelShowcase {
@@ -86,13 +85,13 @@ public final class ModelShowcase {
             belt(level, source.east(step), ModBlocks.SIMPLE_BELT.get(), Direction.EAST, BeltShape.STRAIGHT);
         }
 
-        BlockPos shredder = pos.east(20).south(6);
-        belt(level, shredder.south(), ModBlocks.SIMPLE_BELT.get(), Direction.NORTH, BeltShape.STRAIGHT);
+        BlockPos cargoVoid = pos.east(20).south(6);
+        belt(level, cargoVoid.south(), ModBlocks.SIMPLE_BELT.get(), Direction.NORTH, BeltShape.STRAIGHT);
         BlockPos sensor = pos.east(16).south(11);
         belt(level, sensor, ModBlocks.SIMPLE_BELT.get(), Direction.EAST, BeltShape.STRAIGHT);
         level.setBlockAndUpdate(sensor, level.getBlockState(sensor).setValue(BeltBlock.PORT, CargoPortSide.SENSOR));
-        for (BlockPos at : List.of(shredder, shredder.south(3))) {
-            level.setBlockAndUpdate(at, ModBlocks.CARGO_SHREDDER.get().defaultBlockState().setValue(CargoShredderBlock.FACING, Direction.SOUTH));
+        for (BlockPos at : List.of(cargoVoid, cargoVoid.south(3))) {
+            level.setBlockAndUpdate(at, ModBlocks.CARGO_VOID.get().defaultBlockState());
         }
     }
 
