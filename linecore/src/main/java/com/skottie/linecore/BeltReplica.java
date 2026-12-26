@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -73,6 +74,15 @@ public final class BeltReplica {
     /** By first cell. If a second segment starts in the middle of it, only the one from its start. */
     private final Map<Long, Copy> starts = new HashMap<>();
     private final Set<Integer> desynced = new LinkedHashSet<>();
+    private int changes;
+
+    private record Spot(long pos, int distance, int cargo) {
+    }
+
+    @FunctionalInterface
+    private interface SpotVisitor {
+        void visit(List<Spot> spots, int index, int way);
+    }
 
     /** A segment and its pending actions for the next step. */
     private final class Copy implements TransportLine.Sink {
@@ -185,6 +195,29 @@ public final class BeltReplica {
             }
         }
 
+        /** Lets cargo go on that was drawn moving on another segment in this step. */
+        void keepMoving(Map<Spot, Integer> ways) {
+            int[] known = new int[belt.count()];
+            visitSpots((spots, index, way) -> known[index] = spots.stream().map(ways::get).filter(Objects::nonNull).findFirst().orElse(0));
+            belt.setWays(known);
+        }
+
+        /** Where each package is, front first. Between two cells that has two names, and which one is used depends on where a segment ends. */
+        void visitSpots(SpotVisitor visitor) {
+            int[] index = new int[1];
+            belt.forEachItem((item, distance, way) -> {
+                int onCells = distance - lead;
+                int back = BeltGraph.cellsBack(onCells, cells.length, offsets);
+                int onCell = onCells - BeltGraph.offset(back, offsets);
+                List<Spot> spots = new ArrayList<>(2);
+                spots.add(new Spot(cells[cells.length - 1 - back], onCell, item));
+                if (back + 1 < cells.length && onCells == BeltGraph.offset(back + 1, offsets)) {
+                    spots.add(new Spot(cells[cells.length - 2 - back], 0, item));
+                }
+                visitor.visit(spots, index[0]++, way);
+            });
+        }
+
         void visit(CargoVisitor visitor) {
             belt.forEachItem((item, distance, way) -> {
                 int onCells = distance - lead;
@@ -195,7 +228,13 @@ public final class BeltReplica {
         }
     }
 
+    /** Goes up whenever segments come or go. */
+    public int changes() {
+        return changes;
+    }
+
     public void clear() {
+        changes++;
         copies.clear();
         starts.clear();
         desynced.clear();
@@ -206,17 +245,25 @@ public final class BeltReplica {
         run(bundle.before(), false);
         copies.values().forEach(Copy::step);
         run(bundle.after(), true);
+        if (bundle.gone().length > 0 || !bundle.segments().isEmpty()) {
+            changes++;
+        }
         // match by last cell, a segment with a new first cell still has the same front
         Map<Long, List<Copy>> before = new HashMap<>();
+        // a changed line can be split or joined, so its cargo is matched by place
+        Map<Spot, Integer> ways = new HashMap<>();
         for (int segment : bundle.gone()) {
-            remove(segment, before);
+            remove(segment, before, ways);
         }
         for (BeltSegment segment : bundle.segments()) {
-            remove(segment.id(), before);
+            remove(segment.id(), before, ways);
         }
         for (BeltSegment segment : bundle.segments()) {
             Copy copy = new Copy(segment);
             before.getOrDefault(copy.last(), List.of()).forEach(copy::standOn);
+            if (!ways.isEmpty()) {
+                copy.keepMoving(ways);
+            }
             copies.put(copy.id, copy);
             starts.merge(copy.cells[0], copy, (there, added) -> added.tail() < there.tail() ? there : added);
         }
@@ -229,12 +276,13 @@ public final class BeltReplica {
         }
     }
 
-    private void remove(int segment, Map<Long, List<Copy>> removed) {
+    private void remove(int segment, Map<Long, List<Copy>> removed, Map<Spot, Integer> ways) {
         desynced.remove(segment);
         Copy copy = copies.remove(segment);
         if (copy != null) {
             starts.remove(copy.cells[0], copy);
             removed.computeIfAbsent(copy.last(), key -> new ArrayList<>(1)).add(copy);
+            copy.visitSpots((spots, index, way) -> spots.forEach(spot -> ways.put(spot, way)));
         }
     }
 

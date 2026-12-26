@@ -11,6 +11,46 @@
     },
     {
       "apply": {
+        "model": "justbelts:block/lift_shaft_low"
+      },
+      "when": {
+        "down": "false",
+        "facing": "north",
+        "part": "inlet"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lift_shaft_high"
+      },
+      "when": {
+        "down": "true",
+        "facing": "north",
+        "part": "inlet"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lift_shaft_high"
+      },
+      "when": {
+        "down": "false",
+        "facing": "north",
+        "part": "outlet"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lift_shaft_low"
+      },
+      "when": {
+        "down": "true",
+        "facing": "north",
+        "part": "outlet"
+      }
+    },
+    {
+      "apply": {
         "model": "justbelts:block/entrance_side_open"
       },
       "when": {
@@ -336,6 +376,50 @@
       "when": {
         "facing": "east",
         "part": "shaft"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lift_shaft_low",
+        "y": 90
+      },
+      "when": {
+        "down": "false",
+        "facing": "east",
+        "part": "inlet"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lift_shaft_high",
+        "y": 90
+      },
+      "when": {
+        "down": "true",
+        "facing": "east",
+        "part": "inlet"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lift_shaft_high",
+        "y": 90
+      },
+      "when": {
+        "down": "false",
+        "facing": "east",
+        "part": "outlet"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lift_shaft_low",
+        "y": 90
+      },
+      "when": {
+        "down": "true",
+        "facing": "east",
+        "part": "outlet"
       }
     },
     {
@@ -700,6 +784,50 @@
     },
     {
       "apply": {
+        "model": "justbelts:block/lift_shaft_low",
+        "y": 180
+      },
+      "when": {
+        "down": "false",
+        "facing": "south",
+        "part": "inlet"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lift_shaft_high",
+        "y": 180
+      },
+      "when": {
+        "down": "true",
+        "facing": "south",
+        "part": "inlet"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lift_shaft_high",
+        "y": 180
+      },
+      "when": {
+        "down": "false",
+        "facing": "south",
+        "part": "outlet"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lift_shaft_low",
+        "y": 180
+      },
+      "when": {
+        "down": "true",
+        "facing": "south",
+        "part": "outlet"
+      }
+    },
+    {
+      "apply": {
         "model": "justbelts:block/entrance_side_open",
         "y": 180
       },
@@ -1056,6 +1184,50 @@
       "when": {
         "facing": "west",
         "part": "shaft"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lift_shaft_low",
+        "y": 270
+      },
+      "when": {
+        "down": "false",
+        "facing": "west",
+        "part": "inlet"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lift_shaft_high",
+        "y": 270
+      },
+      "when": {
+        "down": "true",
+        "facing": "west",
+        "part": "inlet"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lift_shaft_high",
+        "y": 270
+      },
+      "when": {
+        "down": "false",
+        "facing": "west",
+        "part": "outlet"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/lift_shaft_low",
+        "y": 270
+      },
+      "when": {
+        "down": "true",
+        "facing": "west",
+        "part": "outlet"
       }
     },
     {

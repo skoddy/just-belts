@@ -66,11 +66,11 @@ final class RecipeTests {
         ItemStack copper = new ItemStack(Items.COPPER_INGOT);
         ItemStack junction = craft(helper, 3, 2, List.of(ItemStack.EMPTY, belt, ItemStack.EMPTY, iron, copper, iron));
         helper.assertTrue(junction.is(ModItems.CARGO_JUNCTION.get()) && junction.getCount() == 1, "one Cargo Junction, got " + junction);
-        ItemStack flint = new ItemStack(Items.FLINT);
-        ItemStack shredder = craft(helper, 3, 1, List.of(flint, new ItemStack(ModItems.CARGO_JUNCTION.get()), flint));
-        helper.assertTrue(shredder.isEmpty(), "no hidden Cargo Shredder, got " + shredder);
+        ItemStack obsidian = new ItemStack(Items.OBSIDIAN);
+        ItemStack cargoVoid = craft(helper, 3, 1, List.of(obsidian, new ItemStack(ModItems.CARGO_JUNCTION.get()), obsidian));
+        helper.assertTrue(cargoVoid.is(ModItems.CARGO_VOID.get()) && cargoVoid.getCount() == 1, "one Cargo Void, got " + cargoVoid);
         ItemStack sensors = craft(helper, 3, 1, List.of(copper, new ItemStack(Items.REDSTONE), copper));
-        helper.assertTrue(sensors.isEmpty(), "no hidden Cargo Sensor, got " + sensors);
+        helper.assertTrue(sensors.is(ModItems.CARGO_SENSOR.get()) && sensors.getCount() == 2, "two Cargo Sensors, got " + sensors);
         helper.succeed();
     }
 }

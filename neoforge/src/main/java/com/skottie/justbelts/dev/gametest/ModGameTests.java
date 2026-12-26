@@ -57,7 +57,7 @@ public final class ModGameTests {
             CargoJunctionTests.register();
             JunctionRuleTests.register();
             JunctionScreenTests.register();
-            ShredderTests.register();
+            VoidTests.register();
             SensorTests.register();
             CreativeTests.register();
             RecipeTests.register();

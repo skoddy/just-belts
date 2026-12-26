@@ -76,7 +76,7 @@ public class BeltBlock extends HorizontalDirectionalBlock implements BreakAware,
     private static final Map<Direction, VoxelShape> RAMPS = Shapes.rotateHorizontal(Shapes.or(
             Block.box(0, 0, 12, 16, 8, 16), Block.box(0, 0, 8, 16, 12, 12), Block.box(0, 0, 4, 16, 16, 8), Block.box(0, 0, 0, 16, 16, 4)));
     /** Heads of a sensor on a belt facing north, same measures as the model. */
-    private static final VoxelShape HEADS = Shapes.or(Block.box(1.7, 2.6, 6, 3.8, 8.2, 10), Block.box(12.2, 2.6, 6, 14.3, 8.2, 10));
+    private static final VoxelShape HEADS = Shapes.or(Block.box(1, 2, 5, 3, 8, 11), Block.box(13, 2, 5, 15, 8, 11));
     private static final Map<Direction, VoxelShape> SENSORS = Shapes.rotateHorizontal(HEADS);
     private final BeltTier tier;
     /** Speed added per tick. Ground friction keeps 0.546 of it, so entities settle at belt speed. */

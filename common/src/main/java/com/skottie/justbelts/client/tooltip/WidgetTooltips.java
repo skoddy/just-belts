@@ -7,7 +7,6 @@ import org.jspecify.annotations.Nullable;
 
 import com.skottie.justbelts.client.ItemTooltips;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -64,14 +63,13 @@ public final class WidgetTooltips {
         if (stack.isEmpty() || lines.isEmpty() || components.isEmpty()) {
             return components;
         }
-        List<ClientTooltipComponent> parts = ItemTooltips.parts(stack, lines.getFirst(), Minecraft.getInstance().hasShiftDown());
+        List<ClientTooltipComponent> parts = ItemTooltips.parts(stack);
         if (parts.isEmpty()) {
             return components;
         }
         List<ClientTooltipComponent> gathered = new ArrayList<>(components);
         ItemTooltips.ownLineUp(stack, lines, gathered);
-        gathered.set(0, parts.getFirst());
-        gathered.addAll(Math.min(1 + ItemTooltips.ownLines(stack), gathered.size()), parts.subList(1, parts.size()));
+        gathered.addAll(Math.min(1 + ItemTooltips.ownLines(stack), gathered.size()), parts);
         return gathered;
     }
 }

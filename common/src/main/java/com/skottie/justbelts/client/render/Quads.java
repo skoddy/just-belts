@@ -14,18 +14,9 @@ public final class Quads {
     }
 
     /**
-     * Box for {@code RenderTypes.entitySolid}. The UVs follow the position in the block, so the pixel grid of a 16x16
-     * texture is kept.
-     */
-    public static void texturedBox(PoseStack.Pose pose, VertexConsumer buffer, int light, float x0, float y0, float z0, float x1, float y1,
-            float z1) {
-        int white = 0xFFFFFFFF;
-        box(pose, buffer, light, null, new int[] {white, white, white, white, white, white}, x0, y0, z0, x1, y1, z1);
-    }
-
-    /**
-     * Same box for block atlas render types. {@code shade} holds one gray value per face, like {@code
-     * BlockModelLighter.prepareQuadFlat} without ambient occlusion, so it matches block models next to it.
+     * Box for block atlas render types. The UVs follow the position in the block, so the pixel grid of a 16x16 texture is
+     * kept. {@code shade} holds one gray value per face, like {@code BlockModelLighter.prepareQuadFlat} without ambient
+     * occlusion, so it matches block models next to it.
      */
     public static void blockBox(PoseStack.Pose pose, VertexConsumer buffer, int light, TextureAtlasSprite sprite, float[] shade, float x0, float y0,
             float z0, float x1, float y1, float z1) {
@@ -80,7 +71,7 @@ public final class Quads {
 
     private static void litVertex(PoseStack.Pose pose, VertexConsumer buffer, int light, TextureAtlasSprite sprite, int color, float nx,
             float ny, float nz, float x, float y, float z, float u, float v) {
-        buffer.addVertex(pose, x, y, z).setColor(color).setUv(sprite == null ? u : sprite.getU(u), sprite == null ? v : sprite.getV(v)).setOverlay(OverlayTexture.NO_OVERLAY)
+        buffer.addVertex(pose, x, y, z).setColor(color).setUv(sprite.getU(u), sprite.getV(v)).setOverlay(OverlayTexture.NO_OVERLAY)
                 .setLight(light).setNormal(pose, nx, ny, nz);
     }
 }

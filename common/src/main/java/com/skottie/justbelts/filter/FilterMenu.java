@@ -132,9 +132,9 @@ public abstract class FilterMenu extends AbstractContainerMenu {
     /** Whether this menu can stay open for {@code block}. */
     protected abstract boolean isOwn(Block block);
 
-    /** Server side. Returns false for an invalid slot. */
+    /** Server side. Returns false for a filter that does not exist or is not on display. */
     public boolean setFilter(Player player, int slot, ItemFilter filter) {
-        if (slot < 0 || slot >= shown.length || !(player.level() instanceof ServerLevel level)) {
+        if (!filling().contains(slot) || !(player.level() instanceof ServerLevel level)) {
             return false;
         }
         shown[slot] = filter;

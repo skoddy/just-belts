@@ -6,11 +6,9 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.jspecify.annotations.Nullable;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import com.skottie.justbelts.client.render.TankLook;
 import com.skottie.justbelts.platform.TankContent;
 
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.model.loading.v1.ExtraModelKey;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.renderer.v1.Renderer;
@@ -19,7 +17,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.fabricmc.fabric.api.transfer.v1.client.fluid.FluidVariantRendering;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -54,11 +51,6 @@ public final class FabricClientPlatform implements ClientPlatform {
     @Override
     public void sendToServer(CustomPacketPayload payload) {
         ClientPlayNetworking.send(payload);
-    }
-
-    @Override
-    public InputConstants.Key boundKey(KeyMapping mapping) {
-        return KeyMappingHelper.getBoundKeyOf(mapping);
     }
 
     private record Key<T>(RenderStateDataKey<T> data) implements RenderKey<T> {

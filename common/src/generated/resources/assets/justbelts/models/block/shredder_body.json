@@ -1,7 +1,0 @@
-{
-  "parent": "justbelts:block/entrance_body",
-  "textures": {
-    "hull": "justbelts:block/shredder_hull",
-    "particle": "justbelts:block/shredder_hull"
-  }
-}

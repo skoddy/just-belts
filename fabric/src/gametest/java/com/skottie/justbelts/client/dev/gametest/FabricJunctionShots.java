@@ -7,6 +7,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Window;
 import com.skottie.justbelts.client.filter.CargoJunctionScreen;
 import com.skottie.justbelts.conveyor.BeltBlock;
+import com.skottie.justbelts.conveyor.BeltShape;
 import com.skottie.justbelts.conveyor.BeltStore;
 import com.skottie.justbelts.conveyor.CargoJunctionBlock;
 import com.skottie.justbelts.conveyor.CargoJunctionMenu;
@@ -20,6 +21,7 @@ import com.skottie.linecore.JunctionRule;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
@@ -96,7 +98,35 @@ public final class FabricJunctionShots implements FabricClientGameTest {
                 source(level, pos.west(3), Items.PRISMARINE);
                 BeltStore.in(level).setRule(pos, JunctionRule.CROSSING);
                 BeltStore.in(level).setJoin(pos, Direction.EAST, 2);
-            }, 112, 73));
+            }, 112, 73),
+            // a sensor that stops its belt, a port, a lift and a void beside it, and behind them what is not shown
+            new Scene("all_kinds", (level, pos) -> {
+                line(level, pos, Direction.WEST, true);
+                for (int step = 1; step <= 2; step++) {
+                    level.setBlockAndUpdate(pos.west(step), level.getBlockState(pos.west(step)).setValue(BeltBlock.PORT, CargoPortSide.SENSOR));
+                }
+                level.setBlockAndUpdate(pos.west().below(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+                level.setBlockAndUpdate(pos.south(2), Blocks.CHEST.defaultBlockState());
+                level.setBlockAndUpdate(pos.south(), ModBlocks.SIMPLE_BELT.get().defaultBlockState().setValue(BeltBlock.FACING, Direction.NORTH)
+                        .setValue(BeltBlock.PORT, CargoPortSide.towards(Direction.SOUTH)));
+                ModBlocks.CARGO_LIFT.get().place(level, pos.east(), Direction.EAST);
+                ModBlocks.CARGO_LIFT.get().place(level, pos.east().above(), Direction.WEST);
+                level.setBlockAndUpdate(pos.east(2).above(), ModBlocks.SIMPLE_BELT.get().defaultBlockState().setValue(BeltBlock.FACING, Direction.EAST));
+                level.setBlockAndUpdate(pos.north(), ModBlocks.CARGO_VOID.get().defaultBlockState());
+            }, -20, 0),
+            // a curve and a ramp of the fastest belt, and beside them what is not connected
+            new Scene("curve_and_ramp", (level, pos) -> {
+                line(level, pos, Direction.SOUTH, true);
+                BlockState fast = ModBlocks.LIGHTSPEED_BELT.get().defaultBlockState();
+                level.setBlockAndUpdate(pos.east(), fast.setValue(BeltBlock.FACING, Direction.NORTH).setValue(BeltBlock.SHAPE, BeltShape.CURVE_LEFT));
+                for (int step = 1; step <= 2; step++) {
+                    level.setBlockAndUpdate(pos.east().north(step), fast.setValue(BeltBlock.FACING, Direction.NORTH));
+                }
+                level.setBlockAndUpdate(pos.west(), fast.setValue(BeltBlock.FACING, Direction.WEST).setValue(BeltBlock.SHAPE, BeltShape.RAMP_UP));
+                level.setBlockAndUpdate(pos.west(2).above(), fast.setValue(BeltBlock.FACING, Direction.WEST));
+                level.setBlockAndUpdate(pos.north(), Blocks.BRICKS.defaultBlockState());
+                line(level, pos.north(), Direction.NORTH, false);
+            }, -20, 0));
 
     @Override
     public void runTest(ClientGameTestContext context) {
@@ -121,6 +151,11 @@ public final class FabricJunctionShots implements FabricClientGameTest {
                     move(context, shown.hoverX(), shown.hoverY());
                     context.waitTicks(3);
                     FrameShot.take(context, "junction_" + shown.name() + "_" + view.getName());
+                    if (shown == SCENES.getLast()) {
+                        // the belts stand still
+                        context.waitTicks(3);
+                        FrameShot.take(context, "junction_" + shown.name() + "_" + view.getName() + "_later");
+                    }
                     context.setScreen(() -> null);
                     context.waitTicks(2);
                 }
@@ -143,18 +178,7 @@ public final class FabricJunctionShots implements FabricClientGameTest {
             context.setScreen(() -> null);
             context.waitTicks(6);
         }
-        // sneaking lays a belt from it, and cancels that again
-        context.getInput().holdKey(options -> options.keyShift);
-        for (boolean started : new boolean[] {true, false}) {
-            context.waitTicks(6);
-            context.getInput().pressKey(options -> options.keyUse);
-            context.waitTicks(6);
-            boolean now = world.getServer().computeOnServer(server -> player(server).getMainHandItem().has(ModDataComponents.BELT_START.get()));
-            if (now != started || context.computeOnClient(minecraft -> minecraft.gui.screen() != null)) {
-                throw new AssertionError("a sneaking click with belts: route started " + now + " instead of " + started + ", or a screen opened");
-            }
-        }
-        context.getInput().releaseKey(options -> options.keyShift);
+        sneakClicks(context, world);
         hold(context, world, Items.AIR);
         open(context, world, at, Direction.NORTH);
         click(context, 76, 73);
@@ -171,6 +195,29 @@ public final class FabricJunctionShots implements FabricClientGameTest {
         FrameShot.take(context, "junction_clicked");
         world.getServer().runOnServer(server -> player(server).level().setBlockAndUpdate(at, Blocks.AIR.defaultBlockState()));
         context.waitFor(minecraft -> minecraft.gui.screen() == null);
+        // the same at a chest
+        world.getServer().runOnServer(server -> player(server).level().setBlockAndUpdate(at, Blocks.CHEST.defaultBlockState()));
+        hold(context, world, ModItems.SIMPLE_BELT.get());
+        context.runOnClient(minecraft -> minecraft.player.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(at)));
+        context.getInput().pressKey(options -> options.keyUse);
+        context.waitForScreen(ContainerScreen.class);
+        context.setScreen(() -> null);
+        sneakClicks(context, world);
+    }
+
+    /** With belts in hand: the first one lays a belt from the block, the second one cancels that. */
+    private static void sneakClicks(ClientGameTestContext context, TestSingleplayerContext world) {
+        context.getInput().holdKey(options -> options.keyShift);
+        for (boolean started : new boolean[] {true, false}) {
+            context.waitTicks(6);
+            context.getInput().pressKey(options -> options.keyUse);
+            context.waitTicks(6);
+            boolean now = world.getServer().computeOnServer(server -> player(server).getMainHandItem().has(ModDataComponents.BELT_START.get()));
+            if (now != started || context.computeOnClient(minecraft -> minecraft.gui.screen() != null)) {
+                throw new AssertionError("a sneaking click with belts: route started " + now + " instead of " + started + ", or a screen opened");
+            }
+        }
+        context.getInput().releaseKey(options -> options.keyShift);
     }
 
     private static void hold(ClientGameTestContext context, TestSingleplayerContext world, Item item) {

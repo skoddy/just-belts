@@ -1,5 +1,6 @@
 package com.skottie.justbelts.dev.gametest;
 
+import com.skottie.justbelts.common.Parcel;
 import com.skottie.justbelts.conveyor.BeltStore;
 import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.compat.jade.JadeData;
@@ -9,6 +10,7 @@ import com.skottie.justbelts.filter.FilterKeys;
 import com.skottie.justbelts.filter.ItemFilter;
 import com.skottie.justbelts.manager.BeltManager;
 import com.skottie.justbelts.platform.ItemKey;
+import com.skottie.justbelts.port.CargoPortSide;
 import com.skottie.justbelts.registry.ModBlocks;
 import com.skottie.linecore.BeltGraph;
 import com.skottie.linecore.JunctionRule;
@@ -19,6 +21,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 
 /** Server data for the Jade plugin ({@link JadeData}). */
 final class JadeTests {
@@ -30,6 +33,7 @@ final class JadeTests {
     static void register() {
         ModGameTests.add("jade_junction_says_what_it_is", AREA, 5, JadeTests::junction);
         ModGameTests.add("jade_belt_shows_what_lies_on_it", AREA, 5, JadeTests::belt);
+        ModGameTests.add("jade_sensor_shows_what_a_comparator_reads", AREA, 60, JadeTests::sensor);
     }
 
     private static int iron(GameTestHelper helper) {
@@ -60,6 +64,25 @@ final class JadeTests {
         JadeData.Junction data = JadeData.junction(helper.getLevel(), helper.absolutePos(at));
         helper.assertValueEqual(CargoJunctionBlock.title(helper.getBlockState(at), data.filtered()),
                 Component.translatable(FilterKeys.key("junction." + name)), "the name");
+    }
+
+    private static void sensor(GameTestHelper helper) {
+        for (int x = 1; x <= 4; x++) {
+            helper.setBlock(new BlockPos(x, 1, 4), ModBlocks.SIMPLE_BELT.get().defaultBlockState().setValue(BeltBlock.FACING, Direction.EAST));
+        }
+        BlockPos at = new BlockPos(3, 1, 4);
+        BlockPos pos = helper.absolutePos(at);
+        helper.setBlock(at, helper.getBlockState(at).setValue(BeltBlock.PORT, CargoPortSide.SENSOR));
+        helper.setBlock(at.below(), Blocks.REDSTONE_BLOCK);
+        helper.assertValueEqual(JadeData.belt(helper.getLevel(), pos).signal(), 0, "nothing in the beam");
+        BeltStore.in(helper.getLevel()).graph().putAt(helper.absolutePos(at.west()).asLong(), 40, Parcel.of(iron(helper), 32));
+        helper.runAfterDelay(40, () -> {
+            helper.assertBlockProperty(at, BeltBlock.UNLINKED, true);
+            helper.assertValueEqual(JadeData.belt(helper.getLevel(), pos).signal(), 8, "half a stack waits in the beam");
+            helper.assertValueEqual(helper.getBlockState(at).getAnalogOutputSignal(helper.getLevel(), pos, Direction.NORTH), 8, "the same as a comparator");
+            helper.assertValueEqual(JadeData.belt(helper.getLevel(), pos.west()).signal(), 0, "the belt beside it has no sensor");
+            helper.succeed();
+        });
     }
 
     /** Items on the same belt block are shown as one stack. */

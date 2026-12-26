@@ -3,7 +3,6 @@ package com.skottie.justbelts.client.dev.gametest;
 import java.util.Locale;
 
 import com.skottie.justbelts.conveyor.BeltBlock;
-import com.skottie.justbelts.conveyor.CargoShredderBlock;
 import com.skottie.justbelts.port.CargoPortSide;
 import com.skottie.justbelts.registry.ModBlocks;
 
@@ -22,7 +21,7 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
-/** Sensors on belts: without a package, with packages running by, stopped, and with a queue ahead. */
+/** Sensors on belts: without a package and with packages running by, each with and without a signal that stops the belt. */
 public final class FabricSensorShots implements FabricClientGameTest {
     private static final int SPACING = 3;
 
@@ -36,6 +35,7 @@ public final class FabricSensorShots implements FabricClientGameTest {
                 line(level, start, false, false);
                 line(level, start.east(SPACING), true, false);
                 line(level, start.east(2 * SPACING), true, true);
+                line(level, start.east(3 * SPACING), false, true);
                 return start;
             });
             world.getServer().runCommand("time set noon");
@@ -54,9 +54,25 @@ public final class FabricSensorShots implements FabricClientGameTest {
             }
             view(context, world, Vec3.atCenterOf(first).add(2 * SPACING + 1.1, 0.7, 1.2), Vec3.atCenterOf(first).add(2 * SPACING, -0.2, 0));
             FrameShot.take(context, "sensor_stopped");
+            Vec3 empty = Vec3.atCenterOf(first).add(3 * SPACING, 0, 0);
+            view(context, world, empty.add(1.1, 0.7, 1.2), empty.add(0, -0.2, 0));
+            FrameShot.take(context, "sensor_stopped_empty");
+            view(context, world, empty.add(1.2, -0.85, 0.8), empty.add(0.3, -0.25, 0));
+            FrameShot.take(context, "sensor_stopped_below");
+            // off lamps do not glow
+            world.getServer().runCommand("time set midnight");
+            view(context, world, Vec3.atCenterOf(first).add(SPACING + 1, 2.2, 3.6), Vec3.atCenterOf(first).add(SPACING, -0.3, 0));
+            FrameShot.take(context, "sensor_night");
+            world.getServer().runCommand("time set noon");
             view(context, world, Vec3.atCenterOf(first).add(1.0, -0.35, 0.3), Vec3.atCenterOf(first).add(0, -0.2, 0));
             FrameShot.take(context, "sensor_side");
             context.runOnClient(minecraft -> minecraft.gui.hud.toggle());
+            // spectators see no outline
+            world.getServer().runCommand("gamemode creative @a");
+            world.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().getAbilities().flying = true);
+            world.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().onUpdateAbilities());
+            view(context, world, Vec3.atCenterOf(first).add(1.4, 0.9, 1.2), Vec3.atCenterOf(first).add(0.4, -0.2, 0));
+            FrameShot.take(context, "sensor_outline");
         }
     }
 
@@ -79,7 +95,7 @@ public final class FabricSensorShots implements FabricClientGameTest {
         if (stopped) {
             level.setBlockAndUpdate(pos.below(), Blocks.REDSTONE_BLOCK.defaultBlockState());
         }
-        level.setBlockAndUpdate(pos.north(4), ModBlocks.CARGO_SHREDDER.get().defaultBlockState().setValue(CargoShredderBlock.FACING, Direction.SOUTH));
+        level.setBlockAndUpdate(pos.north(4), ModBlocks.CARGO_VOID.get().defaultBlockState());
         BlockPos chest = pos.south(5);
         level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
         if (fed && level.getBlockEntity(chest) instanceof ChestBlockEntity store) {

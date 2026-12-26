@@ -1,0 +1,430 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_body"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/void_side"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/void_gate"
+      },
+      "when": {
+        "north": "none|wrong"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/void_gate_belt"
+      },
+      "when": {
+        "north": "linked"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/junction_link_north"
+      },
+      "when": {
+        "north": "linked"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_stopped"
+      },
+      "when": {
+        "north": "linked",
+        "powered": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_stopped"
+      },
+      "when": {
+        "north": "linked",
+        "powered": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_void"
+      },
+      "when": {
+        "north": "linked",
+        "powered": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_void"
+      },
+      "when": {
+        "north": "linked",
+        "powered": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_void_dim"
+      },
+      "when": {
+        "north": "none"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_void_dim"
+      },
+      "when": {
+        "north": "none"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_wrong"
+      },
+      "when": {
+        "north": "wrong"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_wrong"
+      },
+      "when": {
+        "north": "wrong"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/void_side",
+        "y": 180
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/void_gate",
+        "y": 180
+      },
+      "when": {
+        "south": "none|wrong"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/void_gate_belt",
+        "y": 180
+      },
+      "when": {
+        "south": "linked"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/junction_link_south"
+      },
+      "when": {
+        "south": "linked"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_stopped",
+        "y": 180
+      },
+      "when": {
+        "powered": "true",
+        "south": "linked"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_stopped",
+        "y": 180
+      },
+      "when": {
+        "powered": "true",
+        "south": "linked"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_void",
+        "y": 180
+      },
+      "when": {
+        "powered": "false",
+        "south": "linked"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_void",
+        "y": 180
+      },
+      "when": {
+        "powered": "false",
+        "south": "linked"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_void_dim",
+        "y": 180
+      },
+      "when": {
+        "south": "none"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_void_dim",
+        "y": 180
+      },
+      "when": {
+        "south": "none"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_wrong",
+        "y": 180
+      },
+      "when": {
+        "south": "wrong"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_wrong",
+        "y": 180
+      },
+      "when": {
+        "south": "wrong"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/void_side",
+        "y": 270
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/void_gate",
+        "y": 270
+      },
+      "when": {
+        "west": "none|wrong"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/void_gate_belt",
+        "y": 270
+      },
+      "when": {
+        "west": "linked"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/junction_link_west"
+      },
+      "when": {
+        "west": "linked"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_stopped",
+        "y": 270
+      },
+      "when": {
+        "powered": "true",
+        "west": "linked"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_stopped",
+        "y": 270
+      },
+      "when": {
+        "powered": "true",
+        "west": "linked"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_void",
+        "y": 270
+      },
+      "when": {
+        "powered": "false",
+        "west": "linked"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_void",
+        "y": 270
+      },
+      "when": {
+        "powered": "false",
+        "west": "linked"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_void_dim",
+        "y": 270
+      },
+      "when": {
+        "west": "none"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_void_dim",
+        "y": 270
+      },
+      "when": {
+        "west": "none"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_wrong",
+        "y": 270
+      },
+      "when": {
+        "west": "wrong"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_wrong",
+        "y": 270
+      },
+      "when": {
+        "west": "wrong"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/void_side",
+        "y": 90
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/void_gate",
+        "y": 90
+      },
+      "when": {
+        "east": "none|wrong"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/void_gate_belt",
+        "y": 90
+      },
+      "when": {
+        "east": "linked"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/junction_link_east"
+      },
+      "when": {
+        "east": "linked"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_stopped",
+        "y": 90
+      },
+      "when": {
+        "east": "linked",
+        "powered": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_stopped",
+        "y": 90
+      },
+      "when": {
+        "east": "linked",
+        "powered": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_void",
+        "y": 90
+      },
+      "when": {
+        "east": "linked",
+        "powered": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_void",
+        "y": 90
+      },
+      "when": {
+        "east": "linked",
+        "powered": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_void_dim",
+        "y": 90
+      },
+      "when": {
+        "east": "none"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_void_dim",
+        "y": 90
+      },
+      "when": {
+        "east": "none"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_wrong",
+        "y": 90
+      },
+      "when": {
+        "east": "wrong"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_glass_wrong",
+        "y": 90
+      },
+      "when": {
+        "east": "wrong"
+      }
+    }
+  ]
+}

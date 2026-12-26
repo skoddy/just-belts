@@ -29,7 +29,7 @@ class JunctionRuleTest {
     /** Cargo is a running number times 10 plus the kind. */
     private static final int KINDS = 10;
 
-    private static final class World {
+    static final class World {
         final List<Integer> lost = new ArrayList<>();
         BeltGraph graph = new BeltGraph((pos, distance, cargo) -> lost.add(cargo));
         final int[] speeds = new int[5];
@@ -38,6 +38,8 @@ class JunctionRuleTest {
         final List<List<Integer>> arrived = lists();
         final boolean[] shut = new boolean[5];
         final boolean[] stopped = new boolean[5];
+        final int[] counted = new int[5];
+        private final List<Long> beside = new ArrayList<>();
         int number;
         JunctionRule rule = JunctionRule.BALANCE;
         long firstIn;
@@ -68,6 +70,25 @@ class JunctionRuleTest {
                 graph.setBelt(side * 100 + i, i == 0 ? JUNCTION : side * 100 + i - 1, side * 100 + i + 1, speed);
             }
             graph.addFeedPoint(side * 100 + LENGTH - 1);
+            return this;
+        }
+
+        /** An input that comes through a junction touching this one. */
+        World inBeside(int side, int speed) {
+            in(side, speed);
+            graph.setBelt(side * 100, 50 + side, side * 100 + 1, speed);
+            graph.addJunction(50 + side);
+            graph.setLinks(50 + side, JUNCTION);
+            return this;
+        }
+
+        /** An output that leads through a junction touching this one. */
+        World outBeside(int side, int speed) {
+            out(side, speed);
+            graph.setBelt(side * 100, side * 100 + 1, 60 + side, speed);
+            graph.addJunction(60 + side);
+            beside.add(60L + side);
+            graph.setLinks(JUNCTION, beside.stream().mapToLong(Long::longValue).toArray());
             return this;
         }
 
@@ -141,8 +162,12 @@ class JunctionRuleTest {
         }
 
         boolean feed(int side, int kind) {
+            return feedAt(side * 100 + LENGTH - 1, side, kind);
+        }
+
+        boolean feedAt(long position, int side, int kind) {
             int cargo = number * KINDS + kind;
-            if (graph.feed(side * 100 + LENGTH - 1, cargo)) {
+            if (graph.feed(position, cargo)) {
                 sent.get(side).add(cargo);
                 number++;
                 return true;
@@ -171,12 +196,27 @@ class JunctionRuleTest {
             return (int) arrived.get(side).stream().filter(cargo -> cargo % KINDS == kind).count();
         }
 
-        /** Every package is exactly once at an end, on a belt or in the junction. */
+        /** From now on {@link #since} counts. */
+        void settled() {
+            for (int side = 0; side < counted.length; side++) {
+                counted[side] = at(side);
+            }
+        }
+
+        int since(int side, int kind) {
+            List<Integer> all = arrived.get(side);
+            return (int) all.subList(counted[side], all.size()).stream().filter(cargo -> cargo % KINDS == kind).count();
+        }
+
+        /** Every package is exactly once at an end, on a belt or in a junction. */
         void complete() {
             List<Integer> all = new ArrayList<>();
             arrived.forEach(all::addAll);
             graph.forEachCargo((pos, distance, cargo) -> all.add(cargo));
             int inside = graph.buffered(JUNCTION);
+            for (int side = EAST; side <= NORTH; side++) {
+                inside += graph.buffered(50 + side) + graph.buffered(60 + side);
+            }
             List<Integer> before = new ArrayList<>();
             sent.forEach(before::addAll);
             assertEquals(before.size(), all.size() + inside + lost.size(), "packages in total");
@@ -323,7 +363,7 @@ class JunctionRuleTest {
         }
     }
 
-    /** For a shredder: it only gets what no other output takes, also when all others are equal. */
+    /** For a cargo void: it only gets what no other output takes, also when all others are equal. */
     @Test
     void aLastOutputOnlyGetsTheRest() {
         for (JunctionRule rule : new JunctionRule[] {JunctionRule.BALANCE, JunctionRule.PRIORITY}) {
@@ -818,7 +858,7 @@ class JunctionRuleTest {
     }
 
     @Test
-    void aJunctionHoldsNineOneOrOnePerLane() {
+    void aJunctionHoldsNineTwoPerInputOrOnePerLane() {
         for (JunctionRule rule : new JunctionRule[] {JunctionRule.BALANCE, JunctionRule.PRIORITY}) {
             for (int inputs = 1; inputs <= 3; inputs++) {
                 World world = new World().rule(rule, WEST).in(WEST, 60).out(EAST, 60);
@@ -831,7 +871,7 @@ class JunctionRuleTest {
                 String name = rule + " with " + inputs + " inputs";
                 world.shut(EAST, true);
                 world.run(1000);
-                assertEquals(inputs == 1 ? 9 : 1, world.graph.buffered(JUNCTION), name);
+                assertEquals(inputs == 1 ? 9 : 2 * inputs, world.graph.buffered(JUNCTION), name);
                 leavesInOrder(world, EAST, inside(world), name);
             }
         }
@@ -845,17 +885,30 @@ class JunctionRuleTest {
         leavesInOrder(crossing, SOUTH, inside.stream().filter(cargo -> cargo % KINDS == NORTH).toList(), "from north to south");
     }
 
-    /** Opens the output. What was inside follows right after what was on the belt. */
+    /** Opens the output. What was inside follows after what was on the belt, for each input in the order it came in. */
     private static void leavesInOrder(World world, int output, List<Integer> inside, String name) {
         assertTrue(!inside.isEmpty(), name + ", something is inside");
         int ahead = world.at(output) + onBelts(world, output);
         world.shut(output, false);
         world.run(1000);
-        assertEquals(inside, world.arrived.get(output).subList(ahead, ahead + inside.size()), name);
+        List<Integer> after = world.arrived.get(output).subList(ahead, world.at(output));
+        for (int kind = EAST; kind <= NORTH; kind++) {
+            int input = kind;
+            if (world.rule == JunctionRule.PRIORITY && input != WEST) {
+                // the first input is full, so the others wait on
+                continue;
+            }
+            List<Integer> waited = inside.stream().filter(cargo -> cargo % KINDS == input).toList();
+            assertEquals(waited, after.stream().filter(cargo -> cargo % KINDS == input).limit(waited.size()).toList(), name + ", from " + input);
+        }
         world.complete();
     }
 
-    /** Nine packages from one input, then a change that leaves room for only one. */
+    private static List<Integer> fromWest(List<Integer> cargo) {
+        return cargo.stream().filter(one -> one % KINDS == WEST).toList();
+    }
+
+    /** Nine packages from one input, then a change that leaves less room for it. Another input has its own. */
     @Test
     void whatIsTooMuchLeavesFirst() {
         for (JunctionRule rule : JunctionRule.values()) {
@@ -870,15 +923,16 @@ class JunctionRuleTest {
                 world.in(NORTH, 60);
             }
             world.run(1000);
-            assertEquals(before, inside(world), rule + ", nothing new while the output is shut");
+            assertEquals(before, fromWest(inside(world)), rule + ", nothing new while the output is shut");
+            assertEquals(rule == JunctionRule.CROSSING ? 9 : 11, world.graph.buffered(JUNCTION), rule + ", the new input has its places");
             int ahead = world.at(EAST) + onBelts(world, EAST);
             world.shut(EAST, false);
             for (int tick = 0; tick < 1000; tick++) {
                 world.run(1);
-                List<Integer> now = inside(world);
-                assertTrue(now.size() <= 1 || before.containsAll(now), rule + ", a new one came in too early: " + now + " at tick " + tick);
+                List<Integer> now = fromWest(inside(world));
+                assertTrue(now.size() <= (rule == JunctionRule.CROSSING ? 1 : 2) || before.containsAll(now), rule + ", a new one came in too early: " + now + " at tick " + tick);
             }
-            assertEquals(before, world.arrived.get(EAST).subList(ahead, ahead + before.size()), rule + ", the old ones first and in order");
+            assertEquals(before, fromWest(world.arrived.get(EAST).subList(ahead, world.at(EAST))).subList(0, before.size()), rule + ", the old ones first and in order");
             assertTrue(world.at(EAST) > ahead + before.size() + 50, rule + ", then the new ones");
             world.complete();
         }
@@ -1103,7 +1157,7 @@ class JunctionRuleTest {
                 }
                 String what = rule + " " + first;
                 for (int i = 0; i < 4; i++) {
-                    assertEquals(i == first % 2 ? 1 : BeltGraph.JUNCTION_BUFFER, graph.buffered(i), what + ", full");
+                    assertEquals(i == first % 2 ? 2 * BeltGraph.JUNCTION_PLACES : BeltGraph.JUNCTION_BUFFER, graph.buffered(i), what + ", full");
                 }
                 open[0] = true;
                 for (int i = 0; i < 4; i++) {

@@ -5,8 +5,8 @@ import java.util.List;
 import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.client.conveyor.BeltBendControl;
 import com.skottie.justbelts.client.conveyor.BeltTint;
+import com.skottie.justbelts.client.conveyor.BeltRenderer;
 import com.skottie.justbelts.client.conveyor.JamLamps;
-import com.skottie.justbelts.client.conveyor.SensorEyes;
 import com.skottie.justbelts.client.filter.CargoPortModels;
 import com.skottie.justbelts.client.filter.CargoJunctionScreen;
 import com.skottie.justbelts.client.filter.CargoPortScreen;
@@ -21,6 +21,7 @@ import com.skottie.justbelts.registry.ModMenuTypes;
 import fuzs.forgeconfigapiport.fabric.api.v6.client.ConfigScreenFactoryRegistry;
 import fuzs.forgeconfigapiport.fabric.neoforge.client.gui.ConfigurationScreen;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -69,9 +70,9 @@ public final class JustBeltsFabricClient implements ClientModInitializer {
         PictureInPictureRendererRegistry.register(context -> new StoreBlockRenderer());
         NeoForgeModels.register();
         FabricBeltModel.register();
-        // standalone models for the store view, the jam lamps and the sensors' eyes
+        // standalone models for the store view, the jam lamps and the lift's trays
         ModelLoadingPlugin.register(plugin -> {
-            for (List<Identifier> models : List.of(CargoPortModels.MODELS, JamLamps.MODELS, SensorEyes.MODELS)) {
+            for (List<Identifier> models : List.of(CargoPortModels.MODELS, JamLamps.MODELS, List.of(BeltRenderer.TRAY))) {
                 for (Identifier model : models) {
                     plugin.addModel(FabricClientPlatform.standaloneKey(model), new SimpleUnbakedExtraModel<>(model, (resolved, baker) ->
                             VanillaQuads.of(SimpleModelWrapper.bake(baker, model, BlockModelRotation.IDENTITY), baker)));
@@ -84,6 +85,7 @@ public final class JustBeltsFabricClient implements ClientModInitializer {
         BeltTint.register(BlockColorRegistry::register);
         ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> ItemTooltips.addLines(stack, lines));
         ClientTickEvents.END_CLIENT_TICK.register(minecraft -> ClientHooks.onClientTick());
+        ClientChunkEvents.CHUNK_LOAD.register((level, chunk) -> ClientHooks.onChunkLoaded(chunk.getPos()));
         LevelExtractionEvents.END_EXTRACTION.register(context -> ClientHooks.onExtract(context.levelState(), context.deltaTracker()));
         LevelRenderEvents.COLLECT_SUBMITS.register(
                 context -> ClientHooks.onSubmit(context.levelState(), context.poseStack(), context.submitNodeCollector()));

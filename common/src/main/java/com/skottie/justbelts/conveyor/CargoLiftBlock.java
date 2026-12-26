@@ -36,7 +36,7 @@ public class CargoLiftBlock extends HorizontalDirectionalBlock implements StateC
     /** What is connected to the port, for the lamps. Set by the store. */
     public static final EnumProperty<GateLink> LINK = EnumProperty.create("link", GateLink.class);
     /** Posts of the shaft. Ends are full blocks. */
-    private static final Map<Direction, VoxelShape> RAILS = Shapes.rotateHorizontal(Block.box(3, 0, 14, 13, 16, 15));
+    private static final Map<Direction, VoxelShape> RAILS = Shapes.rotateHorizontal(Block.box(3, 0, 13, 13, 16, 14));
 
     public CargoLiftBlock(Properties properties) {
         super(properties);

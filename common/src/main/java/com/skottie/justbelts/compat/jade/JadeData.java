@@ -56,7 +56,7 @@ public final class JadeData {
                 cargo.add(stack);
             }
         }
-        return new Belt(cargo);
+        return new Belt(cargo, BeltStore.of(manager).sensorReading(pos));
     }
 
     /** {@code filtered}: a filter at an output counts, only for the cargo junction. */
@@ -65,8 +65,10 @@ public final class JadeData {
                 ByteBufCodecs.BOOL, Junction::filtered, Junction::new);
     }
 
-    public record Belt(List<ItemStack> cargo) {
-        public static final StreamCodec<RegistryFriendlyByteBuf, Belt> CODEC = ItemStack.OPTIONAL_LIST_STREAM_CODEC.map(Belt::new, Belt::cargo);
+    /** {@code signal}: what a comparator reads, 0 without a sensor. */
+    public record Belt(List<ItemStack> cargo, int signal) {
+        public static final StreamCodec<RegistryFriendlyByteBuf, Belt> CODEC = StreamCodec.composite(ItemStack.OPTIONAL_LIST_STREAM_CODEC, Belt::cargo,
+                ByteBufCodecs.VAR_INT, Belt::signal, Belt::new);
     }
 
     public enum JunctionProvider implements StreamServerDataProvider<BlockAccessor, Junction> {

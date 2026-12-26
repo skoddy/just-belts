@@ -20,7 +20,6 @@ public final class DataGenerators {
     static void onGatherData(GatherDataEvent.Client event) {
         event.addProvider(output -> new ModLanguageProvider(output, "en_us"));
         event.addProvider(ModModelProvider::new);
-        event.addProvider(ModSoundProvider::new);
         event.addProvider(TestStructureProvider::new);
         event.addProvider(ModBlockTagsProvider::new);
     }

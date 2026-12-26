@@ -20,13 +20,13 @@ final class SideWorld {
     final Map<Long, Integer> belts = new TreeMap<>();
     /** See JunctionLinks. */
     final Map<Long, Integer> junctions = new TreeMap<>();
-    final Map<Long, Direction> shredders = new TreeMap<>();
+    final Set<Long> voids = new TreeSet<>();
     /** See LiftLinks. */
     final Map<Long, Integer> lifts = new TreeMap<>();
     /** Bottom blocks of lifts that may have to start, stop or turn. */
     final Set<Long> changing = new LinkedHashSet<>();
     final List<Integer> lost = new ArrayList<>();
-    final List<Integer> shredded = new ArrayList<>();
+    final List<Integer> destroyed = new ArrayList<>();
     final Set<Long> stopped = new HashSet<>();
     final BeltGraph graph = new BeltGraph((pos, distance, cargo) -> lost.add(cargo));
     int updates;
@@ -50,8 +50,8 @@ final class SideWorld {
         }
 
         @Override
-        public Direction shredderAt(long pos) {
-            return shredders.get(pos);
+        public boolean voidAt(long pos) {
+            return voids.contains(pos);
         }
 
         @Override
@@ -67,7 +67,7 @@ final class SideWorld {
     }
 
     boolean empty(long pos) {
-        return !belts.containsKey(pos) && !junctions.containsKey(pos) && !shredders.containsKey(pos) && !lifts.containsKey(pos);
+        return !belts.containsKey(pos) && !junctions.containsKey(pos) && !voids.contains(pos) && !lifts.containsKey(pos);
     }
 
     // ---- building
@@ -196,16 +196,16 @@ final class SideWorld {
         return true;
     }
 
-    void shredder(long pos, Direction mouth) {
-        shredders.put(pos, mouth);
+    void cargoVoid(long pos) {
+        voids.add(pos);
         graph.addJunction(pos);
         graph.setRoom(pos, 1);
-        graph.addJunctionTaker(pos, pos, cargo -> !stopped.contains(pos) && shredded.add(cargo));
+        graph.addJunctionTaker(pos, pos, cargo -> !stopped.contains(pos) && destroyed.add(cargo));
         around(pos);
     }
 
-    void removeShredder(long pos) {
-        shredders.remove(pos);
+    void removeVoid(long pos) {
+        voids.remove(pos);
         graph.removeJunctionTaker(pos, pos);
         graph.removeJunction(pos);
         around(pos);
@@ -290,7 +290,7 @@ final class SideWorld {
         for (Direction side : Direction.Plane.HORIZONTAL) {
             long beside = BlockPos.offset(pos, side);
             boolean takes = junctions.containsKey(beside) && JunctionLinks.side(junctions.get(beside), side.getOpposite()) == JunctionLinks.IN
-                    || shredders.get(beside) == side.getOpposite();
+                    || voids.contains(beside);
             if (JunctionLinks.side(junction, side) == JunctionLinks.OUT && takes) {
                 targets.add(beside);
             }
@@ -391,9 +391,9 @@ final class SideWorld {
         graph.setBelt(position, next, from, LiftLinks.speed(lift));
     }
 
-    /** A junction only counts if it has an output there, otherwise it would push a package into a lift that stands. A shredder never does. */
+    /** A junction only counts if it has an output there, otherwise it would push a package into a lift that stands. A cargo void never does. */
     private long given(long from, Direction port) {
-        boolean nothing = shredders.containsKey(from) || junctions.containsKey(from) && !BeltLinks.junctionGivesTo(lookup, from, port.getOpposite());
+        boolean nothing = voids.contains(from) || junctions.containsKey(from) && !BeltLinks.junctionGivesTo(lookup, from, port.getOpposite());
         return nothing ? BeltGraph.NOWHERE : from;
     }
 

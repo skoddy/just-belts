@@ -6,7 +6,6 @@ import com.skottie.justbelts.compat.jade.JadeTexts;
 import com.skottie.justbelts.conveyor.CargoJunctionItem;
 import com.skottie.justbelts.conveyor.CargoLiftItem;
 import com.skottie.justbelts.conveyor.CargoSensorItem;
-import com.skottie.justbelts.conveyor.CargoShredderBlock;
 import com.skottie.justbelts.filter.FilterKeys;
 import com.skottie.justbelts.registry.ModBlocks;
 import com.skottie.justbelts.registry.ModItems;
@@ -52,12 +51,10 @@ public class ModLanguageProvider extends LanguageProvider {
         addBlock(ModBlocks.LIGHTSPEED_BELT, "Lightspeed Belt");
         addBlock(ModBlocks.CARGO_LIFT, "Cargo Lift");
         addBlock(ModBlocks.CARGO_JUNCTION, "Cargo Junction");
-        addBlock(ModBlocks.CARGO_SHREDDER, "Cargo Shredder");
+        addBlock(ModBlocks.CARGO_VOID, "Cargo Void");
         addBlock(ModBlocks.CARGO_PORT, "Cargo Port");
         add(ModItems.CARGO_SENSOR.get().getDescriptionId(), "Cargo Sensor");
         add(ModItems.TANK_PACKAGE.get().getDescriptionId(), "Fluid Package");
-
-        add(CargoShredderBlock.TURNING_SUBTITLE, "Cargo Shredder turns");
 
         add(CargoSensorItem.ONLY_ON_A_STRAIGHT_BELT, "Only on a straight, level belt");
         add(CargoSensorItem.NOT_ON_A_CARGO_PORT, "Not on a cargo port");
@@ -67,21 +64,13 @@ public class ModLanguageProvider extends LanguageProvider {
 
         add(TooltipKeys.PER_MINUTE, "%s / min");
         add(TooltipKeys.BLOCKS, "%s blocks");
-        add(TooltipKeys.INSERTS, "inserts");
-        add(TooltipKeys.EXTRACTS, "extracts");
-        add(TooltipKeys.DESTROYS, "Destroys packages");
-        add(TooltipKeys.REDSTONE_STOPS, "Redstone stops it");
-        add(TooltipKeys.COMPARATOR_READS, "A comparator reads each package");
-        add(TooltipKeys.REDSTONE_STOPS_BELT, "Redstone stops the belt here");
-        add(TooltipKeys.LAY, "Lay");
+        add(TooltipKeys.INPUT, "Input");
+        add(TooltipKeys.OUTPUT, "Output");
+        add(TooltipKeys.VOIDS, "Nothing escapes the void");
+        add(TooltipKeys.COMPARATOR, "Comparator 1\u201315");
+        add(TooltipKeys.REDSTONE_LOCK, "Redstone lock");
         add(TooltipKeys.BEND, "Bend");
-        add(TooltipKeys.CANCEL, "Cancel");
-        add(TooltipKeys.PLACE_ON_BELT, "Place on belt");
-        add(TooltipKeys.PLACE_ON_STORAGE, "Place on storage");
-        add(TooltipKeys.OPEN_FILTER, "Filter");
-        add(TooltipKeys.OPEN_RULE, "Rule and filters");
         add(TooltipKeys.FUNCTIONS, "Splitter, Merger, Balancer, Crossing");
-        add(TooltipKeys.STACK, "Stack");
         add(TooltipKeys.ROUTE_TOO_LONG, "%s / %s belts");
         add(TooltipKeys.ROUTE_TOO_STEEP, "Too steep: use a lift");
 
@@ -96,6 +85,8 @@ public class ModLanguageProvider extends LanguageProvider {
         add(JadeTexts.HOLDING, "Holding %s");
         add(JadeTexts.COUNT, "%s× %s");
         add(JadeTexts.AMOUNT, "%s mB %s");
+        add(JadeTexts.COMPARATOR, "Comparator %s");
+        add(JadeTexts.LOCKED, "Locked");
 
 
         add("key.category." + JustBelts.MODID + ".main", "Just Belts");

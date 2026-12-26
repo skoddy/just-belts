@@ -21,7 +21,6 @@ import com.skottie.justbelts.conveyor.BeltShape;
 import com.skottie.justbelts.conveyor.BeltTier;
 import com.skottie.justbelts.conveyor.BeltBlock;
 import com.skottie.justbelts.conveyor.CargoJunctionBlock;
-import com.skottie.justbelts.conveyor.CargoShredderBlock;
 import com.skottie.justbelts.dev.creative.CreativeBlocks;
 import com.skottie.justbelts.dev.creative.CreativeItemSourceBlockEntity;
 import com.skottie.justbelts.manager.BeltManager;
@@ -140,7 +139,7 @@ public final class TestStructures {
             Map.entry("junction_bus", TestStructures::placeJunctionBus),
             Map.entry("junction_chain", TestStructures::placeJunctionChain),
             Map.entry("junction_rules", TestStructures::placeJunctionRules),
-            Map.entry("shredder", TestStructures::placeShredder),
+            Map.entry("cargo_void", TestStructures::placeVoid),
             Map.entry("sensor", TestStructures::placeSensor),
             Map.entry("port_stacks", TestStructures::placePortStacks),
             Map.entry("cargo_ports", TestStructures::placeCargoPorts),
@@ -452,24 +451,27 @@ public final class TestStructures {
         }
     }
 
-    /** Offsets of the shredders and junctions of {@code shredder}, each fed from the west. */
-    public static final BlockPos SHREDDER_ALONE = new BlockPos(3, 0, 1);
-    public static final BlockPos SHREDDER_SPARE = SHREDDER_ALONE.south(4);
-    public static final BlockPos SHREDDER_FULL = SHREDDER_SPARE.south(4);
-    public static final BlockPos SHREDDER_STOPPED = SHREDDER_FULL.south(3);
+    /** Offsets of the voids and junctions of {@code cargo_void}. The first one is fed from all sides, the others from the west. */
+    public static final BlockPos VOID_ALONE = new BlockPos(3, 0, 3);
+    public static final BlockPos VOID_SPARE = VOID_ALONE.south(6);
+    public static final BlockPos VOID_FULL = VOID_SPARE.south(4);
+    public static final BlockPos VOID_STOPPED = VOID_FULL.south(3);
 
-    /** One after a belt, one beside a junction whose chest has room, one beside a junction whose chest is full, and a stopped one. */
-    private static void placeShredder(ServerLevel level, BlockPos pos) {
-        BlockState shredder = ModBlocks.CARGO_SHREDDER.get().defaultBlockState();
-        level.setBlockAndUpdate(pos.offset(SHREDDER_ALONE), shredder.setValue(CargoShredderBlock.FACING, Direction.WEST));
-        level.setBlockAndUpdate(pos.offset(SHREDDER_STOPPED).east(), Blocks.REDSTONE_BLOCK.defaultBlockState());
-        level.setBlockAndUpdate(pos.offset(SHREDDER_STOPPED), shredder.setValue(CargoShredderBlock.FACING, Direction.WEST));
-        for (BlockPos at : List.of(SHREDDER_SPARE, SHREDDER_FULL)) {
+    /** One after four belts, one beside a junction whose chest has room, one beside a junction whose chest is full, and a stopped one. */
+    private static void placeVoid(ServerLevel level, BlockPos pos) {
+        BlockState cargoVoid = ModBlocks.CARGO_VOID.get().defaultBlockState();
+        level.setBlockAndUpdate(pos.offset(VOID_ALONE), cargoVoid);
+        level.setBlockAndUpdate(pos.offset(VOID_STOPPED).east(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+        level.setBlockAndUpdate(pos.offset(VOID_STOPPED), cargoVoid);
+        for (BlockPos at : List.of(VOID_SPARE, VOID_FULL)) {
             level.setBlockAndUpdate(pos.offset(at), ModBlocks.CARGO_JUNCTION.get().defaultBlockState());
-            level.setBlockAndUpdate(pos.offset(at).north(), shredder.setValue(CargoShredderBlock.FACING, Direction.SOUTH));
-            armOut(level, pos.offset(at), Direction.EAST, at == SHREDDER_FULL);
+            level.setBlockAndUpdate(pos.offset(at).north(), cargoVoid);
+            armOut(level, pos.offset(at), Direction.EAST, at == VOID_FULL);
         }
-        for (BlockPos at : List.of(SHREDDER_ALONE, SHREDDER_SPARE, SHREDDER_FULL, SHREDDER_STOPPED)) {
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            armIn(level, pos.offset(VOID_ALONE), side, Items.IRON_INGOT);
+        }
+        for (BlockPos at : List.of(VOID_SPARE, VOID_FULL, VOID_STOPPED)) {
             armIn(level, pos.offset(at), Direction.WEST, Items.IRON_INGOT);
         }
     }

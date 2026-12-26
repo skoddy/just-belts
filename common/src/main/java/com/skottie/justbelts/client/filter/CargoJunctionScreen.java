@@ -25,7 +25,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Cargo junction screen: the block from above with what stands around it, a filter at every side that is no input, and a button
+ * Cargo junction screen: the block from above with what is connected to it, a filter at every side that is no input, and a button
  * per rule. Everything is read from the menu each frame, so it follows what changes in the world.
  */
 public class CargoJunctionScreen extends FilterWindowScreen<CargoJunctionMenu> {
@@ -145,7 +145,7 @@ public class CargoJunctionScreen extends FilterWindowScreen<CargoJunctionMenu> {
 
     @Override
     protected void extractPicture(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        JunctionView.extract(graphics, leftPos, topPos, menu.pos(), menu.view());
+        JunctionView.extract(graphics, leftPos, topPos, menu);
         extractLines(graphics);
         for (Direction side : menu.sides()) {
             int way = menu.way(side);

@@ -5,8 +5,8 @@ import java.util.List;
 import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.client.conveyor.BeltBendControl;
 import com.skottie.justbelts.client.conveyor.BeltTint;
+import com.skottie.justbelts.client.conveyor.BeltRenderer;
 import com.skottie.justbelts.client.conveyor.JamLamps;
-import com.skottie.justbelts.client.conveyor.SensorEyes;
 import com.skottie.justbelts.client.filter.CargoPortModels;
 import com.skottie.justbelts.client.filter.CargoJunctionScreen;
 import com.skottie.justbelts.client.filter.CargoPortScreen;
@@ -46,6 +46,7 @@ import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlers
 import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 /** NeoForge client entry point. Forwards NeoForge events to {@link ClientHooks}. */
@@ -76,6 +77,7 @@ public class JustBeltsClient {
         NeoForge.EVENT_BUS.addListener(JustBeltsClient::onGatherTooltip);
         NeoForge.EVENT_BUS.addListener(JustBeltsClient::onExtractOutline);
         NeoForge.EVENT_BUS.addListener(JustBeltsClient::onClientTick);
+        NeoForge.EVENT_BUS.addListener(JustBeltsClient::onChunkLoaded);
         NeoForge.EVENT_BUS.addListener(JustBeltsClient::onExtract);
         NeoForge.EVENT_BUS.addListener(JustBeltsClient::onSubmit);
     }
@@ -103,7 +105,7 @@ public class JustBeltsClient {
     }
 
     private static void registerStandaloneModels(ModelEvent.RegisterStandalone event) {
-        for (List<Identifier> models : List.of(CargoPortModels.MODELS, JamLamps.MODELS, SensorEyes.MODELS)) {
+        for (List<Identifier> models : List.of(CargoPortModels.MODELS, JamLamps.MODELS, List.of(BeltRenderer.TRAY))) {
             for (Identifier model : models) {
                 event.register(NeoForgeClientPlatform.standaloneKey(model), SimpleUnbakedStandaloneModel.simpleModelWrapper(model));
             }
@@ -146,6 +148,13 @@ public class JustBeltsClient {
 
     private static void onClientTick(ClientTickEvent.Post event) {
         ClientHooks.onClientTick();
+    }
+
+    /** In singleplayer the server's chunks come here too, on its own thread. */
+    private static void onChunkLoaded(ChunkEvent.Load event) {
+        if (event.getLevel().isClientSide()) {
+            ClientHooks.onChunkLoaded(event.getChunk().getPos());
+        }
     }
 
     private static void onExtract(ExtractLevelRenderStateEvent event) {

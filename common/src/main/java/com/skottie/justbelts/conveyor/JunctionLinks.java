@@ -91,10 +91,10 @@ public final class JunctionLinks {
         return chosen > 0 && side(junction, Direction.from2DDataValue(chosen - 1)) == (input ? IN : OUT) ? Direction.from2DDataValue(chosen - 1) : null;
     }
 
-    /** Whether this output only gets what no other one takes: a shredder, unless priority was given to it. */
+    /** Whether this output only gets what no other one takes: a cargo void, unless priority was given to it. */
     public static boolean last(Lookup belts, long pos, Direction side) {
         int junction = belts.junctionAt(pos);
-        return belts.shredderAt(BlockPos.offset(pos, side)) == side.getOpposite()
+        return belts.voidAt(BlockPos.offset(pos, side))
                 && (rule(junction) != JunctionRule.PRIORITY || chosen(junction, false) != side);
     }
 
@@ -149,8 +149,13 @@ public final class JunctionLinks {
         return rule(junction) != JunctionRule.CROSSING && inputs <= 2;
     }
 
+    /** Whether this side has a filter: only outputs, and only where filters count. */
+    public static boolean hasFilter(int junction, Direction side) {
+        return side(junction, side) == OUT && filtering(junction);
+    }
+
     /**
-     * What stands at a side: {@code way} for a belt or shredder, otherwise another junction and its side.
+     * What stands at a side: {@code way} for a belt or cargo void, otherwise another junction and its side.
      * @param at    its position
      * @param lifts the near end of each lift it was found through
      */
@@ -179,7 +184,7 @@ public final class JunctionLinks {
             if (belts.junctionAt(beside) != BeltLinks.NONE) {
                 return beside == start ? Found.NOTHING : new Found(FREE, beside, side.getOpposite(), passed);
             }
-            if (belts.shredderAt(beside) == side.getOpposite()) {
+            if (belts.voidAt(beside)) {
                 return new Found(OUT, beside, null, passed);
             }
             int other = belts.liftAt(beside);
@@ -270,7 +275,7 @@ public final class JunctionLinks {
      * Same after a player built something. A join turns round if that opens a way from a belt that leads in to one that leads
      * away, and there was none before. If there was one, the line straight through the row decides, otherwise the way the join
      * was set. Never called when something is taken away: a missing belt must not send packages elsewhere.
-     * @param built positions of what was built: belts, both ends of a lift, a shredder or a junction
+     * @param built positions of what was built: belts, both ends of a lift, a cargo void or a junction
      */
     public static Map<Long, Integer> built(Lookup belts, Collection<Long> start, Set<Long> built) {
         Group group = new Group(belts, start);
