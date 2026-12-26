@@ -11,6 +11,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.skottie.justbelts.JustBelts;
+import com.skottie.justbelts.client.render.CameraView;
 import com.skottie.justbelts.client.render.Quads;
 import com.skottie.justbelts.conveyor.BeltBlock;
 import com.skottie.justbelts.conveyor.CargoJunctionBlock;
@@ -360,12 +361,15 @@ final class LiftCurtains {
         }
     }
 
-    static void submit(Ports ports, PoseStack poses, SubmitNodeCollector collector) {
+    static void submit(Ports ports, CameraView view, PoseStack poses, SubmitNodeCollector collector) {
         Matrix4f rotation = new Matrix4f();
         RenderType solid = RenderTypes.solidMovingBlock();
         TextureAtlasSprite rubber = Minecraft.getInstance().getAtlasManager().get(RUBBER);
         TextureAtlasSprite flapSprite = Minecraft.getInstance().getAtlasManager().get(FLAP);
         for (Curtain curtain : ports.curtains()) {
+            if (!view.seesBlock(curtain.x(), curtain.y(), curtain.z())) {
+                continue;
+            }
             TextureAtlasSprite sprite = curtain.sign() == null ? rubber : Minecraft.getInstance().getAtlasManager().get(SIGNS.get(curtain.sign()));
             poses.pushPose();
             poses.translate(curtain.x() + 0.5F, curtain.y(), curtain.z() + 0.5F);
@@ -386,6 +390,9 @@ final class LiftCurtains {
             poses.popPose();
         }
         for (Hatch hatch : ports.hatches()) {
+            if (!view.seesBlock(hatch.x(), hatch.y(), hatch.z())) {
+                continue;
+            }
             poses.pushPose();
             poses.translate(hatch.x() + 0.5F, hatch.y(), hatch.z() + 0.5F);
             poses.mulPose(rotation.rotationY((float) Math.toRadians(hatch.yaw())));

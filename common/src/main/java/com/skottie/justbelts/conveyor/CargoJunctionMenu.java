@@ -3,8 +3,11 @@ package com.skottie.justbelts.conveyor;
 import java.util.Comparator;
 import java.util.List;
 
+import org.jspecify.annotations.Nullable;
+
 import com.skottie.justbelts.common.Parcel;
 import com.skottie.justbelts.filter.FilterMenu;
+import com.skottie.justbelts.filter.FilterShownPayload;
 import com.skottie.justbelts.filter.ItemFilter;
 import com.skottie.justbelts.manager.BeltManager;
 import com.skottie.justbelts.manager.ItemPalette;
@@ -92,6 +95,9 @@ public class CargoJunctionMenu extends FilterMenu {
     @Override
     public void broadcastChanges() {
         look();
+        if (owner instanceof ServerPlayer player) {
+            FilterShownPayload.showChanged(player, this);
+        }
         super.broadcastChanges();
     }
 
@@ -133,24 +139,18 @@ public class CargoJunctionMenu extends FilterMenu {
         return List.of(view.getCounterClockWise(), view.getClockWise(), view, view.getOpposite());
     }
 
-    /** Only where filters count. Outputs that are not straight across from an input first, then free sides, then the others. */
+    /** Outputs that are not straight across from an input first, then the others. */
     @Override
     public List<Integer> filling() {
         int junction = junction();
-        if (!JunctionLinks.filtering(junction)) {
-            return List.of();
-        }
-        return sides().stream().filter(side -> JunctionLinks.side(junction, side) != JunctionLinks.IN)
-                .sorted(Comparator.comparingInt(side -> JunctionLinks.side(junction, side) == JunctionLinks.FREE ? 1
-                        : JunctionLinks.side(junction, side.getOpposite()) == JunctionLinks.IN ? 2 : 0))
+        return sides().stream().filter(side -> JunctionLinks.hasFilter(junction, side))
+                .sorted(Comparator.comparing(side -> JunctionLinks.side(junction, side.getOpposite()) == JunctionLinks.IN))
                 .map(Direction::get2DDataValue).toList();
     }
 
     /** Whether a filter at an output counts. */
     private boolean filtersCount() {
-        int junction = junction();
-        return JunctionLinks.filtering(junction) && sides().stream()
-                .anyMatch(side -> JunctionLinks.side(junction, side) == JunctionLinks.OUT && !shown(side.get2DDataValue()).isNone());
+        return filling().stream().anyMatch(filter -> !shown(filter).isNone());
     }
 
     /** What the block is at the moment. */
@@ -182,6 +182,18 @@ public class CargoJunctionMenu extends FilterMenu {
     /** Whether the junction at this side touches, so there can be a row and they can be apart. */
     public boolean touches(Direction side) {
         return owner.level().getBlockState(pos.relative(side)).getBlock() instanceof CargoJunctionBlock;
+    }
+
+    /**
+     * The block connected at this side: a belt, a lift, a cargo void or a junction, also one that is set apart. Null at a
+     * free side, whatever stands there.
+     */
+    public @Nullable BlockPos connected(Direction side) {
+        if (way(side) == JunctionLinks.FREE && !joins(side)) {
+            return null;
+        }
+        BlockPos beside = pos.relative(side);
+        return BeltLinks.leadsBelow(BeltRoute.lookup(owner.level()), pos.asLong(), side) ? beside.below() : beside;
     }
 
     /** What the join button does next: gives, takes, apart. */

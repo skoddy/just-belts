@@ -3,33 +3,17 @@ package com.skottie.justbelts.client.tooltip;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Tooltip icons defined as pixel rows, where {@code #} is a drawn pixel. */
-final class Pictograms {
-    /** The pressed button is filled in when drawing. */
-    static final String[] MOUSE = {
-            ".#######.",
-            "#...#...#",
-            "#...#...#",
-            "#...#...#",
-            "#...#...#",
-            "#########",
-            "#.......#",
-            "#.......#",
-            "#.......#",
-            "#.......#",
-            ".#.....#.",
-            "..#####.."};
+public final class Pictograms {
+    /** As high as the text beside it. */
     static final String[] SPEED = {
-            "..........",
-            "#...#.....",
-            ".#...#....",
-            "..#...#...",
-            "...#...#..",
-            "....#...#.",
-            "...#...#..",
-            "..#...#...",
-            ".#...#....",
-            "#...#....."};
-    static final String[] IN = {
+            "#..#....",
+            ".#..#...",
+            "..#..#..",
+            "...#..#.",
+            "..#..#..",
+            ".#..#...",
+            "#..#...."};
+    public static final String[] IN = {
             "....#......",
             "....#......",
             "....#......",
@@ -40,7 +24,7 @@ final class Pictograms {
             "#.........#",
             "#.........#",
             "###########"};
-    static final String[] OUT = {
+    public static final String[] OUT = {
             "....#......",
             "...###.....",
             "..#####....",
@@ -51,7 +35,7 @@ final class Pictograms {
             "#.........#",
             "#.........#",
             "###########"};
-    static final String[] LIFT = {
+    public static final String[] LIFT = {
             "....#....",
             "...###...",
             "..#####..",

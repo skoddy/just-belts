@@ -12,6 +12,7 @@ import com.mojang.blaze3d.vertex.QuadInstance;
 import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.client.platform.ClientPlatform;
 import com.skottie.justbelts.client.platform.RenderKey;
+import com.skottie.justbelts.client.render.CameraView;
 import com.skottie.justbelts.conveyor.BeltInput;
 import com.skottie.justbelts.conveyor.BeltLinks;
 import com.skottie.justbelts.conveyor.BeltRoute;
@@ -57,7 +58,7 @@ public final class JamLamps {
     }
 
     /** A standalone model in place of a block, relative to the camera. */
-    record Lamp(float x, float y, float z, float yaw, Identifier model) {
+    private record Lamp(float x, float y, float z, float yaw, Identifier model) {
         /** @param north where the model's north side points */
         static Lamp at(BlockPos pos, Vec3 camera, Direction north, Identifier model) {
             return new Lamp((float) (pos.getX() - camera.x), (float) (pos.getY() - camera.y), (float) (pos.getZ() - camera.z),
@@ -102,15 +103,15 @@ public final class JamLamps {
     public static void onSubmit(LevelRenderState levelState, PoseStack poses, SubmitNodeCollector collector) {
         List<Lamp> lamps = ClientPlatform.INSTANCE.renderData(levelState, LAMPS);
         if (lamps != null) {
-            submit(lamps, poses, collector);
+            submit(lamps, CameraView.of(levelState), poses, collector);
         }
     }
 
-    static void submit(List<Lamp> lamps, PoseStack poses, SubmitNodeCollector collector) {
+    private static void submit(List<Lamp> lamps, CameraView view, PoseStack poses, SubmitNodeCollector collector) {
         Matrix4f rotation = new Matrix4f();
         for (Lamp lamp : lamps) {
             BlockStateModelPart model = ClientPlatform.INSTANCE.standaloneModel(lamp.model());
-            if (model == null) {
+            if (model == null || !view.seesBlock(lamp.x(), lamp.y(), lamp.z())) {
                 continue;
             }
             // not culled by any side

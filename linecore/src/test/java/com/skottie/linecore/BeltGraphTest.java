@@ -10,6 +10,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 
@@ -1703,6 +1704,43 @@ class BeltGraphTest {
         assertTrue(Math.abs(fast - slow) <= 2, "both had their turns: " + taken);
     }
 
+    /** One slow belt is enough to slow the whole line down to it, however fast the ones around it are. */
+    @Test
+    void aLineCarriesWhatItsSlowestBeltCarries() {
+        int[] speeds = {15, 30, 60, 120};
+        for (int slow : speeds) {
+            for (int fast : speeds) {
+                for (int length = 1; length <= 3 && slow < fast; length++) {
+                    for (int second = 0; second <= 1; second++) {
+                        BeltGraph line = new BeltGraph((pos, distance, cargo) -> {
+                        });
+                        for (int at = 0; at < 14; at++) {
+                            boolean isSlow = at >= 4 && at < 4 + length || second > 0 && at == 9;
+                            line.setBelt(at, at + 1, at - 1, isSlow ? slow : fast);
+                        }
+                        line.addFeedPoint(0);
+                        List<Integer> arrived = new ArrayList<>();
+                        line.addEdgeTaker(13, arrived::add);
+                        int fed = 0;
+                        for (int tick = 0; tick < 1000; tick++) {
+                            fed += line.feed(0, fed) ? 1 : 0;
+                            line.tick();
+                        }
+                        int before = arrived.size();
+                        for (int tick = 0; tick < 4800; tick++) {
+                            fed += line.feed(0, fed) ? 1 : 0;
+                            line.tick();
+                        }
+                        String what = length + " of " + slow + " between " + fast + (second > 0 ? ", and one more" : "");
+                        int carries = 4800 * slow / TransportLine.ITEM_SPACING;
+                        assertTrue(Math.abs(arrived.size() - before - carries) <= 1, what + ": " + (arrived.size() - before) + " instead of " + carries);
+                        assertEquals(IntStream.range(0, arrived.size()).boxed().toList(), arrived, what + ", in order");
+                    }
+                }
+            }
+        }
+    }
+
     @Test
     void anInputWithNothingOnItIsPassedOver() {
         Map<Integer, Integer> taken = new HashMap<>();
@@ -1716,7 +1754,7 @@ class BeltGraphTest {
     }
 
     @Test
-    void aMergingJunctionHoldsOneWhileItsOutputIsFull() {
+    void aMergingJunctionHoldsTwoFromAnInputWhileItsOutputIsFull() {
         graph.addJunction(MERGING);
         graph.setBelt(0, MERGING, BeltGraph.NOWHERE, SPEED);
         graph.addFeedPoint(0);
@@ -1724,13 +1762,13 @@ class BeltGraphTest {
         graph.addFeedPoint(1);
         graph.setBelt(20, BeltGraph.NOWHERE, MERGING, SPEED);
         fillUp(5);
-        assertEquals(1, graph.buffered(MERGING));
+        assertEquals(2, graph.buffered(MERGING));
         assertEquals(0, graph.awakeLines());
         // the buffer is saved
         BeltGraph loaded = new BeltGraph((pos, distance, cargo) -> {
         });
         loaded.load(graph.save(), position -> SPEED);
-        assertEquals(1, loaded.buffered(MERGING));
+        assertEquals(2, loaded.buffered(MERGING));
     }
 
     private static final long SECOND = 101;

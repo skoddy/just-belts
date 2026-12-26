@@ -2,6 +2,7 @@ package com.skottie.justbelts.client.dev.gametest;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 import com.skottie.justbelts.client.filter.CargoPortScreen;
 import com.skottie.justbelts.client.filter.CargoJunctionScreen;
@@ -27,6 +28,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BarrelBlock;
@@ -46,6 +48,8 @@ public final class FabricClientShots implements FabricClientGameTest {
     private static final int FILTER_SPLITTER = 4;
     private static final int SPLITTER = 7;
     private static final int TARGET_STORE = 11;
+    private static final List<Supplier<? extends Item>> TOOLTIPS = List.of(ModItems.CARGO_JUNCTION, ModItems.CARGO_VOID, ModItems.CARGO_SENSOR, ModItems.CARGO_PORT,
+            ModItems.CARGO_LIFT, ModItems.SIMPLE_BELT, ModItems.SWIFT_BELT, ModItems.RAPID_BELT, ModItems.LIGHTSPEED_BELT);
 
     @Override
     public void runTest(ClientGameTestContext context) {
@@ -109,20 +113,17 @@ public final class FabricClientShots implements FabricClientGameTest {
     private static void tooltips(ClientGameTestContext context, TestSingleplayerContext world) {
         world.getServer().runOnServer(server -> {
             ServerPlayer player = player(server);
-            player.getInventory().setItem(0, new ItemStack(ModItems.CARGO_JUNCTION.get()));
-            player.getInventory().setItem(1, new ItemStack(ModItems.RAPID_BELT.get(), 16));
+            for (int slot = 0; slot < TOOLTIPS.size(); slot++) {
+                player.getInventory().setItem(slot, new ItemStack(TOOLTIPS.get(slot).get()));
+            }
         });
         context.waitTicks(2);
         context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
         context.waitForScreen(InventoryScreen.class);
-        hoverHotbar(context, 0);
-        FrameShot.take(context, "justbelts_tooltip");
-        context.getInput().holdShift();
-        context.waitTicks(2);
-        FrameShot.take(context, "justbelts_tooltip_shift");
-        context.getInput().releaseShift();
-        hoverHotbar(context, 1);
-        FrameShot.take(context, "justbelts_tooltip_belt");
+        for (int slot = 0; slot < TOOLTIPS.size(); slot++) {
+            hoverHotbar(context, slot);
+            FrameShot.take(context, "justbelts_tooltip_" + slot);
+        }
         context.setScreen(() -> null);
         world.getServer().runCommand("gamemode creative @a");
         context.waitTicks(2);

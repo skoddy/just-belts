@@ -1,0 +1,12 @@
+{
+  "loader": "neoforge:obj",
+  "parent": "minecraft:block/block",
+  "model": "justbelts:models/block/cargo_sensor_lamps_stopped.obj",
+  "automatic_culling": true,
+  "shade_quads": false,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "justbelts:block/sensor_lamp_stopped",
+    "sensor_stopped": "justbelts:block/sensor_lamp_stopped"
+  }
+}

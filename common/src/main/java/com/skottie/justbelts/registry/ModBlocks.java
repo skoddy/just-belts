@@ -7,7 +7,7 @@ import com.skottie.justbelts.conveyor.BeltTier;
 import com.skottie.justbelts.conveyor.BeltBlock;
 import com.skottie.justbelts.conveyor.CargoJunctionBlock;
 import com.skottie.justbelts.conveyor.CargoLiftBlock;
-import com.skottie.justbelts.conveyor.CargoShredderBlock;
+import com.skottie.justbelts.conveyor.CargoVoidBlock;
 import com.skottie.justbelts.port.CargoPortBlock;
 
 import net.minecraft.core.registries.Registries;
@@ -31,16 +31,19 @@ public final class ModBlocks {
     public static final RegistryEntry<Block, BeltBlock> LIGHTSPEED_BELT =
             registerBlock("lightspeed_belt", properties -> new BeltBlock(properties, BeltTier.LIGHTSPEED));
     public static final RegistryEntry<Block, CargoJunctionBlock> CARGO_JUNCTION = registerBlock("cargo_junction", CargoJunctionBlock::new);
-    public static final RegistryEntry<Block, CargoShredderBlock> CARGO_SHREDDER = registerBlock("cargo_shredder", CargoShredderBlock::new);
+    public static final RegistryEntry<Block, CargoVoidBlock> CARGO_VOID = registerBlock("cargo_void", CargoVoidBlock::new);
     public static final RegistryEntry<Block, CargoLiftBlock> CARGO_LIFT = registerBlock("cargo_lift", CargoLiftBlock::new);
 
     public static final RegistryEntry<Block, CargoPortBlock> CARGO_PORT = registerBlock("cargo_port", CargoPortBlock::new);
 
     /** Blocks of older versions that load as a cargo junction. */
     static final List<String> OLD_JUNCTIONS = List.of("splitter", "filter_splitter", "merger");
+    /** Same for the cargo void. */
+    static final String OLD_VOID = "cargo_shredder";
 
     static {
         OLD_JUNCTIONS.forEach(name -> BLOCKS.alias(name, CARGO_JUNCTION));
+        BLOCKS.alias(OLD_VOID, CARGO_VOID);
     }
 
     private ModBlocks() {

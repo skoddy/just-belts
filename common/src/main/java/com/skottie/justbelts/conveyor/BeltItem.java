@@ -37,7 +37,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Places belts as routes: the first click sets the start, the second one builds up to the targeted block. The end can
  * be far away or, with no block in view, on the level of the start. Sneak-click cancels a route, or starts one at a block
- * that would open its screen. Clicking two belts of the same line changes the tier in between ({@link BeltRoute#retier}).
+ * that reacts to a click itself, like a chest. Clicking two belts of the same line changes the tier in between ({@link BeltRoute#retier}).
  */
 public class BeltItem extends BlockItem {
     /** Max distance from the player to the route's end. */

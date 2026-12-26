@@ -1,0 +1,19 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "justbelts:block/entrance_body"
+      },
+      {
+        "type": "minecraft:model",
+        "model": "justbelts:block/void_item"
+      },
+      {
+        "type": "minecraft:model",
+        "model": "justbelts:block/void_item_lights"
+      }
+    ]
+  }
+}

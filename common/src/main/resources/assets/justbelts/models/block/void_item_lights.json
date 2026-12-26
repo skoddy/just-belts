@@ -1,0 +1,13 @@
+{
+  "loader": "neoforge:obj",
+  "parent": "minecraft:block/block",
+  "model": "justbelts:models/block/void_item_lights.obj",
+  "automatic_culling": true,
+  "shade_quads": false,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "justbelts:block/void_gate",
+    "lamp_void": "justbelts:block/entrance_lamp_void",
+    "void_gate": "justbelts:block/void_gate"
+  }
+}

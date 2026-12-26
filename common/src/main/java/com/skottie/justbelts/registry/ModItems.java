@@ -30,8 +30,8 @@ public final class ModItems {
             properties -> new CargoLiftItem(ModBlocks.CARGO_LIFT.get(), properties.useBlockDescriptionPrefix()));
     public static final RegistryEntry<Item, CargoJunctionItem> CARGO_JUNCTION = registerItem("cargo_junction",
             properties -> new CargoJunctionItem(ModBlocks.CARGO_JUNCTION.get(), properties.useBlockDescriptionPrefix()));
-    public static final RegistryEntry<Item, BlockItem> CARGO_SHREDDER = registerItem("cargo_shredder",
-            properties -> new BlockItem(ModBlocks.CARGO_SHREDDER.get(), properties.useBlockDescriptionPrefix()));
+    public static final RegistryEntry<Item, BlockItem> CARGO_VOID = registerItem("cargo_void",
+            properties -> new BlockItem(ModBlocks.CARGO_VOID.get(), properties.useBlockDescriptionPrefix()));
     public static final RegistryEntry<Item, CargoSensorItem> CARGO_SENSOR = registerItem("cargo_sensor", CargoSensorItem::new);
 
     public static final RegistryEntry<Item, CargoPortItem> CARGO_PORT = registerItem("cargo_port",
@@ -39,14 +39,12 @@ public final class ModItems {
 
     public static final RegistryEntry<Item, TankPackageItem> TANK_PACKAGE = registerItem("tank_package", TankPackageItem::new);
 
-    /**
-     * No recipe and not in the creative tab, only commands give them. Not released yet, except for the tank package,
-     * which only exists on belts.
-     */
-    public static final List<RegistryEntry<Item, ? extends Item>> HIDDEN = List.of(CARGO_SHREDDER, CARGO_SENSOR, TANK_PACKAGE);
+    /** No recipe and not in the creative tab, only commands give them. The tank package only exists on belts. */
+    public static final List<RegistryEntry<Item, ? extends Item>> HIDDEN = List.of(TANK_PACKAGE);
 
     static {
         ModBlocks.OLD_JUNCTIONS.forEach(name -> ITEMS.alias(name, CARGO_JUNCTION));
+        ITEMS.alias(ModBlocks.OLD_VOID, CARGO_VOID);
     }
 
     private ModItems() {

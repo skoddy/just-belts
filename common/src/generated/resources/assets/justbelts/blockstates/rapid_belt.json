@@ -8841,7 +8841,7 @@
     },
     {
       "apply": {
-        "model": "justbelts:block/cargo_sensor_eyes_idle"
+        "model": "justbelts:block/cargo_sensor_lamps_off"
       },
       "when": {
         "facing": "north",
@@ -8851,7 +8851,7 @@
     },
     {
       "apply": {
-        "model": "justbelts:block/cargo_sensor_eyes_stopped"
+        "model": "justbelts:block/cargo_sensor_lamps_stopped"
       },
       "when": {
         "facing": "north",
@@ -8871,7 +8871,7 @@
     },
     {
       "apply": {
-        "model": "justbelts:block/cargo_sensor_eyes_idle",
+        "model": "justbelts:block/cargo_sensor_lamps_off",
         "y": 180
       },
       "when": {
@@ -8882,7 +8882,7 @@
     },
     {
       "apply": {
-        "model": "justbelts:block/cargo_sensor_eyes_stopped",
+        "model": "justbelts:block/cargo_sensor_lamps_stopped",
         "y": 180
       },
       "when": {
@@ -8903,7 +8903,7 @@
     },
     {
       "apply": {
-        "model": "justbelts:block/cargo_sensor_eyes_idle",
+        "model": "justbelts:block/cargo_sensor_lamps_off",
         "y": 270
       },
       "when": {
@@ -8914,7 +8914,7 @@
     },
     {
       "apply": {
-        "model": "justbelts:block/cargo_sensor_eyes_stopped",
+        "model": "justbelts:block/cargo_sensor_lamps_stopped",
         "y": 270
       },
       "when": {
@@ -8935,7 +8935,7 @@
     },
     {
       "apply": {
-        "model": "justbelts:block/cargo_sensor_eyes_idle",
+        "model": "justbelts:block/cargo_sensor_lamps_off",
         "y": 90
       },
       "when": {
@@ -8946,7 +8946,7 @@
     },
     {
       "apply": {
-        "model": "justbelts:block/cargo_sensor_eyes_stopped",
+        "model": "justbelts:block/cargo_sensor_lamps_stopped",
         "y": 90
       },
       "when": {

@@ -3,7 +3,6 @@ package com.skottie.justbelts.client;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -38,14 +37,13 @@ public final class FabricTooltips {
         if (drawn.isEmpty() || lines.isEmpty() || components.isEmpty()) {
             return components;
         }
-        List<ClientTooltipComponent> parts = ItemTooltips.parts(drawn, lines.getFirst(), Minecraft.getInstance().hasShiftDown());
+        List<ClientTooltipComponent> parts = ItemTooltips.parts(drawn);
         if (parts.isEmpty()) {
             return components;
         }
         List<ClientTooltipComponent> gathered = new ArrayList<>(components);
         ItemTooltips.ownLineUp(drawn, lines, gathered);
-        gathered.set(0, parts.getFirst());
-        gathered.addAll(Math.min(1 + ItemTooltips.ownLines(drawn), gathered.size()), parts.subList(1, parts.size()));
+        gathered.addAll(Math.min(1 + ItemTooltips.ownLines(drawn), gathered.size()), parts);
         return gathered;
     }
 }

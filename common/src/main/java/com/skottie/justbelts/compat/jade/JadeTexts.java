@@ -17,6 +17,10 @@ public final class JadeTexts {
     public static final String COUNT = PREFIX + "count";
     /** Of a fluid. */
     public static final String AMOUNT = PREFIX + "amount";
+    /** What a comparator beside a sensor reads. */
+    public static final String COMPARATOR = PREFIX + "comparator";
+    /** A signal holds the belt at a sensor. */
+    public static final String LOCKED = PREFIX + "locked";
 
     private JadeTexts() {
     }

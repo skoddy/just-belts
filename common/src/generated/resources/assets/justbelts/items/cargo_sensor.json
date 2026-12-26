@@ -8,7 +8,7 @@
       },
       {
         "type": "minecraft:model",
-        "model": "justbelts:block/cargo_sensor_item_eyes"
+        "model": "justbelts:block/cargo_sensor_item_lamps"
       }
     ]
   }

@@ -7,7 +7,6 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -32,14 +31,19 @@ public record FilterShownPayload(int containerId, int slot, ItemFilter filter) i
     public static void showAll(ServerPlayer changer, FilterMenu changed, int slot) {
         send(changer, slot, changed.shown(slot));
         for (ServerPlayer player : changer.level().getServer().getPlayerList().getPlayers()) {
-            if (player != changer && player.containerMenu instanceof FilterMenu holder && player.level() instanceof ServerLevel level) {
-                for (int other = 0; other < holder.filters(); other++) {
-                    ItemFilter stored = holder.stored(level, other);
-                    if (!stored.equals(holder.shown(other))) {
-                        holder.show(other, stored);
-                        send(player, other, stored);
-                    }
-                }
+            if (player != changer && player.containerMenu instanceof FilterMenu holder) {
+                showChanged(player, holder);
+            }
+        }
+    }
+
+    /** Updates the player's open menu where a filter is no longer the one on display. */
+    public static void showChanged(ServerPlayer player, FilterMenu holder) {
+        for (int slot = 0; slot < holder.filters(); slot++) {
+            ItemFilter stored = holder.stored(player.level(), slot);
+            if (!stored.equals(holder.shown(slot))) {
+                holder.show(slot, stored);
+                send(player, slot, stored);
             }
         }
     }

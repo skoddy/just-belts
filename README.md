@@ -12,6 +12,8 @@ inventory. For NeoForge and Fabric.
 - **Cargo Lifts** move packages up or down.
 - **Cargo Junctions** split, sort, join, balance and cross belts. Lay the belts, and the block knows what is in and what
   is out.
+- **Cargo Sensors** sit on a belt. A comparator reads each package, redstone stops the belt there.
+- **Cargo Voids** destroy what is too much. Redstone stops them.
 - Belts keep moving in unloaded chunks.
 
 Jade, JEI, REI, Sodium and Iris are supported and optional. With Mekanism on Minecraft 26.4.1, belts carry its gases too.
