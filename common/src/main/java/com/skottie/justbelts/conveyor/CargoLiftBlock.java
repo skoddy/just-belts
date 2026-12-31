@@ -1,7 +1,5 @@
 package com.skottie.justbelts.conveyor;
 
-import java.util.Map;
-
 import com.mojang.serialization.MapCodec;
 import com.skottie.justbelts.platform.StateChangeAware;
 
@@ -26,7 +24,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * Part of a vertical lift. Its position in the column decides if it is an end or a shaft ({@link LiftColumn}), the
  * connected belts decide which end is the inlet ({@link BeltStore}). No block entity: a lift is a vertical run of cells
- * in the {@link com.skottie.linecore.BeltGraph}. {@link #FACING} is the open side of the shaft.
+ * in the {@link com.skottie.linecore.BeltGraph}. {@link #FACING} is the side of the bottom port, for all blocks of a lift.
  */
 public class CargoLiftBlock extends HorizontalDirectionalBlock implements StateChangeAware {
     public static final MapCodec<CargoLiftBlock> CODEC = simpleCodec(CargoLiftBlock::new);
@@ -35,10 +33,10 @@ public class CargoLiftBlock extends HorizontalDirectionalBlock implements StateC
     public static final BooleanProperty DOWN = BlockStateProperties.DOWN;
     /** Side of the port. Shafts keep it in case they become an end later. */
     public static final EnumProperty<Direction> PORT = EnumProperty.create("port", Direction.class, Direction.Plane.HORIZONTAL);
-    /** What is connected to the port, for the lamps. Set by the store. */
+    /** What is connected to the port, for the lamps. In the shaft the lift's speed, for its light. Set by the store. */
     public static final EnumProperty<GateLink> LINK = EnumProperty.create("link", GateLink.class);
-    /** Posts of the shaft. Ends are full blocks. */
-    private static final Map<Direction, VoxelShape> RAILS = Shapes.rotateHorizontal(Block.box(3, 0, 13, 13, 16, 14));
+    /** Solid all round, about as wide as its ring. Ends are full blocks. */
+    private static final VoxelShape SHAFT = Block.box(1, 0, 1, 15, 16, 15);
 
     public CargoLiftBlock(Properties properties) {
         super(properties);
@@ -54,6 +52,11 @@ public class CargoLiftBlock extends HorizontalDirectionalBlock implements StateC
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING, PART, DOWN, PORT, LINK);
+    }
+
+    /** Whether this is a shaft with closed sides: the lift is so fast that its packages would only flicker. */
+    public static boolean closedShaft(BlockState state) {
+        return state.getBlock() instanceof CargoLiftBlock && state.getValue(LINK) == GateLink.LIGHTSPEED;
     }
 
     /** See {@link LiftLinks}. {@link BeltLinks#NONE} for a single block. */
@@ -75,7 +78,7 @@ public class CargoLiftBlock extends HorizontalDirectionalBlock implements StateC
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return state.getValue(PART) == LiftPart.SHAFT ? RAILS.get(state.getValue(FACING)) : Shapes.block();
+        return state.getValue(PART) == LiftPart.SHAFT ? SHAFT : Shapes.block();
     }
 
     @Override

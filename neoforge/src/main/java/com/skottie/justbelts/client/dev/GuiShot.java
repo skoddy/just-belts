@@ -26,6 +26,7 @@ import com.skottie.justbelts.port.CargoPortMenu;
 import com.skottie.justbelts.port.PortRole;
 import com.skottie.justbelts.registry.ModBlocks;
 import com.skottie.justbelts.registry.ModItems;
+import com.skottie.justbelts.warehouse.WarehouseMenu;
 import com.skottie.linecore.JunctionRule;
 
 import net.minecraft.client.Minecraft;
@@ -103,6 +104,7 @@ public final class GuiShot {
         });
         structure("junction_rules", FIRST);
         structure("cargo_ports", FIRST - SPACING);
+        structure("on_demand", FIRST - 2 * SPACING);
         for (var item : ModItems.ITEMS.entries()) {
             then(1, minecraft -> minecraft.gui.setScreen(new Tooltip(item.get().getDefaultInstance(), null)));
             shot("tooltip_" + item.id().getPath());
@@ -179,7 +181,11 @@ public final class GuiShot {
             for (BlockPos pos : around(at)) {
                 BlockState state = minecraft.level.getBlockState(pos);
                 PortRole port = BeltBlock.portRole(state);
-                if (port != PortRole.NEUTRAL || state.getBlock() instanceof CargoJunctionBlock) {
+                if (state.is(ModBlocks.CARGO_WAREHOUSE.get())) {
+                    open(pos.immutable(), "warehouse");
+                } else if (port == PortRole.INPUT && name.equals("on_demand")) {
+                    open(pos.immutable(), "port_on_demand");
+                } else if (port != PortRole.NEUTRAL || state.getBlock() instanceof CargoJunctionBlock) {
                     open(pos.immutable(), port == PortRole.NEUTRAL ? null : "port_" + port.name().toLowerCase(Locale.ROOT));
                 }
                 if (state.getBlock() instanceof CargoJunctionBlock) {
@@ -210,7 +216,9 @@ public final class GuiShot {
     private static void open(BlockPos pos, @Nullable String name) {
         then(1, minecraft -> minecraft.player.connection.sendCommand("tp @s " + (pos.getX() + 2) + " " + (GROUND + 1) + " " + (pos.getZ() + 2) + " 180 40"));
         then(3, minecraft -> minecraft.getSingleplayerServer().execute(() -> {
-            if (name == null) {
+            if (player(minecraft).level().getBlockState(pos).is(ModBlocks.CARGO_WAREHOUSE.get())) {
+                WarehouseMenu.open(player(minecraft), pos, ModBlocks.CARGO_WAREHOUSE.get().getName());
+            } else if (name == null) {
                 CargoJunctionMenu.open(player(minecraft), pos);
             } else {
                 CargoPortMenu.open(player(minecraft), pos, ModBlocks.CARGO_PORT.get().getName());

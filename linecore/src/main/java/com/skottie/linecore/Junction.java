@@ -3,6 +3,7 @@ package com.skottie.linecore;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -21,6 +22,8 @@ final class Junction {
     private static final int BOTH = 3;
     /** Ticks after which the oldest package no longer waits for its best output. */
     private static final int PATIENCE = 40;
+    /** Ticks after which a package with a destination steps aside if it cannot leave. */
+    static final int ASIDE = 200;
 
     /** One side, kept across rebuilds. */
     static final class Side {
@@ -78,6 +81,8 @@ final class Junction {
     final List<Outlet> outlets = new ArrayList<>(4);
     /** Oldest first. */
     final List<Held> held = new ArrayList<>(1);
+    /** Kinds that stepped aside: they wait without taking a place, so everything else can pass. Not saved. */
+    private final Set<Integer> aside = new HashSet<>();
     /** Whether it is in {@link BeltGraph#holding}. */
     boolean listed;
     private long serving;
@@ -148,9 +153,43 @@ final class Junction {
     }
 
     private boolean accept(Side side, int cargo, Line from, int overshoot) {
-        // with several inputs the next tick decides whose turn it is
-        boolean straight = rule == JunctionRule.CROSSING || inlets.size() < 2;
-        return straight && waiting(side) == 0 && pass(cargo, side, from, overshoot, true) || hold(cargo, side);
+        if (isRouting() && (isAside(cargo) || waiting(side) < capacity())) {
+            // only now, because it comes in for sure
+            cargo = graph.router.adopt(this, cargo);
+        }
+        // with several inputs, or cargo left from a former one, the next tick decides whose turn it is
+        boolean straight = rule == JunctionRule.CROSSING ? waiting(side) == 0 : inlets.size() < 2 && !isAside(cargo) && isFree();
+        return straight && pass(cargo, side, from, overshoot, true) || hold(cargo, side);
+    }
+
+    /** Whether nothing inside goes before what comes in. */
+    private boolean isFree() {
+        for (Held next : held) {
+            if (!isAside(next.cargo)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** What enters a crossing just goes straight on. */
+    private boolean isRouting() {
+        return graph.router != null && rule != JunctionRule.CROSSING;
+    }
+
+    private boolean isAddressed(int cargo) {
+        return isRouting() && graph.router.addressed(cargo);
+    }
+
+    private boolean isAside(int cargo) {
+        return !aside.isEmpty() && isRouting() && aside.contains(graph.kind(cargo));
+    }
+
+    /** Once nothing of this kind waits aside any more, the next one is like any other. */
+    private void forgetAside(int cargo) {
+        if (!aside.isEmpty() && held.stream().noneMatch(other -> graph.kind(other.cargo) == graph.kind(cargo))) {
+            aside.remove(graph.kind(cargo));
+        }
     }
 
     /** Takes cargo from an adjacent junction. It moves on in the next tick. */
@@ -167,15 +206,12 @@ final class Junction {
         return side.key == BeltGraph.NOWHERE ? BOTH : 1 << graph.laneOf(pos, side.key);
     }
 
-    /**
-     * Whether older cargo from {@code first} has to leave before cargo from {@code then}. What came from a side that is no input
-     * any more goes before everything.
-     */
+    /** Whether older cargo from {@code first} has to leave before cargo from {@code then}. */
     private boolean isAhead(Side first, Side then) {
         if (rule == JunctionRule.CROSSING) {
             return (lanes(first) & lanes(then)) != 0;
         }
-        return first == then || inlets.size() < 2 || !isInput(first);
+        return first == then;
     }
 
     private boolean isInput(Side side) {
@@ -191,7 +227,7 @@ final class Junction {
     private int waiting(Side from) {
         int count = 0;
         for (Held next : held) {
-            if (isAhead(next.from, from)) {
+            if (!isAside(next.cargo) && isAhead(next.from, from)) {
                 count++;
             }
         }
@@ -201,7 +237,7 @@ final class Junction {
     /** What has to leave before anything else from this side can, null if there is nothing. */
     private Held oldest(Side from) {
         for (Held next : held) {
-            if (isAhead(next.from, from)) {
+            if (!isAside(next.cargo) && isAhead(next.from, from)) {
                 return next;
             }
         }
@@ -210,7 +246,7 @@ final class Junction {
 
     /** Returns false if there is no room. */
     private boolean hold(int cargo, Side from) {
-        if (waiting(from) < capacity()) {
+        if (isAside(cargo) || waiting(from) < capacity()) {
             stow(cargo, from);
             return true;
         }
@@ -234,10 +270,15 @@ final class Junction {
         List<Side> sent = new ArrayList<>(1);
         for (Held next = next(inside); next != null; next = next(inside)) {
             inside.remove(next);
+            next = adopted(next);
             if (pass(next.cargo, next.from, null, 0, waitsForTheBest(next))) {
                 held.remove(next);
                 sent.add(next.from);
                 hasLeft(next.from);
+                forgetAside(next.cargo);
+            } else if (isAddressed(next.cargo) && !isAside(next.cargo) && graph.ticks - Math.max(next.since, next.from.left) >= ASIDE) {
+                aside.add(graph.kind(next.cargo));
+                wakeInputs();
             }
         }
         if (!sent.isEmpty()) {
@@ -245,6 +286,17 @@ final class Junction {
             sent.forEach(side -> side.asked = false);
             wakeInputs();
         }
+    }
+
+    private Held adopted(Held next) {
+        int cargo = isRouting() ? graph.router.adopt(this, next.cargo) : next.cargo;
+        if (cargo == next.cargo) {
+            return next;
+        }
+        Held adopted = new Held(cargo, next.from, next.since);
+        held.set(held.indexOf(next), adopted);
+        forgetAside(next.cargo);
+        return adopted;
     }
 
     private void hasLeft(Side from) {
@@ -260,14 +312,27 @@ final class Junction {
     private Held next(List<Held> of) {
         Held best = null;
         for (Held next : of) {
-            if (oldest(next.from) == next && (best == null || goesBefore(next.from, best.from))) {
+            if ((isAside(next.cargo) || oldest(next.from) == next) && (best == null || goesBefore(next, best))) {
                 best = next;
             }
         }
         return best;
     }
 
+    private boolean goesBefore(Held next, Held other) {
+        boolean ordered = isOrdered(next.cargo);
+        return ordered == isOrdered(other.cargo) ? goesBefore(next.from, other.from) : ordered;
+    }
+
+    private boolean isOrdered(int cargo) {
+        return isRouting() && graph.router.ordered(cargo);
+    }
+
+    /** What came from a side that is no input any more has the first choice, but holds up nobody. */
     private boolean goesBefore(Side input, Side other) {
+        if (isInput(input) != isInput(other)) {
+            return !isInput(input);
+        }
         return goesFirst(input) == goesFirst(other) ? input.turn < other.turn : goesFirst(input);
     }
 
@@ -275,15 +340,20 @@ final class Junction {
         return rule == JunctionRule.PRIORITY && input.key == firstIn;
     }
 
-    /** Until nothing more fits in here or it has waited long enough. */
+    /** Until nothing more fits in here, it has waited long enough or stepped aside. */
     private boolean waitsForTheBest(Held oldest) {
-        return !oldest.from.asked && waiting(oldest.from) < Math.max(2, capacity())
+        return !isAside(oldest.cargo) && !oldest.from.asked && waiting(oldest.from) < Math.max(2, capacity())
                 && graph.ticks - Math.max(oldest.since, oldest.from.left) < PATIENCE;
     }
 
-    /** The oldest package if nothing has left for this many ticks, in a crossing on this lane. Otherwise null. */
+    /** What stepped aside, or the oldest package if nothing has left for this many ticks, in a crossing on this lane. Otherwise null. */
     Held stuck(int lane, int ticks) {
         boolean crossing = rule == JunctionRule.CROSSING;
+        for (Held next : held) {
+            if (isAside(next.cargo)) {
+                return next;
+            }
+        }
         for (Held next : held) {
             if (!crossing || (lanes(next.from) & 1 << lane) != 0) {
                 return graph.ticks - Math.max(next.since, crossing ? next.from.left : left) < ticks ? null : next;
@@ -348,11 +418,16 @@ final class Junction {
     /** Whether the filter of any output names it. */
     private boolean named(int cargo) {
         for (Outlet output : outlets) {
-            if (names(output, cargo)) {
+            if (names(output, cargo) && isOpen(output)) {
                 return true;
             }
         }
         return false;
+    }
+
+    /** Whether usual packages may use it. */
+    private boolean isOpen(Outlet output) {
+        return graph.router == null || graph.router.open(this, output);
     }
 
     /**
@@ -365,6 +440,14 @@ final class Junction {
         }
         boolean names = names(output, cargo);
         if (!names && filtering && filters.containsKey(output.side.key)) {
+            return NEVER;
+        }
+        if (isAddressed(cargo)) {
+            // the shortest way first
+            int way = graph.router.way(this, output, cargo);
+            return way < 0 ? NEVER : way;
+        }
+        if (!isOpen(output)) {
             return NEVER;
         }
         int late = last.contains(output.turn.key) ? 2 : 1;

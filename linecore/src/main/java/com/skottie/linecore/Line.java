@@ -58,6 +58,11 @@ final class Line implements TransportLine.Sink {
     long listed = -1;
     /** Last tick with movement, or -1. */
     long lastMoved = -1;
+    /** Tick in which a package last left at the end. */
+    long left = -1;
+    /** Since when the first package is at {@link #frontDistance}, see {@link #look}. */
+    private long frontSince;
+    private int frontDistance = -1;
     /** Segment id, -1 before the first rebuild. */
     int id = -1;
     int version;
@@ -114,6 +119,26 @@ final class Line implements TransportLine.Sink {
         logged = old.logged;
         logBefore = old.logBefore;
         exits = old.exits;
+    }
+
+    /** Goes on from the line that started here before a rebuild. */
+    void keepFront(Line old) {
+        left = old.left;
+        frontSince = old.frontSince;
+        frontDistance = old.frontDistance;
+    }
+
+    /** Notes whether the first package has moved. The next one can be in the same place, so what left counts too. */
+    void look(long before) {
+        if (belt.count() == 0 || belt.distance(0) != frontDistance || left > before) {
+            frontDistance = belt.count() == 0 ? -1 : belt.distance(0);
+            frontSince = graph.ticks;
+        }
+    }
+
+    /** Whether the first package had not moved for this long at the last {@link #look}. */
+    boolean stands(int ticks) {
+        return belt.count() > 0 && graph.ticks - frontSince >= ticks;
     }
 
     void watch(boolean on) {
@@ -209,11 +234,14 @@ final class Line implements TransportLine.Sink {
 
     @Override
     public boolean accept(int cargo, int overshoot) {
-        boolean left = offer(cargo, overshoot);
-        if (left && watched) {
+        if (!offer(cargo, overshoot)) {
+            return false;
+        }
+        left = graph.ticks;
+        if (watched) {
             exits++;
         }
-        return left;
+        return true;
     }
 
     private boolean offer(int cargo, int overshoot) {
@@ -229,7 +257,7 @@ final class Line implements TransportLine.Sink {
             return junction.accept(this, cargo, overshoot);
         }
         if (gate != null) {
-            return gate.hold(cargo);
+            return gate.hold(cargo, graph.ticks);
         }
         if (next != null && next.belt.canInsert() && !(takers.length > 0 && next.standsFull())) {
             next.receiveFrom(this, cargo, overshoot);

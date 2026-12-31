@@ -1,3 +1,20 @@
+newmtl lift_collar
+map_Kd #lift_collar
+Kd 1 1 1
+newmtl lift_collar_top
+map_Kd #lift_collar_top
+Kd 1 1 1
+newmtl lift_shaft
+map_Kd #lift_shaft
+Kd 1 1 1
+newmtl belt_rail_glow
+map_Kd #belt_rail_glow
+Kd 1 1 1
+Ka 1 1 1
+neoforge_TintIndex 4
+newmtl lift_panel
+map_Kd #lift_panel
+Kd 1 1 1
 newmtl lift_tray
 map_Kd #lift_tray
 Kd 1 1 1

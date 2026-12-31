@@ -11,7 +11,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.Consumer;
-import java.util.stream.LongStream;
+import java.util.stream.Stream;
 
 import org.jspecify.annotations.Nullable;
 
@@ -23,15 +23,20 @@ import com.skottie.justbelts.manager.EntryStore;
 import com.skottie.justbelts.manager.StoreKey;
 import com.skottie.justbelts.port.CargoPortSide;
 import com.skottie.justbelts.port.PortStore;
-import com.skottie.justbelts.registry.ModItems;
+import com.skottie.justbelts.registry.ModBlocks;
 import com.skottie.linecore.BeltGraph;
 import com.skottie.linecore.JunctionRule;
+import com.skottie.linecore.Supply;
+import com.skottie.linecore.Ways;
 
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2LongMap;
+import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongCollection;
 import it.unimi.dsi.fastutil.longs.LongSet;
 
 import net.minecraft.core.BlockPos;
@@ -46,7 +51,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
 
 /**
- * All belts, junctions, cargo voids, sensors and lifts of a level, with the {@link BeltGraph} that moves the cargo. Neighbors are looked up
+ * All belts, junctions, cargo voids and warehouses, sensors and lifts of a level, with the {@link BeltGraph} that moves the cargo. Neighbors are looked up
  * here and not in the world, so belts work across unloaded chunks. Cargo ids come from the {@link
  * com.skottie.justbelts.manager.ItemPalette}.
  */
@@ -63,6 +68,8 @@ public final class BeltStore extends EntryStore {
     private final Long2IntOpenHashMap junctions = new Long2IntOpenHashMap();
     /** Splitters and mergers of an old save until the level is known, with the sides that were connected the wrong way. */
     private final Map<Long, Set<Direction>> takenOver = new TreeMap<>();
+    /** From the save until the first tick, see {@link Ways#remember}. */
+    private final List<Ways.Output> closed = new ArrayList<>();
     /** Belts that keep their shape during the current change. */
     private final LongOpenHashSet keeps = new LongOpenHashSet();
     /** What players built since the last tick. */
@@ -74,8 +81,13 @@ public final class BeltStore extends EntryStore {
     private final LongOpenHashSet voids = new LongOpenHashSet();
     /** Those that a signal stops. */
     private final LongOpenHashSet stoppedVoids = new LongOpenHashSet();
+    private final LongOpenHashSet warehouses = new LongOpenHashSet();
+    /** Belts that lead away from a cargo warehouse, with its position. */
+    private final Long2LongOpenHashMap exits = new Long2LongOpenHashMap();
     /** Belts with a sensor. */
     private final Long2ObjectOpenHashMap<CargoSensor> sensors = new Long2ObjectOpenHashMap<>();
+    /** Entries from {@link #adopt} that are not linked yet. */
+    private final LongArrayList adopted = new LongArrayList();
     /** Bottom blocks of lifts waiting to start, stop or turn. They switch when a tray is at the gate. */
     private final LongOpenHashSet changing = new LongOpenHashSet();
     private final BeltLinks.Lookup lookup = new BeltLinks.Lookup() {
@@ -93,6 +105,11 @@ public final class BeltStore extends EntryStore {
         @Override
         public boolean voidAt(long position) {
             return voids.contains(position);
+        }
+
+        @Override
+        public boolean warehouseAt(long position) {
+            return warehouses.contains(position);
         }
 
         @Override
@@ -127,6 +144,7 @@ public final class BeltStore extends EntryStore {
         sync = new BeltSync(manager);
         lifts.defaultReturnValue(BeltLinks.NONE);
         junctions.defaultReturnValue(BeltLinks.NONE);
+        exits.defaultReturnValue(BeltGraph.NOWHERE);
         // filters ignore the stack size
         graph.setKindMask(Parcel.KIND_MASK);
         // resolved per package, the filters are not loaded yet at this point
@@ -174,6 +192,7 @@ public final class BeltStore extends EntryStore {
         boolean known = idAt(pos) >= 0;
         if (!known) {
             removedVoid(pos);
+            WarehouseStore.of(manager).removeAt(pos);
         }
         int id = addEntry(pos);
         if (!known) {
@@ -212,6 +231,7 @@ public final class BeltStore extends EntryStore {
         takeBelt(position);
         // a command or structure sets the new block before the old one goes, or never says that it is gone
         removedVoid(pos);
+        WarehouseStore.of(manager).removeAt(pos);
         int junction = CargoJunctionBlock.packed(state);
         // the sides are worked out below, until then nothing may link to them
         int free = junction;
@@ -326,6 +346,7 @@ public final class BeltStore extends EntryStore {
         long position = pos.asLong();
         takeBelt(position);
         removedCargoJunction(pos);
+        WarehouseStore.of(manager).removeAt(pos);
         if (stopped ? stoppedVoids.add(position) : stoppedVoids.remove(position)) {
             manager.setDirty();
         }
@@ -334,7 +355,7 @@ public final class BeltStore extends EntryStore {
             manager.setDirty();
             junctionChanged(position);
         } else {
-            showVoid(position);
+            showTaker(position);
         }
     }
 
@@ -359,6 +380,68 @@ public final class BeltStore extends EntryStore {
             graph.removeJunction(position);
             manager.setDirty();
             refreshAround(position);
+        }
+    }
+
+    /** Call this for a block that the {@link WarehouseStore} knows already. */
+    void placedWarehouse(BlockPos pos) {
+        long position = pos.asLong();
+        takeBelt(position);
+        removedCargoJunction(pos);
+        removedVoid(pos);
+        if (warehouses.add(position)) {
+            addWarehouse(position);
+            junctionChanged(position);
+        }
+    }
+
+    /** One that is not in the save. It is linked when its chunk is back. */
+    void adoptWarehouse(BlockPos pos) {
+        if (warehouses.add(pos.asLong())) {
+            addWarehouse(pos.asLong());
+            adopted.add(pos.asLong());
+        }
+    }
+
+    /** A junction without outputs, like the cargo void. What it gives comes from the {@link #exits}. */
+    private void addWarehouse(long position) {
+        graph.addJunction(position);
+        graph.setRoom(position, 1);
+        graph.addJunctionTaker(position, position, WarehouseStore.of(manager).taker(position));
+    }
+
+    void removedWarehouse(BlockPos pos) {
+        long position = pos.asLong();
+        if (warehouses.remove(position)) {
+            graph.removeJunctionTaker(position, position);
+            graph.removeJunction(position);
+            refreshAround(position);
+        }
+    }
+
+    /** Whether the belt here starts at a cargo warehouse. Only what is ordered leaves there. */
+    private void refreshExit(long position) {
+        int belt = beltAt(position);
+        long from = belt == BeltLinks.NONE ? BeltGraph.NOWHERE : BeltLinks.from(position, belt);
+        long now = warehouses.contains(from) ? from : BeltGraph.NOWHERE;
+        long before = exits.get(position);
+        if (now == before) {
+            return;
+        }
+        if (now == BeltGraph.NOWHERE) {
+            exits.remove(position);
+            graph.removeFeedPoint(position);
+        } else {
+            exits.put(position, now);
+            if (before == BeltGraph.NOWHERE) {
+                graph.addEdgeFeedPoint(position, 0);
+            }
+        }
+        for (long warehouse : new long[] {before, now}) {
+            if (warehouse != BeltGraph.NOWHERE) {
+                WarehouseStore.of(manager).exitsChanged(warehouse, exits.long2LongEntrySet().stream()
+                        .filter(exit -> exit.getLongValue() == warehouse).mapToLong(Long2LongMap.Entry::getLongKey).toArray());
+            }
         }
     }
 
@@ -391,8 +474,8 @@ public final class BeltStore extends EntryStore {
     private record NewJunction(Direction behind, Direction ahead, boolean onBelt) {
     }
 
-    /** Call this after a player built belts, a lift or a cargo void, not for a change of tier. */
-    void built(BlockPos... at) {
+    /** Call this after a player built belts, a lift, a cargo void or a cargo warehouse, not for a change of tier. */
+    public void built(BlockPos... at) {
         built.add(new Built(Arrays.stream(at).mapToLong(BlockPos::asLong).toArray(), null));
     }
 
@@ -408,7 +491,7 @@ public final class BeltStore extends EntryStore {
             if (lifts.containsKey(position)) {
                 at.add(bottomOf(position));
                 at.add(topOf(position));
-            } else if (idAt(position) >= 0 || junctions.containsKey(position) || voids.contains(position)) {
+            } else if (idAt(position) >= 0 || junctions.containsKey(position) || BeltLinks.takesAll(lookup, position)) {
                 at.add(position);
             }
         }
@@ -576,8 +659,8 @@ public final class BeltStore extends EntryStore {
                     check(beside);
                     linkLift(beside, lifts.get(beside));
                     showLift(beside, lifts.get(beside));
-                } else if (voids.contains(beside)) {
-                    showVoid(beside);
+                } else if (BeltLinks.takesAll(lookup, beside)) {
+                    showTaker(beside);
                 }
             }
         }
@@ -590,7 +673,7 @@ public final class BeltStore extends EntryStore {
         for (Direction side : Direction.Plane.HORIZONTAL) {
             long beside = BlockPos.offset(position, side);
             boolean takes = junctions.containsKey(beside) && JunctionLinks.side(junctions.get(beside), side.getOpposite()) == JunctionLinks.IN
-                    || voids.contains(beside);
+                    || BeltLinks.takesAll(lookup, beside);
             if (JunctionLinks.side(junction, side) == JunctionLinks.OUT && takes) {
                 targets.add(beside);
             }
@@ -819,19 +902,30 @@ public final class BeltStore extends EntryStore {
         return BeltLinks.junctionGivesTo(lookup, beside, side.getOpposite()) ? GateLink.LINKED : GateLink.NONE;
     }
 
-    private void showVoid(long position) {
+    /** What the lamps of a cargo warehouse show at a side. Belts may lead both ways there, a lift only gives. */
+    private CargoJunctionBlock.Side warehouseSide(long position, Direction side) {
+        if (BeltLinks.leads(lookup, position, side) == JunctionLinks.OUT) {
+            return CargoJunctionBlock.Side.OUT;
+        }
+        return voidLink(position, side) == GateLink.LINKED ? CargoJunctionBlock.Side.IN : CargoJunctionBlock.Side.NONE;
+    }
+
+    /** For a cargo void or a cargo warehouse. */
+    private void showTaker(long position) {
         ServerLevel level = manager.level();
         BlockPos pos = BlockPos.of(position);
         if (level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) {
             BlockState state = level.getBlockState(pos);
-            if (state.getBlock() instanceof CargoVoidBlock) {
-                BlockState shown = state;
-                for (Direction side : Direction.Plane.HORIZONTAL) {
+            BlockState shown = state;
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                if (state.getBlock() instanceof CargoVoidBlock) {
                     shown = shown.setValue(CargoVoidBlock.SIDES.get(side), voidLink(position, side));
+                } else if (state.is(ModBlocks.CARGO_WAREHOUSE.get())) {
+                    shown = shown.setValue(WarehouseStore.SIDES.get(side), warehouseSide(position, side));
                 }
-                if (shown != state) {
-                    level.setBlock(pos, shown, Block.UPDATE_CLIENTS);
-                }
+            }
+            if (shown != state) {
+                level.setBlock(pos, shown, Block.UPDATE_CLIENTS);
             }
         }
     }
@@ -966,7 +1060,7 @@ public final class BeltStore extends EntryStore {
             if (state.getBlock() instanceof CargoLiftBlock && state.getValue(CargoLiftBlock.PART) != LiftPart.SINGLE) {
                 LiftPart part = LiftLinks.part(lift);
                 BlockState shown = state.setValue(CargoLiftBlock.PART, part).setValue(CargoLiftBlock.DOWN, LiftLinks.down(lift))
-                        .setValue(CargoLiftBlock.LINK, liftLink(position, lift));
+                        .setValue(CargoLiftBlock.LINK, part == LiftPart.SHAFT ? GateLink.speed(lift) : liftLink(position, lift));
                 if (shown != state) {
                     level.setBlock(pos, shown, Block.UPDATE_CLIENTS);
                 }
@@ -1017,12 +1111,13 @@ public final class BeltStore extends EntryStore {
             showLift(position, lifts.get(position));
             return;
         }
-        if (voids.contains(position)) {
-            showVoid(position);
+        if (BeltLinks.takesAll(lookup, position)) {
+            showTaker(position);
             return;
         }
         int id = idAt(position);
         if (id < 0) {
+            refreshExit(position);
             return;
         }
         int belt = belts[id];
@@ -1046,6 +1141,7 @@ public final class BeltStore extends EntryStore {
         }
         graph.setBelt(position, unlessStanding(BeltLinks.next(lookup, position, belt)), BeltLinks.from(lookup, position, belt), BeltLinks.tier(belt).speed(),
                 BeltLinks.length(belt));
+        refreshExit(position);
         if (reshaped) {
             // the input side changed, so everything pointing at this belt has to relink
             for (Direction side : Direction.Plane.HORIZONTAL) {
@@ -1113,7 +1209,7 @@ public final class BeltStore extends EntryStore {
     /** Drops the sensor if the belt is no longer straight. */
     private BlockState showSensor(BlockPos pos, BlockState belt) {
         if (belt.getValue(BeltBlock.SHAPE) != BeltShape.STRAIGHT) {
-            Block.popResource(manager.level(), pos, new ItemStack(ModItems.CARGO_SENSOR.get()));
+            Block.popResource(manager.level(), pos, new ItemStack(BeltBlock.SENSOR_ITEM));
             return belt.setValue(BeltBlock.PORT, CargoPortSide.NONE).setValue(BeltBlock.UNLINKED, false);
         }
         if (!sensors.containsKey(pos.asLong())) {
@@ -1139,8 +1235,10 @@ public final class BeltStore extends EntryStore {
         for (long junction : inChunk(junctions.keySet(), chunk)) {
             showSides(junction);
         }
-        for (long position : inChunk(voids, chunk)) {
-            showVoid(position);
+        for (LongSet takers : List.of(voids, warehouses)) {
+            for (long position : inChunk(takers, chunk)) {
+                showTaker(position);
+            }
         }
     }
 
@@ -1148,7 +1246,7 @@ public final class BeltStore extends EntryStore {
      * Drops the item where the belt was, the content of a tank is gone. {@link Block#popResource} drops nothing while NeoForge takes back a refused
      * block, and the package would be gone.
      */
-    private void lost(long position, int distance, int cargo) {
+    public void lost(long position, int distance, int cargo) {
         ServerLevel level = manager.level();
         BlockPos at = BlockPos.of(position);
         ItemStack stack = manager.items().stack(cargo);
@@ -1168,8 +1266,10 @@ public final class BeltStore extends EntryStore {
         resetFilters();
         // a lift that starts can make others change
         for (long bottom : changing.toLongArray()) {
-            if (settle(bottom)) {
-                changing.remove(bottom);
+            // settling can bend a belt at the lift, and then the lift needs something else
+            changing.remove(bottom);
+            if (!settle(bottom)) {
+                changing.add(bottom);
             }
         }
         graph.tick();
@@ -1186,10 +1286,117 @@ public final class BeltStore extends EntryStore {
     }
 
     @Override
-    protected void chunkBack(ServerLevel level, long chunk) {
+    protected boolean owns(BlockState state) {
+        Block block = state.getBlock();
+        return block instanceof BeltBlock || block instanceof CargoJunctionBlock || block instanceof CargoLiftBlock || block instanceof CargoVoidBlock;
+    }
+
+    @Override
+    protected void reconcile(ServerLevel level, long chunk) {
+        super.reconcile(level, chunk);
         reconcile(level, chunk, junctions.keySet(), CargoJunctionBlock.class, this::removedCargoJunction);
         reconcile(level, chunk, lifts.keySet(), CargoLiftBlock.class, this::removedLift);
         reconcile(level, chunk, voids, CargoVoidBlock.class, this::removedVoid);
+        for (long position : inChunk(warehouses, chunk)) {
+            // the others are removed by their own store
+            if (WarehouseStore.of(manager).idAt(position) < 0) {
+                removedWarehouse(BlockPos.of(position));
+            }
+        }
+    }
+
+    @Override
+    protected void adopt(Map<BlockPos, BlockState> blocks) {
+        blocks.forEach((pos, state) -> {
+            if (state.getBlock() instanceof CargoLiftBlock && !sameLift(lifts.get(pos.asLong()), CargoLiftBlock.packed(state))) {
+                removedLift(pos);
+            }
+        });
+        blocks.forEach((pos, state) -> {
+            if (adopt(pos, state)) {
+                adopted.add(pos.asLong());
+                manager.setDirty();
+            }
+        });
+    }
+
+    /** Returns false if the entry fits. The curves of belts and the sides of junctions depend on the neighbors, so they may differ. */
+    private boolean adopt(BlockPos pos, BlockState state) {
+        long position = pos.asLong();
+        Block block = state.getBlock();
+        if (block instanceof BeltBlock) {
+            int belt = BeltBlock.packed(state);
+            int known = beltAt(position);
+            if (BeltBlock.hasSensor(state)) {
+                placedSensor(pos, state.getValue(BeltBlock.UNLINKED));
+            }
+            if (known != BeltLinks.NONE && withoutCurve(known) == withoutCurve(belt)) {
+                return false;
+            }
+            int id = addEntry(pos);
+            belts[id] = belt;
+            ends[id] = UNKNOWN;
+            return true;
+        }
+        if (block instanceof CargoJunctionBlock && !junctions.containsKey(position)) {
+            junctions.put(position, CargoJunctionBlock.packed(state));
+            graph.addJunction(position);
+            return true;
+        }
+        if (block instanceof CargoLiftBlock && !lifts.containsKey(position) && CargoLiftBlock.packed(state) != BeltLinks.NONE) {
+            int lift = CargoLiftBlock.packed(state);
+            lifts.put(position, lift);
+            gate(position, LiftLinks.part(lift));
+            return true;
+        }
+        if (block instanceof CargoVoidBlock) {
+            if (state.getValue(CargoVoidBlock.POWERED) ? stoppedVoids.add(position) : stoppedVoids.remove(position)) {
+                manager.setDirty();
+            }
+            if (voids.add(position)) {
+                addVoid(position);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The direction may differ, because a lift can turn while its chunk is not loaded. */
+    private static boolean sameLift(int known, int lift) {
+        if (known == BeltLinks.NONE || lift == BeltLinks.NONE) {
+            return known == lift;
+        }
+        return LiftLinks.port(known) == LiftLinks.port(lift) && LiftLinks.front(known) == LiftLinks.front(lift)
+                && LiftLinks.part(known) == LiftPart.SHAFT == (LiftLinks.part(lift) == LiftPart.SHAFT);
+    }
+
+    private static int withoutCurve(int belt) {
+        return BeltLinks.shape(belt).isCurve() ? BeltLinks.pack(BeltLinks.facing(belt), BeltShape.STRAIGHT, BeltLinks.tier(belt)) : belt;
+    }
+
+    private void linkAdopted() {
+        for (long position : adopted) {
+            if (junctions.containsKey(position)) {
+                int junction = junctions.get(position);
+                for (Direction side : Direction.Plane.HORIZONTAL) {
+                    JunctionLinks.setJoin(lookup, position, side, JunctionLinks.set(junction, side), this::joined);
+                }
+            }
+        }
+        for (long position : adopted) {
+            junctionChanged(position);
+            if (junctions.containsKey(position)) {
+                // also if all sides stay as they are
+                linkGraph(position);
+                showSides(position);
+            }
+        }
+        adopted.clear();
+    }
+
+    @Override
+    protected void chunkBack(ServerLevel level, long chunk) {
+        linkAdopted();
         showChunk(chunk);
         for (long sensor : sensors.keySet().toLongArray()) {
             // a comparator can be two blocks away, behind a solid block
@@ -1240,6 +1447,10 @@ public final class BeltStore extends EntryStore {
         tag.putIntArray("lifts", Arrays.stream(liftCells).mapToInt(lifts::get).toArray());
         tag.putLongArray("voids", voids.toLongArray());
         tag.putLongArray("stopped_voids", stoppedVoids.toLongArray());
+        tag.putLongArray("warehouses", warehouses.toLongArray());
+        List<Ways.Output> closed = Stream.concat(this.closed.stream(), supply().ways().remembered().stream()).toList();
+        tag.putLongArray("closed_junctions", closed.stream().mapToLong(Ways.Output::junction).toArray());
+        tag.putLongArray("closed_sides", closed.stream().mapToLong(Ways.Output::side).toArray());
         long[] sensorCells = sensors.keySet().toLongArray();
         tag.putLongArray("sensor_cells", sensorCells);
         tag.putIntArray("sensors", Arrays.stream(sensorCells).mapToInt(cell -> sensors.get(cell).pack()).toArray());
@@ -1267,7 +1478,11 @@ public final class BeltStore extends EntryStore {
         stoppedVoids.addAll(LongArrayList.wrap(longs(tag, "stopped_voids")));
         loadShredders(tag);
         takeOver(oldOutputs(tag));
-        long[] graphJunctions = LongStream.concat(Arrays.stream(junctions.keySet().toLongArray()), Arrays.stream(voids.toLongArray())).toArray();
+        for (String column : List.of("cargo", "buffer_cargo", "held_cargo")) {
+            manager.items().use(ints(tag, column));
+        }
+        warehouses.addAll(LongArrayList.wrap(longs(tag, "warehouses")));
+        long[] graphJunctions = Stream.of(junctions.keySet(), voids, warehouses).flatMapToLong(LongCollection::longStream).toArray();
         graph.load(new BeltGraph.Saved(longs(tag, "cells"), longs(tag, "next"), longs(tag, "from"), ints(tag, "cargo_cells"),
                 ints(tag, "cargo_distances"), ints(tag, "cargo"), graphJunctions, longs(tag, "filter_splitters"),
                 longs(tag, "filter_outputs"), ints(tag, "filter_cargo"), longs(tag, "buffer_splitters"), ints(tag, "buffer_cargo"),
@@ -1280,6 +1495,11 @@ public final class BeltStore extends EntryStore {
             linkGraph(junction);
         }
         voids.forEach(this::addVoid);
+        long[] closedJunctions = longs(tag, "closed_junctions");
+        long[] closedSides = longs(tag, "closed_sides");
+        for (int row = 0; row < closedJunctions.length; row++) {
+            closed.add(new Ways.Output(closedJunctions[row], closedSides[row]));
+        }
         long[] sensorCells = longs(tag, "sensor_cells");
         int[] savedSensors = ints(tag, "sensors");
         for (int row = 0; row < sensorCells.length; row++) {
@@ -1354,6 +1574,18 @@ public final class BeltStore extends EntryStore {
             manager.setDirty();
         });
         takenOver.clear();
+        warehouses.forEach(this::addWarehouse);
+        for (long warehouse : warehouses.toLongArray()) {
+            for (long at : near(warehouse)) {
+                refreshExit(at);
+            }
+        }
+        closed.forEach(supply().ways()::remember);
+        closed.clear();
+    }
+
+    private Supply supply() {
+        return WarehouseStore.of(manager).supply();
     }
 
     private static long[] longs(CompoundTag tag, String name) {

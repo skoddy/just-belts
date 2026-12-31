@@ -29,7 +29,7 @@ import net.minecraft.world.level.block.state.properties.ChestType;
 public final class FabricPortShots implements FabricClientGameTest {
     private static final int WIDTH = 176;
     private static final int OUTPUT = 228;
-    private static final int INPUT = 129;
+    private static final int INPUT = 228;
 
     @Override
     public void runTest(ClientGameTestContext context) {
@@ -63,6 +63,13 @@ public final class FabricPortShots implements FabricClientGameTest {
             click(context, OUTPUT, 126, 40);
             click(context, OUTPUT, 138, 82);
             check(world, single, 2, true, ItemFilter.of(Items.RAW_IRON), Direction.UP);
+            // three steps up before the server has answered
+            move(context, OUTPUT, 160, 134);
+            for (int turn = 0; turn < 3; turn++) {
+                context.getInput().scroll(1);
+            }
+            context.waitTicks(8);
+            check(world, single, 5, true, ItemFilter.of(Items.RAW_IRON), Direction.UP);
             context.setScreen(() -> null);
 
             open(context, world, start.east(4).south());

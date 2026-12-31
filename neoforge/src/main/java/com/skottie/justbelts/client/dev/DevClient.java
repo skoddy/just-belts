@@ -16,6 +16,9 @@ public final class DevClient {
         if (!DevEnvironment.isActive()) {
             return;
         }
+        NeoForge.EVENT_BUS.addListener(FreezeWatch::onFrame);
+        NeoForge.EVENT_BUS.addListener(FreezeWatch::onClientTick);
+        NeoForge.EVENT_BUS.addListener(FreeMouse::onClientTick);
         NeoForge.EVENT_BUS.addListener(BeltStats::onClientTick);
         NeoForge.EVENT_BUS.addListener(BeltStats::onRenderGui);
         NeoForge.EVENT_BUS.addListener(BeltTrace::onClientTick);

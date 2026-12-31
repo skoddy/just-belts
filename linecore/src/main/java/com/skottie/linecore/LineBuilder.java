@@ -426,6 +426,9 @@ final class LineBuilder {
         List<Line> stillTouched = new ArrayList<>();
         for (Line line : graph.lines) {
             Line old = previous.remove(Start.of(line));
+            if (old != null) {
+                line.keepFront(old);
+            }
             if (old == null) {
                 line.id = graph.nextSegment++;
                 graph.reshaped = true;

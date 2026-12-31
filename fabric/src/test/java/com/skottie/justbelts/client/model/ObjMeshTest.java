@@ -161,7 +161,7 @@ class ObjMeshTest {
             }
             read++;
         }
-        assertEquals(158, read, "the mod's OBJ models");
+        assertEquals(183, read, "the mod's OBJ models");
         assertTrue(problems.isEmpty(), "slots without a texture: " + problems);
     }
 
@@ -182,7 +182,7 @@ class ObjMeshTest {
                 }
             }
         }
-        assertEquals(7, colored.size(), "models with face data: " + colored);
+        assertEquals(0, colored.size(), "models with face data: " + colored);
         FaceData read = FaceData.read(
                 JsonParser.parseString("{\"color\": \"FF808080\", \"light_emission\": 7, \"ambient_occlusion\": false}"));
         assertEquals(new FaceData(0xFF808080, 7, false), read);

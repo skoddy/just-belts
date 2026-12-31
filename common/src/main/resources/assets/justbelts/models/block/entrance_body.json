@@ -6,8 +6,10 @@
   "shade_quads": true,
   "ambientocclusion": false,
   "textures": {
-    "particle": "justbelts:block/entrance_hull",
-    "chamfer": "justbelts:block/entrance_chamfer",
-    "hull": "justbelts:block/entrance_hull"
+    "particle": "justbelts:block/entrance_side_plain",
+    "junction_top": "justbelts:block/junction_top",
+    "lid": "justbelts:block/entrance_lid",
+    "side": "justbelts:block/entrance_side",
+    "slot": "justbelts:block/entrance_slot"
   }
 }

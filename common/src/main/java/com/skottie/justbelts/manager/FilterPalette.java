@@ -17,7 +17,7 @@ public final class FilterPalette {
     public static final int NONE = 0;
 
     private final ItemPalette items;
-    /** {@link ItemFilter#NONE} for filters that could not be loaded. */
+    /** {@link ItemFilter#NONE} for {@link #NONE} and for filters that lost every item, which let nothing through. */
     private final List<ItemFilter> filters = new ArrayList<>();
     private final Object2IntOpenHashMap<ItemFilter> ids = new Object2IntOpenHashMap<>();
 
@@ -54,12 +54,12 @@ public final class FilterPalette {
 
     /** {@link ItemFilter#NONE} for unknown ids. */
     public ItemFilter filter(int id) {
-        return id > 0 && id < filters.size() ? filters.get(id) : ItemFilter.NONE;
+        return works(id) ? filters.get(id) : ItemFilter.NONE;
     }
 
-    /** False for {@link #NONE} and filters that could not be loaded. */
+    /** False for {@link #NONE} and unknown ids. A filter that lost every item still works: it lets nothing through. */
     public boolean works(int id) {
-        return !filter(id).isNone();
+        return id > 0 && id < filters.size();
     }
 
     /** Ignores the stack size. */

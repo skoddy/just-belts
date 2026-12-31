@@ -20,7 +20,7 @@ public final class LiftEndChanges {
         ENDS.add(position);
     }
 
-    static void linked(long position) {
+    public static void linked(long position) {
         JUNCTIONS.add(position);
     }
 

@@ -1,5 +1,8 @@
 package com.skottie.justbelts.manager;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -13,10 +16,8 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 
 import org.jspecify.annotations.Nullable;
 
-import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
-import com.mojang.serialization.Decoder;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -25,11 +26,19 @@ import com.skottie.justbelts.filter.ItemFilter;
 import com.skottie.justbelts.platform.ItemKey;
 import com.skottie.linecore.TimerWheel;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.FileUtil;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.world.level.storage.LevelResource;
 
 /**
  * Belts, lifts, junctions and cargo ports of one level as plain data, independent of chunks. Blocks report
@@ -38,27 +47,9 @@ import net.minecraft.world.level.saveddata.SavedDataType;
  * mod's entry point registers ({@link #stores}).
  */
 public final class BeltManager extends SavedData {
-    /**
-     * Reads one filter and falls back to an empty one if that fails, so a single broken entry does not invalidate the
-     * whole file or shift the ids after it. {@link Codec#orElse} would hide the error, so this is done by hand.
-     */
-    static <F> Codec<F> savedFilter(Codec<F> codec, F fallback) {
-        return Codec.of(codec, new Decoder<>() {
-            @Override
-            public <T> DataResult<Pair<F, T>> decode(DynamicOps<T> ops, T input) {
-                DataResult<Pair<F, T>> result = codec.decode(ops, input);
-                if (result.isSuccess()) {
-                    return result;
-                }
-                JustBelts.LOGGER.error("A filter could not be read and loads as no filter: {}", result.error().map(DataResult.Error::message).orElse(""));
-                return DataResult.success(Pair.of(fallback, input));
-            }
-        });
-    }
-
     /** The first entry is the empty filter. */
     private record SavedFilters(List<ItemFilter> slots) {
-        static final MapCodec<SavedFilters> CODEC = savedFilter(ItemFilter.CODEC, ItemFilter.NONE).listOf()
+        static final MapCodec<SavedFilters> CODEC = ItemFilter.CODEC.listOf()
                 .optionalFieldOf("item_filters", List.of()).xmap(SavedFilters::new, SavedFilters::slots);
 
         static SavedFilters of(FilterPalette palette) {
@@ -73,6 +64,7 @@ public final class BeltManager extends SavedData {
     /** Items that no longer exist become empty but keep their id. */
     public static final Codec<BeltManager> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             ItemKey.CODEC.orElse(ItemKey.EMPTY).listOf().fieldOf("items").forGetter(manager -> manager.items.keys()),
+            Codec.LONG.listOf().optionalFieldOf("destinations", List.of()).forGetter(manager -> manager.items.places()),
             SavedFilters.CODEC.forGetter(manager -> SavedFilters.of(manager.filters)),
             CompoundTag.CODEC.fieldOf("stores").forGetter(BeltManager::saveStores)
     ).apply(instance, BeltManager::load));
@@ -103,8 +95,8 @@ public final class BeltManager extends SavedData {
         filters = new FilterPalette(items);
     }
 
-    private BeltManager(List<ItemKey> savedItems, SavedFilters savedFilters) {
-        items = new ItemPalette(savedItems);
+    private BeltManager(List<ItemKey> savedItems, List<Long> places, SavedFilters savedFilters) {
+        items = new ItemPalette(savedItems, places);
         filters = savedFilters.palette(items);
     }
 
@@ -131,10 +123,10 @@ public final class BeltManager extends SavedData {
      * If a store fails to load, it is logged and stays empty, and its data is kept for the next save. The remaining
      * stores are then loaded again from scratch, because the failed one may already have changed something.
      */
-    private static BeltManager load(List<ItemKey> savedItems, SavedFilters savedFilters, CompoundTag tag) {
+    private static BeltManager load(List<ItemKey> savedItems, List<Long> places, SavedFilters savedFilters, CompoundTag tag) {
         Set<String> broken = new HashSet<>();
         while (true) {
-            BeltManager manager = new BeltManager(savedItems, savedFilters);
+            BeltManager manager = new BeltManager(savedItems, places, savedFilters);
             String failed = manager.loadParts(tag, broken);
             if (failed == null) {
                 return manager;
@@ -163,9 +155,28 @@ public final class BeltManager extends SavedData {
     }
 
     public static BeltManager get(ServerLevel level) {
-        BeltManager manager = level.getDataStorage().computeIfAbsent(TYPE);
+        BeltManager manager = level.getDataStorage().get(TYPE);
+        if (manager == null) {
+            Path data = DimensionType.getStorageFolder(level.dimension(), level.getServer().getWorldPath(LevelResource.ROOT)).resolve("data");
+            keepUnreadable(TYPE.id().withSuffix(".dat").resolveAgainst(data));
+            manager = level.getDataStorage().computeIfAbsent(TYPE);
+        }
         manager.level = level;
         return manager;
+    }
+
+    /** A file that is there but could not be read would be overwritten with the next save. Copies it to a free name beside it. */
+    public static void keepUnreadable(Path file) {
+        if (!Files.exists(file)) {
+            return;
+        }
+        try {
+            Path copy = file.resolveSibling(FileUtil.findAvailableName(file.getParent(), "belts_unreadable", ".dat"));
+            Files.copy(file, copy);
+            JustBelts.LOGGER.error("The belts in {} could not be read and start empty, the file is kept as {}", file, copy.getFileName());
+        } catch (IOException exception) {
+            JustBelts.LOGGER.error("The belts in {} could not be read and start empty, and the file could not be copied", file, exception);
+        }
     }
 
     public ServerLevel level() {
@@ -235,6 +246,10 @@ public final class BeltManager extends SavedData {
     public void advance(ServerLevel level) {
         if (!started) {
             started = true;
+            // a store that could not be read may still hold any item
+            if (unreadable.isEmpty()) {
+                items.forgetUnused();
+            }
             stores.forEach(EntryStore::afterLoad);
         }
         time++;
@@ -244,20 +259,55 @@ public final class BeltManager extends SavedData {
         }
     }
 
-    /** Removes entries whose blocks were removed without an update. */
+    /** Removes entries whose blocks were removed without an update, and adds those of blocks that came without one. */
     private void reconcile(ServerLevel level) {
         Queue<Long> chunks = LOADED_CHUNKS.get(level);
         if (chunks == null) {
             return;
         }
-        for (Long next = chunks.poll(); next != null; next = chunks.poll()) {
-            long chunk = next;
+        List<Long> loaded = new ArrayList<>();
+        // before anything else, because the stores change blocks to what their entries say
+        Map<BlockPos, BlockState> blocks = new LinkedHashMap<>();
+        for (Long chunk = chunks.poll(); chunk != null; chunk = chunks.poll()) {
             ChunkPos pos = ChunkPos.unpack(chunk);
             if (level.hasChunk(pos.x(), pos.z())) {
-                stores.forEach(store -> store.reconcile(level, chunk));
-                stores.forEach(store -> store.chunkBack(level, chunk));
+                loaded.add(chunk);
+                findBlocks(level.getChunk(pos.x(), pos.z()), blocks);
             }
         }
+        if (loaded.isEmpty()) {
+            return;
+        }
+        loaded.forEach(chunk -> stores.forEach(store -> store.reconcile(level, chunk)));
+        stores.forEach(store -> store.adopt(blocks));
+        loaded.forEach(chunk -> stores.forEach(store -> store.chunkBack(level, chunk)));
+    }
+
+    /** Adds all blocks in the chunk that belong to a store. */
+    private void findBlocks(LevelChunk chunk, Map<BlockPos, BlockState> found) {
+        for (int index = 0; index < chunk.getSectionsCount(); index++) {
+            LevelChunkSection section = chunk.getSection(index);
+            // only looks at the kinds of blocks in the section
+            if (!section.maybeHas(this::isOwned)) {
+                continue;
+            }
+            BlockPos corner = chunk.getPos().getBlockAt(0, SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(index)), 0);
+            for (BlockPos in : BlockPos.betweenClosed(0, 0, 0, 15, 15, 15)) {
+                BlockState state = section.getBlockState(in.getX(), in.getY(), in.getZ());
+                if (isOwned(state)) {
+                    found.put(corner.offset(in), state);
+                }
+            }
+        }
+    }
+
+    private boolean isOwned(BlockState state) {
+        for (EntryStore store : stores) {
+            if (store.owns(state)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private CompoundTag saveStores() {

@@ -3,7 +3,7 @@ package com.skottie.justbelts.conveyor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
-/** Packs a block of a working lift into an int: part, direction, port side, open side, tier and running state. */
+/** Packs a block of a working lift into an int: part, direction, port side, side of the bottom port, tier and running state. */
 public final class LiftLinks {
     private LiftLinks() {
     }
@@ -29,7 +29,7 @@ public final class LiftLinks {
         return part(lift) == LiftPart.OUTLET ? port(lift) : port(lift).getOpposite();
     }
 
-    /** Open side of the shaft. */
+    /** Side of the lift's bottom port. Packages in the shaft are turned to it. */
     public static Direction front(int lift) {
         return Direction.from2DDataValue(lift >> 5 & 3);
     }

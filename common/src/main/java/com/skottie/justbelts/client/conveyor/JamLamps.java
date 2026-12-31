@@ -16,6 +16,7 @@ import com.skottie.justbelts.client.render.CameraView;
 import com.skottie.justbelts.conveyor.BeltInput;
 import com.skottie.justbelts.conveyor.BeltLinks;
 import com.skottie.justbelts.conveyor.BeltRoute;
+import com.skottie.justbelts.conveyor.CargoJunctionBlock;
 import com.skottie.linecore.BeltReplica;
 
 import net.minecraft.client.Minecraft;
@@ -30,6 +31,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -44,6 +46,8 @@ public final class JamLamps {
     private static final int JAMMED_AFTER = 40;
     /** Same as for packages. */
     private static final double DRAW_DISTANCE = 48;
+    /** Drawn this much closer to the camera, or what lies under it would show through from afar or under shaders. */
+    static final float CLOSER = 1 - 1 / 2048F;
     private static final Identifier ENTRANCE = JustBelts.id("block/entrance_lamp_jam");
     private static final Identifier PORT = JustBelts.id("block/cargo_port_lamp_jam");
     /** Standalone models, facing north. Registered by the client entry point. */
@@ -72,8 +76,8 @@ public final class JamLamps {
             return;
         }
         Vec3 camera = levelState.cameraRenderState.pos;
-        if (ClientBelts.clock() != workedOut) {
-            workedOut = ClientBelts.clock();
+        if (ClientBelts.playback().clock() != workedOut) {
+            workedOut = ClientBelts.playback().clock();
             findJammed(level, camera);
         }
         if (!JAMMED.isEmpty()) {
@@ -88,13 +92,19 @@ public final class JamLamps {
         }
     }
 
+    /** The red lamps of a side that is connected the wrong way stay red. */
+    private static boolean blinks(ClientLevel level, BeltInput input) {
+        BlockState state = level.getBlockState(input.pos());
+        return state.getBlock() instanceof CargoJunctionBlock && CargoJunctionBlock.wrong(state, input.side());
+    }
+
     private static void findJammed(ClientLevel level, Vec3 camera) {
         JAMMED.clear();
         BeltLinks.Lookup belts = BeltRoute.lookup(level);
         ClientBelts.replica().forEachJam(JAMMED_AFTER, last -> BeltLinks.after(belts, last), last -> {
             BlockPos end = BlockPos.of(last);
             BeltInput input = end.distToCenterSqr(camera) > DRAW_DISTANCE * DRAW_DISTANCE ? null : BeltInput.after(level, end);
-            if (input != null) {
+            if (input != null && !blinks(level, input)) {
                 JAMMED.add(input);
             }
         });
@@ -117,11 +127,12 @@ public final class JamLamps {
             // not culled by any side
             List<BakedQuad> quads = model.getQuads(null);
             poses.pushPose();
+            poses.scale(CLOSER, CLOSER, CLOSER);
             poses.translate(lamp.x() + 0.5F, lamp.y(), lamp.z() + 0.5F);
             poses.mulPose(rotation.rotationY((float) Math.toRadians(lamp.yaw())));
             poses.translate(-0.5F, 0, -0.5F);
             // same render type as the lamps in the chunk, full bright
-            collector.submitCustomGeometry(poses, RenderTypes.cutoutMovingBlock(), (pose, buffer) -> {
+            collector.submitCustomGeometry(poses, RenderTypes.translucentMovingBlock(), (pose, buffer) -> {
                 QuadInstance instance = new QuadInstance();
                 instance.setLightCoords(LightCoordsUtil.FULL_BRIGHT);
                 instance.setOverlayCoords(OverlayTexture.NO_OVERLAY);

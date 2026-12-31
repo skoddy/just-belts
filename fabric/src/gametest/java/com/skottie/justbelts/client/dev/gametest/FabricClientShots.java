@@ -48,7 +48,7 @@ public final class FabricClientShots implements FabricClientGameTest {
     private static final int FILTER_SPLITTER = 4;
     private static final int SPLITTER = 7;
     private static final int TARGET_STORE = 11;
-    private static final List<Supplier<? extends Item>> TOOLTIPS = List.of(ModItems.CARGO_JUNCTION, ModItems.CARGO_VOID, ModItems.CARGO_SENSOR, ModItems.CARGO_PORT,
+    private static final List<Supplier<? extends Item>> TOOLTIPS = List.of(ModItems.CARGO_JUNCTION, ModItems.CARGO_VOID, ModItems.CARGO_WAREHOUSE, ModItems.CARGO_PORT,
             ModItems.CARGO_LIFT, ModItems.SIMPLE_BELT, ModItems.SWIFT_BELT, ModItems.RAPID_BELT, ModItems.LIGHTSPEED_BELT);
 
     @Override

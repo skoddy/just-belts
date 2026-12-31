@@ -7,6 +7,7 @@
     "justbelts:cargo_junction",
     "justbelts:cargo_void",
     "justbelts:cargo_lift",
+    "justbelts:cargo_warehouse",
     "justbelts:cargo_port"
   ]
 }
