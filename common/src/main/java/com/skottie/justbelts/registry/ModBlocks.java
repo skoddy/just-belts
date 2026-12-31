@@ -9,6 +9,7 @@ import com.skottie.justbelts.conveyor.CargoJunctionBlock;
 import com.skottie.justbelts.conveyor.CargoLiftBlock;
 import com.skottie.justbelts.conveyor.CargoVoidBlock;
 import com.skottie.justbelts.port.CargoPortBlock;
+import com.skottie.justbelts.warehouse.CargoWarehouseBlock;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -22,17 +23,15 @@ import net.minecraft.world.level.material.PushReaction;
 public final class ModBlocks {
     public static final Registrar<Block> BLOCKS = Registrar.of(Registries.BLOCK);
 
-    public static final RegistryEntry<Block, BeltBlock> SIMPLE_BELT =
-            registerBlock("simple_belt", properties -> new BeltBlock(properties, BeltTier.SIMPLE));
-    public static final RegistryEntry<Block, BeltBlock> SWIFT_BELT =
-            registerBlock("swift_belt", properties -> new BeltBlock(properties, BeltTier.SWIFT));
-    public static final RegistryEntry<Block, BeltBlock> RAPID_BELT =
-            registerBlock("rapid_belt", properties -> new BeltBlock(properties, BeltTier.RAPID));
-    public static final RegistryEntry<Block, BeltBlock> LIGHTSPEED_BELT =
-            registerBlock("lightspeed_belt", properties -> new BeltBlock(properties, BeltTier.LIGHTSPEED));
+    public static final RegistryEntry<Block, BeltBlock> SIMPLE_BELT = registerBelt("simple_belt", BeltTier.SIMPLE);
+    public static final RegistryEntry<Block, BeltBlock> SWIFT_BELT = registerBelt("swift_belt", BeltTier.SWIFT);
+    public static final RegistryEntry<Block, BeltBlock> RAPID_BELT = registerBelt("rapid_belt", BeltTier.RAPID);
+    public static final RegistryEntry<Block, BeltBlock> LIGHTSPEED_BELT = registerBelt("lightspeed_belt", BeltTier.LIGHTSPEED);
     public static final RegistryEntry<Block, CargoJunctionBlock> CARGO_JUNCTION = registerBlock("cargo_junction", CargoJunctionBlock::new);
     public static final RegistryEntry<Block, CargoVoidBlock> CARGO_VOID = registerBlock("cargo_void", CargoVoidBlock::new);
     public static final RegistryEntry<Block, CargoLiftBlock> CARGO_LIFT = registerBlock("cargo_lift", CargoLiftBlock::new);
+
+    public static final RegistryEntry<Block, CargoWarehouseBlock> CARGO_WAREHOUSE = registerBlock("cargo_warehouse", CargoWarehouseBlock::new);
 
     public static final RegistryEntry<Block, CargoPortBlock> CARGO_PORT = registerBlock("cargo_port", CargoPortBlock::new);
 
@@ -47,6 +46,10 @@ public final class ModBlocks {
     }
 
     private ModBlocks() {
+    }
+
+    private static RegistryEntry<Block, BeltBlock> registerBelt(String name, BeltTier tier) {
+        return registerBlock(name, properties -> new BeltBlock(properties, tier));
     }
 
     private static <B extends Block> RegistryEntry<Block, B> registerBlock(String name, Function<BlockBehaviour.Properties, ? extends B> factory) {

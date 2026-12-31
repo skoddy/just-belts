@@ -6,10 +6,9 @@
   "ambientocclusion": false,
   "textures": {
     "particle": "justbelts:block/belt_rail_end",
+    "bars": "justbelts:block/belt_underside_slim",
     "end": "justbelts:block/belt_rail_end",
     "glow": "justbelts:block/belt_rail_glow",
-    "marks": "justbelts:block/belt_rail_marks",
-    "side": "justbelts:block/belt_rail_side",
-    "under": "justbelts:block/belt_underside"
+    "rail_plain": "justbelts:block/belt_rail_slim_plain"
   }
 }

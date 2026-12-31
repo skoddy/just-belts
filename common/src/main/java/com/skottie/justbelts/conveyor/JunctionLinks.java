@@ -140,6 +140,12 @@ public final class JunctionLinks {
         return 1;
     }
 
+    /** Whether all four sides lead in, or all lead away: nothing can pass, and there is no side left to change that. */
+    static boolean oneWay(int junction) {
+        int way = side(junction, Direction.NORTH);
+        return way != FREE && Direction.Plane.HORIZONTAL.stream().allMatch(side -> side(junction, side) == way);
+    }
+
     /** Filters only count where a package has a choice: with at least two sides that are not inputs, and not in a crossing. */
     public static boolean filtering(int junction) {
         int inputs = 0;
@@ -155,7 +161,7 @@ public final class JunctionLinks {
     }
 
     /**
-     * What stands at a side: {@code way} for a belt or cargo void, otherwise another junction and its side.
+     * What stands at a side: {@code way} for a belt, cargo void or warehouse, otherwise another junction and its side.
      * @param at    its position
      * @param lifts the near end of each lift it was found through
      */
@@ -184,7 +190,7 @@ public final class JunctionLinks {
             if (belts.junctionAt(beside) != BeltLinks.NONE) {
                 return beside == start ? Found.NOTHING : new Found(FREE, beside, side.getOpposite(), passed);
             }
-            if (belts.voidAt(beside)) {
+            if (BeltLinks.takesAll(belts, beside)) {
                 return new Found(OUT, beside, null, passed);
             }
             int other = belts.liftAt(beside);

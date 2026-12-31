@@ -6,15 +6,15 @@
   "shade_quads": true,
   "ambientocclusion": false,
   "textures": {
-    "particle": "justbelts:block/entrance_frame",
-    "chamfer": "justbelts:block/entrance_chamfer",
-    "dark": "justbelts:block/entrance_dark",
-    "frame": "justbelts:block/entrance_frame",
-    "glass_in": "justbelts:block/entrance_glass_in",
-    "glass_out": "justbelts:block/entrance_glass_out",
-    "hull": "justbelts:block/entrance_hull",
+    "particle": "justbelts:block/entrance_side_plain",
+    "inside": "justbelts:block/entrance_inside",
     "lamp_in": "justbelts:block/entrance_lamp_in",
+    "lamp_none": "justbelts:block/entrance_lamp_none",
     "lamp_out": "justbelts:block/entrance_lamp_out",
-    "strip": "justbelts:block/gate_strip"
+    "side": "justbelts:block/entrance_side",
+    "strip_cross": "justbelts:block/gate_strip_cross",
+    "strip_equal": "justbelts:block/gate_strip_equal",
+    "strip_one": "justbelts:block/gate_strip_one",
+    "strip_two": "justbelts:block/gate_strip_two"
   }
 }

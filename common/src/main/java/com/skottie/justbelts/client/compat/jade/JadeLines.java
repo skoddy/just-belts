@@ -7,11 +7,15 @@ import com.skottie.justbelts.compat.jade.JadeData;
 import com.skottie.justbelts.compat.jade.JadeTexts;
 import com.skottie.justbelts.conveyor.BeltBlock;
 import com.skottie.justbelts.conveyor.CargoJunctionBlock;
+import com.skottie.justbelts.client.filter.ItemCounts;
+import com.skottie.justbelts.filter.FilterKeys;
 import com.skottie.justbelts.platform.ItemKey;
 import com.skottie.justbelts.platform.TankContent;
 import com.skottie.justbelts.port.CargoPortBlock;
 import com.skottie.justbelts.registry.ModBlocks;
 import com.skottie.justbelts.registry.ModItems;
+import com.skottie.justbelts.warehouse.CargoWarehouseBlock;
+import com.skottie.linecore.Stock;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -36,6 +40,7 @@ public final class JadeLines {
         registration.registerBlockComponent(Port.INSTANCE, CargoPortBlock.class);
         registration.registerBlockComponent(Junction.INSTANCE, CargoJunctionBlock.class);
         registration.registerBlockComponent(Belt.INSTANCE, BeltBlock.class);
+        registration.registerBlockComponent(Warehouse.INSTANCE, CargoWarehouseBlock.class);
         registration.registerBlockComponent(PortOnBelt.INSTANCE, BeltBlock.class);
         registration.registerBlockIcon(PortOnBelt.INSTANCE, BeltBlock.class);
     }
@@ -151,6 +156,26 @@ public final class JadeLines {
         @Override
         public Identifier getUid() {
             return JadeData.BELT;
+        }
+    }
+
+    enum Warehouse implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+            JadeData.WarehouseProvider.INSTANCE.decodeFromData(accessor).ifPresent(data -> {
+                line(tooltip, FilterKeys.key("warehouse.used"), value(Component.literal(ItemCounts.exact(data.used()))), ItemCounts.exact(Stock.STACKS));
+                data.most().forEach(goods -> line(tooltip, JadeTexts.COUNT, ItemCounts.exact(goods.count()), itemName(goods.item())));
+                if (data.more() > 0) {
+                    line(tooltip, "item.container.more_items", data.more());
+                }
+            });
+        }
+
+        @Override
+        public Identifier getUid() {
+            return JadeData.WAREHOUSE;
         }
     }
 }

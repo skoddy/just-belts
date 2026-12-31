@@ -14,12 +14,14 @@ import com.skottie.justbelts.conveyor.BeltShape;
 import com.skottie.justbelts.conveyor.BeltStore;
 import com.skottie.justbelts.conveyor.BeltTier;
 import com.skottie.justbelts.conveyor.CargoJunctionBlock;
+import com.skottie.justbelts.conveyor.WarehouseStore;
 import com.skottie.justbelts.manager.BeltManager;
 import com.skottie.justbelts.platform.FabricItemStores;
 import com.skottie.justbelts.platform.ItemKey;
 import com.skottie.justbelts.platform.ItemStore;
 import com.skottie.justbelts.platform.TankContent;
 import com.skottie.justbelts.platform.Tanks;
+import com.skottie.justbelts.platform.WarehouseContent;
 import com.skottie.justbelts.port.CargoPortBlock;
 import com.skottie.justbelts.port.CargoPortSide;
 import com.skottie.justbelts.port.PortRole;
@@ -55,8 +57,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
@@ -231,6 +235,54 @@ public final class FabricSmokeTests {
             helper.assertValueEqual(count(helper, target), 16, "everything arrived");
             helper.assertValueEqual(count(helper, source), 0, "the source is empty");
         });
+    }
+
+    /** A warehouse supplies a furnace from above and at its side, through one port. */
+    @GameTest(structure = AREA, maxTicks = 500)
+    public void warehouseSuppliesAFurnace(GameTestHelper helper) {
+        BlockPos warehouse = new BlockPos(1, 1, 4);
+        BlockPos furnace = warehouse.east(5);
+        helper.setBlock(warehouse, ModBlocks.CARGO_WAREHOUSE.get());
+        helper.setBlock(furnace, Blocks.FURNACE);
+        BlockState belt = ModBlocks.SIMPLE_BELT.get().defaultBlockState().setValue(BeltBlock.FACING, Direction.EAST);
+        for (int step = 1; step <= 3; step++) {
+            helper.setBlock(warehouse.east(step), belt);
+        }
+        helper.setBlock(furnace.west(), belt.setValue(BeltBlock.PORT, CargoPortSide.towards(Direction.EAST)));
+        BeltManager manager = BeltManager.get(helper.getLevel());
+        PortStore ports = PortStore.of(manager);
+        BlockPos port = helper.absolutePos(furnace.west());
+        ports.setOnDemand(port, true);
+        List<Item> ordered = List.of(Items.RAW_IRON, Items.COAL);
+        // the side has to be found although something else is in the slot
+        Container busy = (Container) helper.getLevel().getBlockEntity(helper.absolutePos(furnace));
+        busy.setItem(0, new ItemStack(Items.RAW_GOLD));
+        for (int slot = 0; slot < ordered.size(); slot++) {
+            ItemKey key = ItemKey.of(ordered.get(slot));
+            WarehouseStore.of(manager).putBack(helper.absolutePos(warehouse), manager.items().idOf(key), 100);
+            helper.assertTrue(ports.setOrder(port, slot, key) && ports.setOrderAmount(port, slot, 8), "it orders " + key);
+        }
+        busy.setItem(0, ItemStack.EMPTY);
+        helper.succeedWhen(() -> {
+            Container inside = (Container) helper.getLevel().getBlockEntity(helper.absolutePos(furnace));
+            helper.assertTrue(inside.getItem(0).is(Items.RAW_IRON) && inside.getItem(1).is(Items.COAL), "ore above and coal at the side");
+            helper.assertTrue(inside.getItem(2).is(Items.IRON_INGOT), "it smelts");
+        });
+    }
+
+    /** A block with content drops one item that has all of it. */
+    @GameTest(structure = AREA)
+    public void warehouseKeepsItsContent(GameTestHelper helper) {
+        BlockPos at = new BlockPos(4, 1, 4);
+        helper.setBlock(at, ModBlocks.CARGO_WAREHOUSE.get());
+        BeltManager manager = BeltManager.get(helper.getLevel());
+        WarehouseStore.of(manager).putBack(helper.absolutePos(at), manager.items().idOf(ItemKey.of(Items.COAL)), 5000);
+        helper.getLevel().destroyBlock(helper.absolutePos(at), true);
+        List<ItemEntity> dropped = helper.getEntities(EntityType.ITEM);
+        helper.assertValueEqual(dropped.size(), 1, "items on the ground");
+        WarehouseContent content = dropped.getFirst().getItem().get(ModDataComponents.WAREHOUSE_CONTENT.get());
+        helper.assertTrue(content != null && content.entries().equals(List.of(new WarehouseContent.Entry(ItemKey.of(Items.COAL), 5000))), "its content, got " + content);
+        helper.succeed();
     }
 
     /** Storages without slots list each item once and extract from anywhere. */

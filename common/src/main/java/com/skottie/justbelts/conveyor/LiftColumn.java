@@ -74,6 +74,10 @@ final class LiftColumn {
             LiftPart part = bottom.equals(top) ? LiftPart.SINGLE : at.equals(bottom) ? LiftPart.bottom(down) : at.equals(top) ? LiftPart.top(down) : LiftPart.SHAFT;
             BlockState set = state.setValue(CargoLiftBlock.PART, part).setValue(CargoLiftBlock.DOWN, part != LiftPart.SINGLE && down)
                     .setValue(CargoLiftBlock.FACING, front);
+            if (part != state.getValue(CargoLiftBlock.PART)) {
+                // an end's link means nothing in the shaft and the other way round, the store sets the new one
+                set = set.setValue(CargoLiftBlock.LINK, GateLink.NONE);
+            }
             if (set != state) {
                 level.setBlock(at, set, Block.UPDATE_ALL);
             }
@@ -82,7 +86,7 @@ final class LiftColumn {
 
     /**
      * Splits the lift after a block was removed. Remaining single blocks keep their port. A new bottom end puts its
-     * port on the open side, so the lift does not have to turn.
+     * port on the side of the old one.
      */
     static void split(Level level, BlockPos pos, BlockState state) {
         if (state.getValue(CargoLiftBlock.PART) == LiftPart.SINGLE) {

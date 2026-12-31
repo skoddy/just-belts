@@ -1,10 +1,10 @@
 package com.skottie.justbelts.client.tooltip;
 
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 
 /** Tooltip components for item tooltips: icons, values and a key cap. The text is gray as in the game's own descriptions. */
@@ -53,6 +53,37 @@ public final class TooltipParts {
         @Override
         public void extractImage(Font font, int x, int y, int w, int h, GuiGraphicsExtractor graphics) {
             graphics.text(font, text, x, y, GRAY, true);
+        }
+
+        @Override
+        public String describe() {
+            return text.getString();
+        }
+    }
+
+    /** A sentence, over several lines if it is long. */
+    public record Sentence(Component text) implements ClientTooltipComponent, Described {
+        private static final int WIDEST = 200;
+        private static final int LINE = 10;
+        private static final int ABOVE = 2;
+
+        @Override
+        public int getHeight(Font font) {
+            return ABOVE + LINE * font.split(text, WIDEST).size();
+        }
+
+        @Override
+        public int getWidth(Font font) {
+            return font.split(text, WIDEST).stream().mapToInt(font::width).max().orElse(0);
+        }
+
+        @Override
+        public void extractImage(Font font, int x, int y, int w, int h, GuiGraphicsExtractor graphics) {
+            int top = y + ABOVE;
+            for (FormattedCharSequence line : font.split(text, WIDEST)) {
+                graphics.text(font, line, x, top, GRAY, true);
+                top += LINE;
+            }
         }
 
         @Override
@@ -115,11 +146,11 @@ public final class TooltipParts {
     }
 
     /** A key as a cap and what it does. */
-    public record KeyHint(KeyMapping key, Component effect) implements ClientTooltipComponent, Described {
+    public record KeyHint(Component key, Component effect) implements ClientTooltipComponent, Described {
         private static final int CAP_HEIGHT = 12;
 
         private int capWidth(Font font) {
-            return font.width(key.getTranslatedKeyMessage()) + 6;
+            return font.width(key) + 6;
         }
 
         /** Behind the cap, but in line with the text of the other rows if there is room. */
@@ -143,13 +174,13 @@ public final class TooltipParts {
             graphics.fill(x, y, x + width, y + CAP_HEIGHT, 0xFF8A8A8A);
             graphics.fill(x + 1, y + 1, x + width - 1, y + CAP_HEIGHT - 2, 0xFF2A2C30);
             graphics.fill(x + 1, y + CAP_HEIGHT - 2, x + width - 1, y + CAP_HEIGHT - 1, 0xFF55585E);
-            graphics.text(font, key.getTranslatedKeyMessage(), x + 3, y + 2, WHITE, false);
+            graphics.text(font, key, x + 3, y + 2, WHITE, false);
             graphics.text(font, effect, x + textX(font), y + 2, GRAY, true);
         }
 
         @Override
         public String describe() {
-            return key.getTranslatedKeyMessage().getString() + ": " + effect.getString();
+            return key.getString() + ": " + effect.getString();
         }
     }
 }

@@ -2,6 +2,7 @@ package com.skottie.justbelts.dev.gametest;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -53,6 +54,7 @@ final class CompatTests {
     private static final Set<BlockPos> DENIED = ConcurrentHashMap.newKeySet();
 
     static void register() {
+        ModGameTests.add("warehouse_refused_by_a_claim_neither_loses_nor_doubles", AREA, 20, CompatTests::warehouse);
         ModGameTests.add("compat_pickaxe_mines_every_block", 5, CompatTests::pickaxe);
         ModGameTests.add("compat_block_tags", 5, CompatTests::blockTags);
         ModGameTests.add("compat_no_piston_moves_a_block", AREA, 20, CompatTests::piston);
@@ -100,6 +102,31 @@ final class CompatTests {
         return stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false)));
     }
 
+    /** The content is back in the hand and nowhere else. */
+    private static void warehouse(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        BlockPos at = new BlockPos(4, 1, 4);
+        ItemStack held = WarehouseTests.filled(Map.of(Items.IRON_INGOT, 5000L));
+        ItemStack before = held.copy();
+        DENIED.add(helper.absolutePos(at));
+        try {
+            helper.assertFalse(click(helper, player, held, at).consumesAction(), "it is refused");
+        } finally {
+            DENIED.remove(helper.absolutePos(at));
+        }
+        helper.assertTrue(ItemStack.matches(held, before), "it is kept with its content");
+        helper.runAfterDelay(3, () -> {
+            helper.assertBlockPresent(Blocks.AIR, at);
+            helper.assertItemEntityNotPresent(ModItems.CARGO_WAREHOUSE.get(), at, 5);
+            helper.assertTrue(click(helper, player, held, at).consumesAction(), "it is set");
+        });
+        helper.runAfterDelay(6, () -> {
+            helper.assertValueEqual(WarehouseTests.content(helper, at), Map.of(Items.IRON_INGOT, 5000L), "the content");
+            helper.assertTrue(held.isEmpty(), "it is used up");
+            helper.succeed();
+        });
+    }
+
     /** Neither set nor replaced, and nothing drops. */
     private static void sensor(GameTestHelper helper) {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
@@ -115,8 +142,15 @@ final class CompatTests {
                 helper.assertFalse(click(helper, player, stack, at).consumesAction(), item + " is refused");
                 helper.assertValueEqual(helper.getBlockState(at), before, "the belt stays");
                 helper.assertValueEqual(stack.getCount(), 2, "nothing used up");
-                helper.assertItemEntityNotPresent(ModItems.CARGO_SENSOR.get(), at, 2);
+                helper.assertItemEntityNotPresent(Items.REDSTONE, at, 2);
             }
+            helper.setBlock(at, belt);
+            ItemStack dust = new ItemStack(Items.REDSTONE, 2);
+            BlockPos clicked = helper.absolutePos(at);
+            belt.useItemOn(dust, helper.getLevel(), player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(clicked), Direction.UP, clicked, false));
+            helper.assertValueEqual(helper.getBlockState(at), belt, "dust makes no sensor");
+            helper.assertValueEqual(dust.getCount(), 2, "no dust used up");
+            helper.setBlock(at, withSensor);
             helper.setBlock(at.east(), Blocks.CHEST);
             ItemStack ports = new ItemStack(ModItems.CARGO_PORT.get(), 2);
             player.setItemInHand(InteractionHand.MAIN_HAND, ports);
@@ -124,7 +158,7 @@ final class CompatTests {
             helper.assertFalse(ports.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
                     new BlockHitResult(Vec3.atCenterOf(chest), Direction.WEST, chest, false))).consumesAction(), "a port is refused");
             helper.assertValueEqual(helper.getBlockState(at), withSensor, "the sensor stays");
-            helper.assertItemEntityNotPresent(ModItems.CARGO_SENSOR.get(), at, 2);
+            helper.assertItemEntityNotPresent(Items.REDSTONE, at, 2);
         } finally {
             DENIED.remove(helper.absolutePos(at));
         }

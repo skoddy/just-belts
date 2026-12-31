@@ -62,6 +62,9 @@ neoForge {
                 programArguments.addAll '--width', width, '--height', height
             }
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            // Runs that take pictures by themselves leave the mouse alone, -PfreeMouse=true or false decides it for any run
+            def pictures = ['viewShot', 'itemShot', 'breakShot', 'jadeShot', 'guiShot', 'structureTour'].any { providers.gradleProperty(it).present }
+            systemProperty 'justbelts.dev.freeMouse', providers.gradleProperty('freeMouse').orElse(pictures.toString()).get()
             systemProperty 'justbelts.dev.beltTrace', providers.gradleProperty('beltTrace').orElse('0').get()
             systemProperty 'justbelts.dev.beltTraceOf', providers.gradleProperty('beltTraceOf').orElse('belt_loop').get()
             systemProperty 'justbelts.dev.beltTraceAfter', providers.gradleProperty('beltTraceAfter').orElse('400').get()

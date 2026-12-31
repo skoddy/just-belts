@@ -1,10 +1,14 @@
 package com.skottie.justbelts.client.conveyor;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -28,8 +32,20 @@ class BeltSurfaceTest {
     }
 
     @Test
+    void texturesBlendInAsManySteps() throws IOException {
+        for (String tier : TIERS) {
+            for (String name : List.of(tier, tier + "_reverse")) {
+                try (InputStream file = BeltSurface.class.getResourceAsStream("/assets/justbelts/textures/block/" + name + ".png.mcmeta")) {
+                    String animation = new String(file.readAllBytes(), StandardCharsets.UTF_8).replaceAll("\\s", "");
+                    assertEquals("{\"animation\":{\"interpolate\":true,\"frametime\":" + BeltSurface.BLENDS + "}}", animation, name);
+                }
+            }
+        }
+    }
+
+    @Test
     void otherSpritesDoNotGlide() {
-        assertNull(BeltSurface.glideOf("block/belt_rail_glow"));
+        assertNull(BeltSurface.glideOf("block/belt_rail_marks"));
         assertNull(BeltSurface.glideOf("block/stone"));
     }
 }

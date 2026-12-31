@@ -114,7 +114,7 @@ public final class BeltTrace {
             putOnBelt(minecraft);
         }
         if (recording) {
-            mark("T", ClientBelts.clock());
+            mark("T", ClientBelts.playback().clock());
             if (RIDE) {
                 LINES.append(String.format(Locale.ROOT, "W,%d,%.5f,%.5f,%.5f%n", System.nanoTime(), minecraft.player.getX(), minecraft.player.getY(),
                         minecraft.player.getZ()));

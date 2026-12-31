@@ -6,24 +6,30 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import com.skottie.justbelts.dev.TestStructures;
 import com.skottie.justbelts.filter.ItemFilter;
 import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.common.Parcel;
 import com.skottie.justbelts.conveyor.BeltEnd;
+import com.skottie.justbelts.conveyor.BeltItem;
+import com.skottie.justbelts.conveyor.BeltLinks;
 import com.skottie.justbelts.conveyor.BeltRoute;
 import com.skottie.justbelts.conveyor.BeltShape;
 import com.skottie.justbelts.conveyor.BeltBlock;
 import com.skottie.justbelts.manager.BeltManager;
 import com.skottie.justbelts.manager.ItemPalette;
 import com.skottie.justbelts.platform.ItemKey;
+import com.skottie.justbelts.port.AmountStep;
 import com.skottie.justbelts.port.CargoPortSide;
 import com.skottie.justbelts.port.CargoPortBlock;
+import com.skottie.justbelts.port.CargoPortItem;
 import com.skottie.justbelts.port.CargoPortMenu;
 import com.skottie.justbelts.port.PortRole;
 import com.skottie.justbelts.port.PortSides;
 import com.skottie.justbelts.port.PortStore;
 import com.skottie.justbelts.registry.ModBlocks;
 import com.skottie.justbelts.registry.ModItems;
+import com.skottie.linecore.BeltGraph;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.core.component.DataComponents;
@@ -33,6 +39,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.Direction;
@@ -42,11 +49,17 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.ServerExplosion;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 /** Cargo ports between a belt and an item store. */
@@ -82,7 +95,10 @@ final class PortTests {
         ModGameTests.add("port_access_freed_face_waits_to_be_chosen", AREA, 300, PortTests::freedFaceIsNotTaken);
         ModGameTests.add("port_input_waits_for_room_in_its_store", AREA, 600, PortTests::waitsForRoom);
         ModGameTests.add("port_gate_starts_a_belt_route", AREA, 5, PortTests::routeAtTheGate);
-        ModGameTests.add("port_route_curves_out_of_the_port", AREA, 5, PortTests::curveOutOfThePort);
+        ModGameTests.add("port_route_never_turns_in_the_port", AREA, 5, PortTests::noCurveInThePort);
+        ModGameTests.add("port_belt_never_becomes_a_curve", AREA, 5, PortTests::beltStaysStraight);
+        ModGameTests.add("port_on_a_curve_from_an_older_world_stays", AREA, 5, PortTests::oldCurveStays);
+        ModGameTests.add("cargo_port_is_not_set_onto_a_curve", AREA, 5, PortTests::notOntoACurve);
         ModGameTests.add("port_route_climbs_out_of_the_port", AREA, 5, PortTests::climbOutOfThePort);
         ModGameTests.add("port_take_count_makes_packages_of_that_many", AREA, 300, PortTests::takeCount);
         ModGameTests.add("port_package_holds_no_more_than_its_item_stacks_to", AREA, 300, PortTests::takeCountOfSmallStacks);
@@ -90,14 +106,22 @@ final class PortTests {
         ModGameTests.add("port_taking_exactly_takes_one_kind_at_a_time", AREA, 300, PortTests::exactByKind);
         ModGameTests.add("port_taking_exactly_holds_no_more_than_a_stack", AREA, 300, PortTests::exactSmallStacks);
         ModGameTests.add("port_menu_switches_between_up_to_and_exactly", AREA, 10, PortTests::exactInput);
+        ModGameTests.add("port_menu_switches_parcels", AREA, 10, PortTests::parcelInput);
+        ModGameTests.add("port_sends_parcels_that_stay_the_same_items", AREA, 300, PortTests::parcels);
         ModGameTests.add("port_line_moves_packages_of_many_through_a_filter", AREA, 600, PortTests::lineOfPackages);
         ModGameTests.add("port_input_takes_what_fits_and_the_rest_waits", AREA, 600, PortTests::partOfAPackage);
+        ModGameTests.add("port_line_goes_on_after_a_package_is_taken_by_hand", AREA, 900, PortTests::takenByHand);
+        ModGameTests.add("port_leaves_a_store_alone_while_its_chunk_is_away", 900, PortTests::storeAway);
+        ModGameTests.add("port_leaves_a_large_chest_alone_while_its_other_half_is_away", 900, PortTests::halfAway);
+        ModGameTests.add("port_fills_the_other_half_of_a_large_chest_that_came_back", AREA, 100, PortTests::halfReplaced);
+        ModGameTests.add("port_outputs_at_one_store_send_everything_once", AREA, 400, PortTests::twoOutputs);
         ModGameTests.add("port_take_count_is_checked_and_kept", AREA, 10, PortTests::takeCountInput);
         ModGameTests.add("port_filters_let_any_kind_they_name_through", AREA, 600, PortTests::filters);
         ModGameTests.add("port_item_filter_takes_any_components", AREA, 600, PortTests::itemFilter);
         ModGameTests.add("port_menu_sets_and_empties_filter_slots", AREA, 10, PortTests::filterRules);
         ModGameTests.add("cargo_port_is_set_only_on_a_side_of_an_inventory", AREA, 5, PortTests::portNeedsAnInventory);
         ModGameTests.add("cargo_port_drops_when_its_store_is_broken", AREA, 5, PortTests::portDropsWithItsStore);
+        ModGameTests.add("cargo_port_drops_with_its_belt", AREA, 5, PortTests::portDropsWithItsBelt);
         ModGameTests.add("cargo_port_stays_when_its_store_is_swapped", AREA, 5, PortTests::portStaysOnSwappedStore);
         ModGameTests.add("cargo_port_keeps_junctions_off_its_belt", AREA, 5, PortTests::junctionStaysOff);
     }
@@ -160,6 +184,28 @@ final class PortTests {
                     && ports(helper).accessAt(helper.absolutePos(beltChest.west())) == PortStore.NO_ACCESS, "the port is gone from the store");
             helper.succeed();
         });
+    }
+
+    /** Whatever is no player breaks the whole block. */
+    private static void portDropsWithItsBelt(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos broken = new BlockPos(4, 1, 2);
+        BlockPos blownUp = new BlockPos(4, 1, 6);
+        for (BlockPos chest : List.of(broken, blownUp)) {
+            helper.setBlock(chest, Blocks.CHEST);
+            port(helper, chest.west(), Direction.WEST);
+            belt(helper, chest.west(), Direction.EAST);
+        }
+        level.destroyBlock(helper.absolutePos(broken.west()), true);
+        helper.assertItemEntityCountIs(ModItems.CARGO_PORT.get(), broken.west(), 1.5, 1);
+        helper.assertItemEntityCountIs(ModItems.SIMPLE_BELT.get(), broken.west(), 1.5, 1);
+        BlockPos at = helper.absolutePos(blownUp.west());
+        List<Item> dropped = new ArrayList<>();
+        ServerExplosion explosion = new ServerExplosion(level, null, null, null, Vec3.atCenterOf(at), 4, false, Explosion.BlockInteraction.DESTROY);
+        level.getBlockState(at).onExplosionHit(level, at, explosion, (stack, where) -> dropped.add(stack.getItem()));
+        helper.assertBlockPresent(Blocks.AIR, blownUp.west());
+        helper.assertValueEqual(dropped, List.of(ModItems.SIMPLE_BELT.get(), ModItems.CARGO_PORT.get()), "what an explosion leaves");
+        helper.succeed();
     }
 
     /** Another store in the same tick, like an upgrade that takes the block out first. */
@@ -526,7 +572,7 @@ final class PortTests {
         BlockPos at = chest.west();
         BlockPos absolute = helper.absolutePos(at);
         helper.setBlock(chest, Blocks.CHEST);
-        // the port sticks out 3 px from the store
+        // the port sticks out from the store
         Vec3 portFace = Vec3.atLowerCornerOf(absolute).add(1 - CargoPortBlock.DEPTH / 16.0 - 0.01, 0.9, 0.5);
         Vec3 belt = Vec3.atLowerCornerOf(absolute).add(0.3, 0.05, 0.5);
         player.snapTo(absolute.getX() - 1.5, absolute.getY(), absolute.getZ() + 0.5);
@@ -737,6 +783,50 @@ final class PortTests {
         helper.succeed();
     }
 
+    /** Off by default and saved. */
+    private static void parcelInput(GameTestHelper helper) {
+        BlockPos chest = new BlockPos(4, 1, 4);
+        BlockPos at = helper.absolutePos(chest.west());
+        helper.setBlock(chest, Blocks.CHEST);
+        port(helper, chest.west(), Direction.WEST);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        CargoPortMenu menu = new CargoPortMenu(1, player.getInventory(), at);
+        helper.assertFalse(menu.wraps(), "plain by default");
+        helper.assertTrue(menu.clickMenuButton(player, CargoPortMenu.WRAPPED), "parcels are taken");
+        helper.assertTrue(ports(helper).wrapsAt(at), "the port sends parcels");
+        helper.assertTrue(menu.wraps() && !menu.exact() && menu.take() == 1, "the menu shows it, the rest is untouched");
+        PortStore loaded = new PortStore(BeltManager.get(helper.getLevel()));
+        loaded.load(ports(helper).save());
+        helper.assertTrue(loaded.wrapsAt(at), "kept through a save");
+        helper.assertTrue(menu.clickMenuButton(player, CargoPortMenu.PLAIN), "plain is taken");
+        helper.assertFalse(ports(helper).wrapsAt(at), "back to plain");
+        helper.succeed();
+    }
+
+    /** Wrapped on the belt, also what is left when the target only takes a part, and the plain items at the end. */
+    private static void parcels(GameTestHelper helper) {
+        placeLine(helper, 0);
+        ports(helper).setTake(helper.absolutePos(OUT_PORT), 64);
+        ports(helper).setWrap(helper.absolutePos(OUT_PORT), true);
+        ChestBlockEntity target = helper.getBlockEntity(TARGET, ChestBlockEntity.class);
+        for (int slot = 1; slot < target.getContainerSize(); slot++) {
+            target.setItem(slot, new ItemStack(Items.STONE, 64));
+        }
+        target.setItem(0, new ItemStack(Items.IRON_INGOT, 44));
+        helper.getBlockEntity(SOURCE, ChestBlockEntity.class).setItem(0, new ItemStack(Items.IRON_INGOT, 64));
+        helper.runAfterDelay(200, () -> {
+            helper.assertValueEqual(target.countItem(Items.IRON_INGOT), 64, "the chest took what fits");
+            helper.assertValueEqual(packagesOnBelts(helper, Items.IRON_INGOT), List.of(44), "the rest waits");
+            BeltStore.in(helper.getLevel()).graph().forEachCargo((pos, distance, cargo) -> {
+                if (BlockPos.of(pos).closerThan(helper.absolutePos(IN_PORT), 6)) {
+                    helper.assertTrue(Parcel.isWrapped(cargo), "still a parcel");
+                }
+            });
+            target.clearContent();
+        });
+        helper.runAfterDelay(230, () -> helper.succeedWhen(() -> helper.assertValueEqual(target.countItem(Items.IRON_INGOT), 44, "and goes in as items")));
+    }
+
     /** Filters compare the item type, not the count. */
     private static void lineOfPackages(GameTestHelper helper) {
         placeLine(helper, 40, 12);
@@ -767,6 +857,182 @@ final class PortTests {
                 "the rest went in once it fit")));
     }
 
+    /** The belt in the port is faster than the ones before it, so it is a line of its own. */
+    private static void takenByHand(GameTestHelper helper) {
+        placeLine(helper, FED);
+        helper.setBlock(IN_PORT, ModBlocks.RAPID_BELT.get().withPropertiesOf(helper.getBlockState(IN_PORT)));
+        ChestBlockEntity target = helper.getBlockEntity(TARGET, ChestBlockEntity.class);
+        for (int slot = 0; slot < target.getContainerSize(); slot++) {
+            target.setItem(slot, new ItemStack(Items.STONE, 64));
+        }
+        helper.runAfterDelay(300, () -> {
+            BeltGraph graph = BeltStore.in(helper.getLevel()).graph();
+            long last = helper.absolutePos(IN_PORT).asLong();
+            int taken = 0;
+            while (graph.take(last) != BeltGraph.NO_CARGO) {
+                taken++;
+            }
+            helper.assertTrue(taken > 0, "a package waited at the port");
+            target.clearContent();
+            int left = FED - taken;
+            helper.succeedWhen(() -> helper.assertValueEqual(target.countItem(Items.IRON_INGOT), left, "packages from behind the taken ones"));
+        });
+    }
+
+    /**
+     * A chunk just out of reach stays in memory with its chest for as long as another one near it is loaded, but it is
+     * not saved any more.
+     */
+    private static void storeAway(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ChunkPos chunk = ChunkPos.containing(helper.absolutePos(BlockPos.ZERO).east(3200));
+        BlockPos store = chunk.getBlockAt(8, helper.absolutePos(BlockPos.ZERO).getY() + 1, 8);
+        BlockPos chest = ModGameTests.relative(helper, store);
+        level.setChunkForced(chunk.x(), chunk.z(), true);
+        level.setChunkForced(chunk.x() + 6, chunk.z(), true);
+        helper.setBlock(chest, Blocks.CHEST);
+        port(helper, chest.west(), Direction.WEST);
+        for (int step = 3; step >= 1; step--) {
+            belt(helper, chest.west(step), Direction.EAST);
+        }
+        BeltGraph graph = BeltStore.in(level).graph();
+        int cargo = Parcel.of(BeltManager.get(level).items().idOf(ItemKey.of(Items.IRON_INGOT)), FED);
+        Runnable send = () -> graph.putAt(store.west(3).asLong(), BeltGraph.HALF_BLOCK, cargo);
+        helper.startSequence()
+                .thenExecuteAfter(2, send)
+                .thenWaitUntil(() -> helper.assertValueEqual(count(helper, chest), FED, "a package went in"))
+                .thenExecute(() -> level.setChunkForced(chunk.x(), chunk.z(), false))
+                .thenWaitUntil(() -> helper.assertFalse(level.isLoaded(store), "the chest's chunk is still loaded"))
+                .thenExecute(send)
+                .thenIdle(200)
+                .thenExecute(() -> {
+                    helper.assertFalse(level.isLoaded(store), "the chest's chunk came back by itself");
+                    helper.assertValueEqual(graph.cargoOn(store.west().asLong()).length, 1, "packages that wait while the chest is away");
+                    level.setChunkForced(chunk.x(), chunk.z(), true);
+                })
+                .thenWaitUntil(() -> helper.assertValueEqual(count(helper, chest), 2 * FED, "the second package went in once the chest was back"))
+                .thenExecute(() -> {
+                    for (int step = 3; step >= 0; step--) {
+                        helper.setBlock(chest.west(step), Blocks.AIR);
+                    }
+                    level.setChunkForced(chunk.x(), chunk.z(), false);
+                    level.setChunkForced(chunk.x() + 6, chunk.z(), false);
+                })
+                .thenSucceed();
+    }
+
+    /** The half that faces north on this side of a large chest whose other half is in the east. The other half is filled first. */
+    private static BlockState half(ChestType type) {
+        return Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH).setValue(ChestBlock.TYPE, type);
+    }
+
+    /** The port and its half are in the last loaded chunk, the other half is in the next one, which stays in memory but is not saved any more. */
+    private static void halfAway(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ChunkPos center = ChunkPos.containing(helper.absolutePos(BlockPos.ZERO).south(3200));
+        int next = center.x() + 3;
+        BlockPos store = new ChunkPos(center.x() + 2, center.z()).getBlockAt(15, helper.absolutePos(BlockPos.ZERO).getY() + 1, 8);
+        BlockPos chest = ModGameTests.relative(helper, store);
+        level.setChunkForced(center.x(), center.z(), true);
+        level.setChunkForced(next, center.z(), true);
+        helper.setBlock(chest, half(ChestType.LEFT));
+        helper.setBlock(chest.east(), half(ChestType.RIGHT));
+        port(helper, chest.west(), Direction.WEST);
+        for (int step = 3; step >= 1; step--) {
+            belt(helper, chest.west(step), Direction.EAST);
+        }
+        BeltGraph graph = BeltStore.in(level).graph();
+        int cargo = Parcel.of(BeltManager.get(level).items().idOf(ItemKey.of(Items.IRON_INGOT)), FED);
+        Runnable send = () -> graph.putAt(store.west(3).asLong(), BeltGraph.HALF_BLOCK, cargo);
+        helper.startSequence()
+                .thenExecuteAfter(2, send)
+                .thenWaitUntil(() -> helper.assertValueEqual(count(helper, chest.east()), FED, "a package went into the other half"))
+                .thenExecute(() -> level.setChunkForced(next, center.z(), false))
+                .thenWaitUntil(() -> helper.assertFalse(level.isLoaded(store.east()), "the other half's chunk is still loaded"))
+                .thenExecute(send)
+                .thenIdle(200)
+                .thenExecute(() -> {
+                    helper.assertTrue(level.isLoaded(store), "the port's half is loaded");
+                    helper.assertFalse(level.isLoaded(store.east()), "the other half's chunk came back by itself");
+                    helper.assertValueEqual(graph.cargoOn(store.west().asLong()).length, 1, "packages that wait while the other half is away");
+                    helper.assertValueEqual(role(helper, chest.west()), PortRole.INPUT, "the port's role");
+                    level.setChunkForced(next, center.z(), true);
+                })
+                .thenWaitUntil(() -> helper.assertValueEqual(count(helper, chest.east()), 2 * FED, "the second package went in once the other half was back"))
+                .thenExecute(() -> {
+                    helper.setBlock(chest.east(), Blocks.AIR);
+                    for (int step = 3; step >= 0; step--) {
+                        helper.setBlock(chest.west(step), Blocks.AIR);
+                    }
+                    level.setChunkForced(center.x(), center.z(), false);
+                    level.setChunkForced(next, center.z(), false);
+                })
+                .thenSucceed();
+    }
+
+    /** A chunk that was out of the memory comes back with new block entities, and the port's own half hears nothing of it. */
+    private static void halfReplaced(GameTestHelper helper) {
+        BlockPos chest = new BlockPos(5, 1, 4);
+        BlockPos other = helper.absolutePos(chest.east());
+        helper.setBlock(chest, half(ChestType.LEFT));
+        helper.setBlock(chest.east(), half(ChestType.RIGHT));
+        port(helper, chest.west(), Direction.WEST);
+        for (int step = 3; step >= 1; step--) {
+            belt(helper, chest.west(step), Direction.EAST);
+        }
+        BeltGraph graph = BeltStore.in(helper.getLevel()).graph();
+        int cargo = Parcel.of(BeltManager.get(helper.getLevel()).items().idOf(ItemKey.of(Items.IRON_INGOT)), FED);
+        Runnable send = () -> graph.putAt(helper.absolutePos(chest.west(3)).asLong(), BeltGraph.HALF_BLOCK, cargo);
+        helper.startSequence()
+                .thenExecuteAfter(2, send)
+                .thenWaitUntil(() -> helper.assertValueEqual(count(helper, chest.east()), FED, "a package went into the other half"))
+                .thenExecute(() -> {
+                    LevelChunk chunk = helper.getLevel().getChunkAt(other);
+                    ChestBlockEntity back = new ChestBlockEntity(other, chunk.getBlockState(other));
+                    back.setItem(0, new ItemStack(Items.IRON_INGOT, FED));
+                    chunk.removeBlockEntity(other);
+                    chunk.addAndRegisterBlockEntity(back);
+                    send.run();
+                })
+                .thenWaitUntil(() -> helper.assertValueEqual(count(helper, chest.east()), 2 * FED, "the second package is in the half that stands there now"))
+                .thenSucceed();
+    }
+
+    /** The first port hears of the room on its belt while the second one is sending. */
+    private static void twoOutputs(GameTestHelper helper) {
+        BlockPos chest = new BlockPos(4, 1, 4);
+        List<BlockPos> outputs = List.of(chest.west(), chest.north());
+        helper.setBlock(chest, Blocks.CHEST);
+        ChestBlockEntity store = helper.getBlockEntity(chest, ChestBlockEntity.class);
+        port(helper, outputs.getFirst(), Direction.WEST);
+        port(helper, outputs.getLast(), Direction.NORTH);
+        outputs.forEach(output -> ports(helper).setTake(helper.absolutePos(output), 64));
+        belt(helper, outputs.getFirst(), Direction.WEST);
+        for (int slot = 0; slot < 8; slot++) {
+            store.setItem(slot, new ItemStack(Items.IRON_INGOT, 64));
+        }
+        helper.runAfterDelay(200, () -> {
+            BlockPos first = helper.absolutePos(outputs.getFirst());
+            helper.assertTrue(ports(helper).backedUp(first), "the first port waits for room");
+            store.clearContent();
+            store.setItem(0, new ItemStack(Items.IRON_INGOT, 64));
+            BeltManager manager = BeltManager.get(helper.getLevel());
+            BeltGraph graph = BeltStore.of(manager).graph();
+            while (graph.take(first.asLong()) != BeltGraph.NO_CARGO) {
+                // empties the belt
+            }
+            belt(helper, outputs.getLast(), Direction.NORTH);
+            int total = count(helper, chest);
+            for (BlockPos output : outputs) {
+                for (int cargo : graph.cargoOn(helper.absolutePos(output).asLong())) {
+                    total += Parcel.count(cargo);
+                }
+            }
+            helper.assertValueEqual(total, 64, "iron in the chest and on both belts");
+            helper.succeed();
+        });
+    }
+
     /** What another player sets shows in an open menu, and the menu closes when the port drops with its store. */
     private static void menuFollows(GameTestHelper helper) {
         BlockPos chest = new BlockPos(4, 1, 4);
@@ -779,9 +1045,9 @@ final class PortTests {
         CargoPortMenu menu = new CargoPortMenu(1, player.getInventory(), at);
         CargoPortMenu other = new CargoPortMenu(2, player.getInventory(), at);
         helper.assertFalse(menu.input(), "an output");
-        helper.assertTrue(other.clickMenuButton(player, 16) && other.clickMenuButton(player, CargoPortMenu.EXACTLY), "the other menu sets it");
+        helper.assertTrue(other.clickMenuButton(player, CargoPortMenu.takeButton(AmountStep.MOST)) && other.clickMenuButton(player, CargoPortMenu.EXACTLY), "the other menu sets it");
         menu.broadcastChanges();
-        helper.assertValueEqual(menu.take(), 16, "the open menu shows the size");
+        helper.assertValueEqual(menu.take(), 64, "the open menu shows the size");
         helper.assertTrue(menu.exact(), "and the mode");
         helper.assertTrue(menu.stillValid(player), "open while the port is there");
         helper.setBlock(chest, Blocks.AIR);
@@ -792,7 +1058,7 @@ final class PortTests {
         });
     }
 
-    /** The package size is sent as a menu button id. Only 1 to 64 is accepted. Saved with the port. */
+    /** The package size is sent as steps, which end at 1 and 64. Saved with the port. */
     private static void takeCountInput(GameTestHelper helper) {
         BlockPos chest = new BlockPos(4, 1, 4);
         BlockPos at = helper.absolutePos(chest.west());
@@ -801,12 +1067,18 @@ final class PortTests {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         CargoPortMenu menu = new CargoPortMenu(1, player.getInventory(), at);
         helper.assertValueEqual(menu.take(), 1, "one item a package to begin with");
-        for (int bad : new int[] {0, -1, 65, 1000, Integer.MIN_VALUE}) {
+        for (int bad : new int[] {0, -1, 64, 1000, Integer.MIN_VALUE}) {
             helper.assertFalse(menu.clickMenuButton(player, bad), "turned down: " + bad);
             helper.assertValueEqual(ports(helper).takeAt(at), 1, "unchanged after " + bad);
         }
         helper.assertFalse(ports(helper).setTake(at, 65), "the store turns it down too");
-        helper.assertTrue(menu.clickMenuButton(player, 24), "24 is taken");
+        List<AmountStep> steps = List.of(AmountStep.LESS, AmountStep.MORE, AmountStep.STACK_MORE, AmountStep.MORE, AmountStep.STACK_LESS, AmountStep.MOST, AmountStep.MORE,
+                AmountStep.LEAST, AmountStep.STACK_LESS, AmountStep.STACK_MORE, AmountStep.STACK_MORE, AmountStep.STACK_MORE);
+        List<Integer> sizes = List.of(1, 2, 8, 9, 8, 64, 64, 1, 1, 8, 16, 24);
+        for (int step = 0; step < steps.size(); step++) {
+            helper.assertTrue(menu.clickMenuButton(player, CargoPortMenu.takeButton(steps.get(step))), "a step is taken");
+            helper.assertValueEqual(menu.take(), sizes.get(step), "the size after step " + step);
+        }
         helper.assertValueEqual(ports(helper).takeAt(at), 24, "the port's count");
         helper.assertValueEqual(new CargoPortMenu(2, player.getInventory(), at).take(), 24, "the next menu shows it");
         // the port has no belt, so loading a copy does not affect the level
@@ -866,7 +1138,7 @@ final class PortTests {
         BeltManager manager = BeltManager.get(helper.getLevel());
         CargoPortMenu menu = new CargoPortMenu(1, player.getInventory(), at);
         helper.assertValueEqual(menu.filters(), 1, "one filter");
-        helper.assertValueEqual(menu.slots.size(), 36, "no slots but the player's: the filter's slots are the window's");
+        helper.assertValueEqual(menu.slots.size(), 36 + CargoPortMenu.ORDERS, "no slots for the filter, they are the window's");
         FilterSlotPayload.run(player, menu, 0, -1, ItemKey.of(Items.IRON_INGOT));
         FilterSlotPayload.run(player, menu, 0, -1, ItemKey.of(Items.IRON_INGOT));
         FilterSlotPayload.run(player, menu, 0, 1, ItemKey.of(Items.IRON_INGOT));
@@ -917,23 +1189,43 @@ final class PortTests {
         helper.succeed();
     }
 
-    private static void curveOutOfThePort(GameTestHelper helper) {
+    private static BeltRoute.Anchor open(GameTestHelper helper, BlockPos at) {
+        return new BeltRoute.Anchor(helper.absolutePos(at), Optional.empty());
+    }
+
+    private static void assertNoCurve(GameTestHelper helper, BeltRoute.Route route, String what) {
+        helper.assertFalse(route.placeable(), what + " cannot be laid: " + route.steps());
+        helper.assertValueEqual(BeltItem.refusal(helper.getLevel(), route), Component.translatable(CargoPortItem.NO_CURVE), what + " says why");
+    }
+
+    private static void assertStraightAt(GameTestHelper helper, BeltRoute.Route route, BeltRoute.Step inPort, String what) {
+        helper.assertTrue(route.placeable(), what + " can be laid: " + route.steps());
+        helper.assertTrue(BeltItem.refusal(helper.getLevel(), route) == null, what + " has nothing to say");
+        helper.assertValueEqual(inPort.shape(), BeltShape.STRAIGHT, what + " is straight in the port");
+    }
+
+    /** Routes leave and enter the port straight and turn one block further, whichever leg is longer. */
+    private static void noCurveInThePort(GameTestHelper helper) {
         BlockPos chest = new BlockPos(4, 1, 4);
         BlockPos at = chest.west();
         helper.setBlock(chest, Blocks.CHEST);
         port(helper, at, Direction.WEST);
         BeltRoute.Anchor start = BeltRoute.start(helper.getLevel(), helper.absolutePos(at), Direction.WEST);
-        BeltRoute.Route route = BeltRoute.plan(helper.getLevel(), start, new BeltRoute.Anchor(helper.absolutePos(at.north(2)), Optional.empty()),
-                Direction.NORTH);
-        helper.assertTrue(route.placeable(), "a route curving out of the port can be laid: " + route.steps());
-        BeltRoute.Step first = route.steps().getFirst();
-        helper.assertValueEqual(first.pos(), helper.absolutePos(at), "its first block is the port's");
-        helper.assertValueEqual(first.shape(), BeltShape.CURVE_RIGHT, "it turns there, its back to the store");
-        for (BeltRoute.Step step : route.steps()) {
-            belt(helper, ModGameTests.relative(helper, step.pos()), step.facing(), step.shape());
+        BeltRoute.Anchor end = BeltRoute.end(helper.getLevel(), helper.absolutePos(at), Direction.UP);
+        for (BlockPos side : List.of(at.north(2), at.south(2))) {
+            assertNoCurve(helper, BeltRoute.plan(helper.getLevel(), start, open(helper, side), Direction.NORTH), "a way out to the side");
+            assertNoCurve(helper, BeltRoute.plan(helper.getLevel(), open(helper, side), end, Direction.NORTH), "a way in from the side");
         }
-        helper.assertBlockProperty(at, BeltBlock.SHAPE, BeltShape.CURVE_RIGHT);
-        helper.assertValueEqual(role(helper, at), PortRole.OUTPUT, "a curve out of the store: output");
+        for (BlockPos corner : List.of(at.west().north(3), at.west(2).north(), at.west().south(3), at.west(2).south())) {
+            for (BeltRoute.Bend bend : List.of(BeltRoute.Bend.NONE, BeltRoute.Bend.X, BeltRoute.Bend.Z)) {
+                BeltRoute.Route out = BeltRoute.plan(helper.getLevel(), start, open(helper, corner), Direction.NORTH, bend);
+                assertStraightAt(helper, out, out.steps().getFirst(), "a way out to " + corner);
+                BeltRoute.Route in = BeltRoute.plan(helper.getLevel(), open(helper, corner), end, Direction.NORTH, bend);
+                assertStraightAt(helper, in, in.steps().getLast(), "a way in from " + corner);
+            }
+            assertNoCurve(helper, BeltRoute.plan(helper.getLevel(), start, open(helper, corner), Direction.NORTH, BeltRoute.Bend.FORCED_Z),
+                    "a way out bent at the port");
+        }
         // start and end at the same port: a single belt leading out
         port(helper, at, Direction.WEST);
         BeltRoute.Route single = BeltRoute.plan(helper.getLevel(), start, BeltRoute.end(helper.getLevel(), helper.absolutePos(at), Direction.UP),
@@ -941,11 +1233,70 @@ final class PortTests {
         helper.assertTrue(single.placeable(), "a route started and ended at the port can be laid: " + single.steps());
         helper.assertValueEqual(single.steps().getFirst().shape(), BeltShape.STRAIGHT, "a straight belt out of the port");
         helper.assertValueEqual(single.steps().getFirst().facing(), Direction.WEST, "leading away from the store");
-        // a route passing by does not use the port's block
+        // a route passing by goes over the port, without room above it cannot be laid
         port(helper, at, Direction.WEST);
         BeltRoute.Route past = BeltRoute.plan(helper.getLevel(), new BeltRoute.Anchor(helper.absolutePos(at.south(2)), Optional.empty()),
                 new BeltRoute.Anchor(helper.absolutePos(at.north(2)), Optional.empty()), Direction.NORTH);
-        helper.assertFalse(past.placeable(), "a route along the store's side through the port cannot be laid");
+        helper.assertTrue(past.placeable(), "a route along the store's side goes over the port: " + past.steps());
+        helper.assertTrue(past.steps().stream().noneMatch(step -> step.pos().equals(helper.absolutePos(at))), "not through its block: " + past.steps());
+        helper.setBlock(at.above(), Blocks.STONE);
+        helper.setBlock(at.above(2), Blocks.STONE);
+        BeltRoute.Route covered = BeltRoute.plan(helper.getLevel(), open(helper, at.south(2)), open(helper, at.north(2)), Direction.NORTH);
+        helper.assertFalse(covered.placeable(), "a route along the store's side through the port cannot be laid: " + covered.steps());
+        helper.succeed();
+    }
+
+    /** A belt pointing at its side does not connect. */
+    private static void beltStaysStraight(GameTestHelper helper) {
+        BlockPos chest = new BlockPos(4, 1, 4);
+        BlockPos at = chest.west();
+        helper.setBlock(chest, Blocks.CHEST);
+        for (Direction facing : List.of(Direction.EAST, Direction.WEST, Direction.NORTH)) {
+            helper.setBlock(at, TestStructures.portBelt(facing, Direction.EAST));
+            Direction side = facing.getClockWise() == Direction.EAST ? Direction.WEST : facing.getClockWise();
+            belt(helper, at.relative(side), side.getOpposite());
+            helper.assertBlockProperty(at, BeltBlock.SHAPE, BeltShape.STRAIGHT);
+            helper.assertFalse(BeltLinks.takesNewFrom(BeltRoute.lookup(helper.getLevel()), helper.absolutePos(at).asLong(), side),
+                    "a new belt from the side does not lead in, belt facing " + facing);
+            helper.setBlock(at.relative(side), Blocks.AIR);
+            helper.setBlock(at, Blocks.AIR);
+        }
+        helper.succeed();
+    }
+
+    /** It stays a curve as long as something feeds its side. */
+    private static void oldCurveStays(GameTestHelper helper) {
+        BlockPos chest = new BlockPos(4, 1, 4);
+        BlockPos at = chest.west();
+        helper.setBlock(chest, Blocks.CHEST);
+        belt(helper, at.north(), Direction.SOUTH);
+        helper.setBlock(at, TestStructures.portBelt(Direction.EAST, Direction.EAST).setValue(BeltBlock.SHAPE, BeltShape.CURVE_LEFT));
+        belt(helper, at.north(2), Direction.SOUTH);
+        belt(helper, at.south(), Direction.NORTH);
+        helper.assertBlockProperty(at, BeltBlock.SHAPE, BeltShape.CURVE_LEFT);
+        helper.assertValueEqual(role(helper, at), PortRole.INPUT, "in over the curve");
+        helper.setBlock(at, TestStructures.portBelt(Direction.NORTH, Direction.EAST).setValue(BeltBlock.SHAPE, BeltShape.CURVE_RIGHT));
+        belt(helper, at.north(), Direction.NORTH);
+        helper.assertBlockProperty(at, BeltBlock.SHAPE, BeltShape.CURVE_RIGHT);
+        helper.assertValueEqual(role(helper, at), PortRole.OUTPUT, "out over the curve");
+        helper.succeed();
+    }
+
+    private static void notOntoACurve(GameTestHelper helper) {
+        BlockPos chest = new BlockPos(4, 1, 4);
+        BlockPos at = chest.west();
+        helper.setBlock(chest, Blocks.CHEST);
+        belt(helper, at.north(), Direction.SOUTH);
+        belt(helper, at, Direction.EAST);
+        helper.assertBlockProperty(at, BeltBlock.SHAPE, BeltShape.CURVE_LEFT);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        usePort(helper, player, chest, Direction.WEST);
+        helper.assertBlockProperty(at, BeltBlock.PORT, CargoPortSide.NONE);
+        helper.assertValueEqual(player.getItemInHand(InteractionHand.MAIN_HAND).getCount(), 1, "the port stays in the hand");
+        helper.setBlock(at.north(), Blocks.AIR);
+        helper.assertBlockProperty(at, BeltBlock.SHAPE, BeltShape.STRAIGHT);
+        usePort(helper, player, chest, Direction.WEST);
+        helper.assertBlockProperty(at, BeltBlock.PORT, CargoPortSide.EAST);
         helper.succeed();
     }
 

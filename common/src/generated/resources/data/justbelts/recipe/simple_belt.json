@@ -2,11 +2,11 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "I": "#c:ingots/iron",
-    "R": "#c:dusts/redstone"
+    "C": "#c:ingots/copper",
+    "I": "#c:ingots/iron"
   },
   "pattern": [
-    "IRI"
+    "ICI"
   ],
   "result": {
     "count": 8,

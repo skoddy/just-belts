@@ -11,7 +11,7 @@ import net.minecraft.util.StringRepresentable;
 public enum BeltEnd implements StringRepresentable {
     /** Continues straight. */
     PLAIN("plain"),
-    /** Unconnected end with caps. */
+    /** Unconnected end, closed by a bar. */
     CAP("cap"),
     /** Level belt rising to a ramp. */
     UP("up"),

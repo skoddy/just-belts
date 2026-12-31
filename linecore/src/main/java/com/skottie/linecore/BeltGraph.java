@@ -71,6 +71,37 @@ public final class BeltGraph {
         default boolean holds() {
             return false;
         }
+
+        /** Position that packages can be sent to ({@link Ways}), {@link #NOWHERE} for something they only pass. */
+        default long place() {
+            return NOWHERE;
+        }
+
+        /** Whether usual packages should stay away. Call {@link BeltGraph#takersChanged} when it changes. */
+        default boolean onlyOrdered() {
+            return false;
+        }
+    }
+
+    /** Knows the packages that have a destination. Asked by every junction except a crossing. */
+    interface Router {
+        boolean addressed(int cargo);
+
+        /** Whether a port waits for it. It goes before everything else, whatever the rule. */
+        boolean ordered(int cargo);
+
+        /** Ticks to the destination through this output, -1 if it does not lead closer. */
+        int way(Junction junction, Junction.Outlet output, int cargo);
+
+        /** Whether usual packages may use this output. */
+        boolean open(Junction junction, Junction.Outlet output);
+
+        /** Gives cargo that comes in or waits another destination, or returns it unchanged. */
+        int adopt(Junction junction, int cargo);
+
+        /** Before the lines move, when they are up to date. */
+        default void update() {
+        }
     }
 
     /** Placeholder, so that lines are split at a gate. */
@@ -139,6 +170,10 @@ public final class BeltGraph {
     LongBinaryOperator sideKey = (junction, cell) -> cell;
     /** See {@link #setLanes}. */
     private LongBinaryOperator lanes = (junction, side) -> 0;
+    /** Null if no package has a destination. Not saved. */
+    Router router;
+    /** Counts everything that can change the ways of packages. */
+    long changes;
     final LongUnaryOperator region;
     final List<Line> lines = new ArrayList<>();
     final Map<Integer, Line> lineById = new HashMap<>();
@@ -246,6 +281,7 @@ public final class BeltGraph {
         Junction junction = junctions.get(position);
         if (junction != null && (junction.rule != rule || junction.firstIn != firstIn || junction.firstOut != firstOut)) {
             junction.setRule(rule, firstIn, firstOut);
+            changes++;
             wakeInputs(junction);
         }
     }
@@ -267,6 +303,7 @@ public final class BeltGraph {
         Junction junction = junctions.get(position);
         if (junction != null && junction.filtering != filtering) {
             junction.filtering = filtering;
+            changes++;
             wakeInputs(junction);
         }
     }
@@ -406,6 +443,10 @@ public final class BeltGraph {
         kindMask = mask;
     }
 
+    int kind(int cargo) {
+        return cargo & kindMask;
+    }
+
     /**
      * Replaces the default filter check, which compares the kind ({@link #setKindMask}). Not saved, has to be set again
      * after {@link #load}.
@@ -438,14 +479,17 @@ public final class BeltGraph {
     public void setFilter(long position, long output, int filter) {
         Junction junction = junctions.get(position);
         if (junction != null) {
-            junction.filters.put(output, filter);
+            Integer before = junction.filters.put(output, filter);
+            if (before == null || before != filter) {
+                changes++;
+            }
         }
     }
 
     public void clearFilter(long position, long output) {
         Junction junction = junctions.get(position);
-        if (junction != null) {
-            junction.filters.remove(output);
+        if (junction != null && junction.filters.remove(output) != null) {
+            changes++;
         }
     }
 
@@ -498,9 +542,21 @@ public final class BeltGraph {
         List<Taker> here = takers.get(position);
         if (here != null && here.remove(taker) && here.isEmpty()) {
             takers.remove(position);
-            edges.remove(position);
+            forgetEdge(position);
         }
         dirty = true;
+    }
+
+    /** A belt of one block can have a feed point at one edge and a taker at the other. */
+    private void forgetEdge(long position) {
+        if (!takers.containsKey(position) && !feedPoints.containsKey(position)) {
+            edges.remove(position);
+        }
+    }
+
+    /** Call this when {@link Taker#onlyOrdered} of a taker changed. */
+    public void takersChanged() {
+        changes++;
     }
 
     /** Adds a taker at the far end of the belt. */
@@ -533,9 +589,7 @@ public final class BeltGraph {
 
     public void removeFeedPoint(long position) {
         feedPoints.computeIfPresent(position, (key, feeders) -> feeders > 1 ? feeders - 1 : null);
-        if (!feedPoints.containsKey(position)) {
-            edges.remove(position);
-        }
+        forgetEdge(position);
         dirty = true;
     }
 
@@ -611,6 +665,8 @@ public final class BeltGraph {
                 line.version++;
                 changed.add(line.id);
                 wake(line);
+                // an emptied line has nothing left to move and would not wake them
+                line.upstream.forEach(this::wake);
                 return cargo;
             }
         }
@@ -672,6 +728,15 @@ public final class BeltGraph {
             }
         }
         return -1;
+    }
+
+    /**
+     * Whether {@link #feed} has space. After a change to the belts, the first question lets feeders waiting elsewhere go
+     * first, so ask before taking cargo out of a store that several feeders share.
+     */
+    public boolean hasRoom(long position) {
+        Line line = startingAt(position);
+        return line != null && line.hasFeedRoom();
     }
 
     /** Adds cargo at a feed point. Returns false if there is no space. */
@@ -756,7 +821,7 @@ public final class BeltGraph {
         waitingFeeders.addAll(kept);
     }
 
-    private Line startingAt(long position) {
+    Line startingAt(long position) {
         flush();
         Integer cell = cellAt.get(position);
         return cell != null && lineOf[cell] != null && lineOf[cell].cells[0] == cell ? lineOf[cell] : null;
@@ -784,6 +849,9 @@ public final class BeltGraph {
      */
     public void tick() {
         flush();
+        if (router != null) {
+            router.update();
+        }
         // junctions added during the loop are handled in the next tick
         for (int i = 0, count = holding.size(); i < count; i++) {
             holding.get(i).drain();
@@ -971,6 +1039,7 @@ public final class BeltGraph {
 
     void flush() {
         if (dirty) {
+            changes++;
             new LineBuilder(this).rebuild();
             takenBack.clear();
         }

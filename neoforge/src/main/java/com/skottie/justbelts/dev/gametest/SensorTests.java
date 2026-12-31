@@ -326,7 +326,7 @@ final class SensorTests {
     }
 
     private static void dropped(GameTestHelper helper, BlockPos at, String when) {
-        helper.assertItemEntityCountIs(ModItems.CARGO_SENSOR.get(), at, 1.5, 1);
+        helper.assertItemEntityCountIs(Items.REDSTONE, at, 1.5, 1);
         forgotten(helper, at, when);
         helper.killAllEntitiesOfClass(ItemEntity.class);
     }
@@ -395,7 +395,7 @@ final class SensorTests {
         sensorBelt(helper, at);
         helper.setBlock(at, ModBlocks.CARGO_VOID.get());
         // a command drops nothing
-        helper.assertItemEntityNotPresent(ModItems.CARGO_SENSOR.get(), at, 2);
+        helper.assertItemEntityNotPresent(Items.REDSTONE, at, 2);
         forgotten(helper, at, "with a void");
 
         helper.setBlock(at, Blocks.AIR);
@@ -403,7 +403,7 @@ final class SensorTests {
         sensorBelt(helper, at);
         // in creative
         build(helper, builder -> builder.junction(at, EAST));
-        helper.assertItemEntityNotPresent(ModItems.CARGO_SENSOR.get(), at, 2);
+        helper.assertItemEntityNotPresent(Items.REDSTONE, at, 2);
         forgotten(helper, at, "with a junction in creative");
 
         helper.setBlock(at, Blocks.AIR);
@@ -451,8 +451,8 @@ final class SensorTests {
             build(helper, builder -> {
                 builder.player().setGameMode(GameType.SURVIVAL);
                 builder.player().snapTo(absolute.getX() + 0.5, absolute.getY(), absolute.getZ() - 1.5);
-                // the northern head, above the rail
-                builder.player().lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atLowerCornerOf(absolute).add(0.5, 0.4, 2 / 16.0));
+                // the mark in the northern rail
+                builder.player().lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atLowerCornerOf(absolute).add(0.5, 3.5 / 16.0, 3 / 16.0));
                 builder.player().gameMode.destroyBlock(absolute);
             });
             helper.assertBlockProperty(AT, BeltBlock.PORT, CargoPortSide.NONE);
@@ -473,7 +473,7 @@ final class SensorTests {
             });
             helper.assertBlockPresent(Blocks.AIR, other);
             helper.assertItemEntityCountIs(ModItems.RAPID_BELT.get(), other, 2, 1);
-            helper.assertItemEntityCountIs(ModItems.CARGO_SENSOR.get(), other, 2, 1);
+            helper.assertItemEntityCountIs(Items.REDSTONE, other, 2, 1);
             helper.succeed();
         });
     }
@@ -489,20 +489,31 @@ final class SensorTests {
         helper.assertBlockProperty(curve, BeltBlock.SHAPE, BeltShape.CURVE_RIGHT);
         BlockPos free = AT.west(3);
         helper.setBlock(free, belt(EAST, BeltShape.STRAIGHT));
+        helper.setBlock(free.north().below(), Blocks.STONE);
         build(helper, builder -> {
             builder.player().setGameMode(GameType.SURVIVAL);
-            for (BlockPos at : List.of(AT, chest.west(), curve, chest)) {
-                BlockState before = helper.getBlockState(at);
-                builder.click(ModItems.CARGO_SENSOR.get(), at, at == chest ? EAST : UP);
-                helper.assertValueEqual(helper.getBlockState(at), before, "nothing changes at " + at.toShortString());
-                helper.assertValueEqual(builder.player().getMainHandItem().getCount(), 64, "sensors in the hand");
-                builder.player().closeContainer();
+            // dust, and the item from older worlds
+            for (Item sensor : List.of(Items.REDSTONE, ModItems.CARGO_SENSOR.get())) {
+                for (BlockPos at : List.of(AT, chest.west(), curve, chest)) {
+                    BlockState before = helper.getBlockState(at);
+                    builder.click(sensor, at, at == chest ? EAST : UP);
+                    helper.assertValueEqual(helper.getBlockState(at), before, "nothing changes at " + at.toShortString());
+                    helper.assertValueEqual(builder.player().getMainHandItem().getCount(), 64, "in the hand");
+                    builder.player().closeContainer();
+                }
+                helper.setBlock(free, belt(EAST, BeltShape.STRAIGHT));
+                for (int click = 0; click < 2; click++) {
+                    builder.click(sensor, free, click == 0 ? UP : NORTH);
+                    helper.assertBlockProperty(free, BeltBlock.PORT, CargoPortSide.SENSOR);
+                    helper.assertValueEqual(builder.player().getMainHandItem().getCount(), 63, "one used");
+                    helper.assertBlockPresent(Blocks.AIR, free.north());
+                }
             }
-            for (int click = 0; click < 2; click++) {
-                builder.click(ModItems.CARGO_SENSOR.get(), free, UP);
-                helper.assertBlockProperty(free, BeltBlock.PORT, CargoPortSide.SENSOR);
-                helper.assertValueEqual(builder.player().getMainHandItem().getCount(), 63, "one sensor used");
-            }
+            helper.setBlock(free, belt(EAST, BeltShape.STRAIGHT));
+            builder.player().setShiftKeyDown(true);
+            builder.click(Items.REDSTONE, free, NORTH);
+            helper.assertBlockProperty(free, BeltBlock.PORT, CargoPortSide.NONE);
+            helper.assertBlockPresent(Blocks.REDSTONE_WIRE, free.north());
         });
         helper.succeed();
     }

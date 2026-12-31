@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": "minecraft:barrel",
+    "C": "#c:ingots/copper",
+    "J": "justbelts:cargo_junction"
+  },
+  "pattern": [
+    "CBC",
+    "BJB",
+    "CBC"
+  ],
+  "result": {
+    "id": "justbelts:cargo_warehouse"
+  }
+}

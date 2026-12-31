@@ -71,6 +71,28 @@ class BeltGraphTest {
         assertEquals(BeltGraph.NO_CARGO, graph.take(9));
     }
 
+    /** The last belt has another speed, so it is a line of its own. */
+    @Test
+    void theLineBehindMovesUpWhenAPlayerEmptiesTheLastOne() {
+        straight(0, 3);
+        graph.setBelt(3, BeltGraph.NOWHERE, 2, 2 * SPEED);
+        graph.addFeedPoint(0);
+        for (int tick = 0; tick < 200; tick++) {
+            graph.feed(0, 7);
+            graph.tick();
+        }
+        int waiting = cargo().size();
+        assertEquals(0, graph.awakeLines());
+        int taken = 0;
+        while (graph.take(3) != BeltGraph.NO_CARGO) {
+            taken++;
+        }
+        assertTrue(taken > 0);
+        ticks(200);
+        assertEquals(taken, graph.cargoOn(3).length);
+        assertEquals(waiting - taken, cargo().size());
+    }
+
     @Test
     void cargoOnABlockIsReadWithoutTakingIt() {
         straight(0, 3);
@@ -237,6 +259,23 @@ class BeltGraphTest {
     }
 
     /** The rest of a partially taken cargo stays at the end and is offered again. */
+    /** From one store right into the next. */
+    @Test
+    void aBeltOfOneBlockKeepsTheEdgeStillInUse() {
+        straight(0, 0);
+        BeltGraph.Taker taker = cargo -> false;
+        graph.addEdgeFeedPoint(0, 0);
+        graph.addEdgeTaker(0, taker, 0);
+        graph.removeTaker(0, taker);
+        assertTrue(graph.feed(0, 7));
+        assertEquals(List.of("0:" + BLOCK + ":7"), cargo(), "starts at the edge");
+
+        graph.addEdgeTaker(0, taker, 0);
+        graph.removeFeedPoint(0);
+        ticks(2 * TICKS_PER_BLOCK);
+        assertEquals(List.of("0:0:7"), cargo(), "ends at the edge");
+    }
+
     @Test
     void anEdgeTakerTakesPartAndTheRestWaitsAtTheEnd() {
         straight(0, 1);
@@ -1180,6 +1219,29 @@ class BeltGraphTest {
         graph.removeBelt(0);
         graph.lineCount();
         assertEquals(1, called[0]);
+    }
+
+    /** Like two ports at one chest. */
+    @Test
+    void askingForRoomLetsWaitingFeedersGoFirst() {
+        graph.setBelt(0, BeltGraph.NOWHERE, BeltGraph.NOWHERE, SPEED);
+        graph.addFeedPoint(0);
+        while (graph.feed(0, 1)) {
+            ticks(TICKS_PER_CARGO);
+        }
+        assertFalse(graph.hasRoom(0));
+        List<Integer> order = new ArrayList<>();
+        graph.whenRoom(0, () -> order.add(0));
+        while (graph.take(0) != BeltGraph.NO_CARGO) {
+            assertEquals(List.of(), order);
+        }
+        graph.setBelt(10, BeltGraph.NOWHERE, BeltGraph.NOWHERE, SPEED);
+        graph.addFeedPoint(10);
+        assertTrue(graph.hasRoom(10));
+        order.add(10);
+        assertTrue(graph.feed(10, 1));
+        assertEquals(List.of(0, 10), order);
+        assertFalse(graph.hasRoom(20), "no belt");
     }
 
     @Test

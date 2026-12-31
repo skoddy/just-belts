@@ -35,7 +35,7 @@
               }
             }
           ],
-          "name": "justbelts:cargo_sensor"
+          "name": "minecraft:redstone"
         }
       ],
       "rolls": 1.0

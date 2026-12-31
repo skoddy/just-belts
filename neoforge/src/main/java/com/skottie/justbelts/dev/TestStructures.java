@@ -21,6 +21,7 @@ import com.skottie.justbelts.conveyor.BeltShape;
 import com.skottie.justbelts.conveyor.BeltTier;
 import com.skottie.justbelts.conveyor.BeltBlock;
 import com.skottie.justbelts.conveyor.CargoJunctionBlock;
+import com.skottie.justbelts.conveyor.WarehouseStore;
 import com.skottie.justbelts.dev.creative.CreativeBlocks;
 import com.skottie.justbelts.dev.creative.CreativeItemSourceBlockEntity;
 import com.skottie.justbelts.manager.BeltManager;
@@ -42,6 +43,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.ComparatorBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -136,10 +138,15 @@ public final class TestStructures {
             Map.entry("belt_bridge", TestStructures::placeBeltBridge),
             Map.entry("port_line", TestStructures::placePortLine),
             Map.entry("junction_basics", TestStructures::placeJunctionBasics),
+            Map.entry("junction_one_way", TestStructures::placeJunctionOneWay),
             Map.entry("junction_bus", TestStructures::placeJunctionBus),
             Map.entry("junction_chain", TestStructures::placeJunctionChain),
             Map.entry("junction_rules", TestStructures::placeJunctionRules),
             Map.entry("cargo_void", TestStructures::placeVoid),
+            Map.entry("warehouse", TestStructures::placeWarehouse),
+            Map.entry("on_demand", TestStructures::placeOnDemand),
+            Map.entry("on_demand_far", TestStructures::placeOnDemandFar),
+            Map.entry("warehouse_mixed", TestStructures::placeWarehouseMixed),
             Map.entry("sensor", TestStructures::placeSensor),
             Map.entry("port_stacks", TestStructures::placePortStacks),
             Map.entry("cargo_ports", TestStructures::placeCargoPorts),
@@ -147,6 +154,7 @@ public final class TestStructures {
             Map.entry("port_furnace", TestStructures::placePortFurnace),
             Map.entry("port_taken_face", TestStructures::placePortTakenFace),
             Map.entry("creative_blocks", TestStructures::placeCreativeBlocks),
+            Map.entry("parcels", TestStructures::placeParcels),
             Map.entry("belt_splitter", (level, pos) -> placeSplitterLine(level, pos, false, SPLITTER_ROUNDS)),
             Map.entry("belt_filter_splitter", (level, pos) -> placeSplitterLine(level, pos, true, SPLITTER_ROUNDS)),
             Map.entry("belt_merger", (level, pos) -> placeMergerLine(level, pos, BeltTier.RAPID, BeltTier.SIMPLE, BeltTier.SWIFT, BeltTier.RAPID,
@@ -405,6 +413,26 @@ public final class TestStructures {
         }
     }
 
+    /** Offsets of the junctions of {@code junction_one_way}: four inputs with packages, four outputs. The south side comes last. */
+    public static final BlockPos ONE_WAY_IN = new BlockPos(3, 0, 3);
+    public static final BlockPos ONE_WAY_OUT = ONE_WAY_IN.east(8);
+
+    private static void placeJunctionOneWay(ServerLevel level, BlockPos pos) {
+        Block belt = ModBlocks.SIMPLE_BELT.get();
+        for (BlockPos at : List.of(ONE_WAY_IN, ONE_WAY_OUT)) {
+            BlockPos junction = pos.offset(at);
+            level.setBlockAndUpdate(junction, ModBlocks.CARGO_JUNCTION.get().defaultBlockState());
+            for (Direction side : List.of(Direction.NORTH, Direction.EAST, Direction.WEST, Direction.SOUTH)) {
+                if (at == ONE_WAY_IN) {
+                    layLine(level, junction.relative(side, 3), side.getOpposite(), 3, belt);
+                    loadBelt(level, junction.relative(side, 3), 3);
+                } else {
+                    layLine(level, junction.relative(side), side, 3, belt);
+                }
+            }
+        }
+    }
+
     /** Offsets of the junctions of {@code junction_rules}, each with a chest three blocks away at every side in use. */
     public static final BlockPos RULES_SPLITTER = new BlockPos(3, 0, 3);
     public static final BlockPos RULES_MERGER = RULES_SPLITTER.east(7);
@@ -474,6 +502,130 @@ public final class TestStructures {
         for (BlockPos at : List.of(VOID_SPARE, VOID_FULL, VOID_STOPPED)) {
             armIn(level, pos.offset(at), Direction.WEST, Items.IRON_INGOT);
         }
+    }
+
+    /** Offset of the western of the two warehouses of {@code warehouse}. */
+    public static final BlockPos WAREHOUSE = new BlockPos(4, 0, 4);
+
+    /** Two warehouses side by side, one gets iron from the west, the other one copper from the north. */
+    private static void placeWarehouse(ServerLevel level, BlockPos pos) {
+        for (BlockPos at : List.of(pos.offset(WAREHOUSE), pos.offset(WAREHOUSE).east())) {
+            level.setBlockAndUpdate(at, ModBlocks.CARGO_WAREHOUSE.get().defaultBlockState());
+        }
+        armIn(level, pos.offset(WAREHOUSE), Direction.WEST, Items.IRON_INGOT);
+        armIn(level, pos.offset(WAREHOUSE).east(), Direction.NORTH, Items.COPPER_INGOT);
+    }
+
+    /** Offsets of the warehouse of {@code on_demand}, its furnace and the port at it. */
+    public static final BlockPos ORDER_WAREHOUSE = new BlockPos(4, 0, 2);
+    public static final BlockPos ORDER_FURNACE = ORDER_WAREHOUSE.east(8);
+    public static final BlockPos ORDER_PORT = ORDER_FURNACE.west();
+
+    /** Iron ore comes from a chest and goes on to a furnace, as much as that needs, with coal that is in the warehouse. */
+    private static void placeOnDemand(ServerLevel level, BlockPos pos) {
+        BlockPos warehouse = pos.offset(ORDER_WAREHOUSE);
+        level.setBlockAndUpdate(warehouse, ModBlocks.CARGO_WAREHOUSE.get().defaultBlockState());
+        fill(level, warehouse, Items.COAL, 300);
+        armIn(level, warehouse, Direction.WEST, Items.RAW_IRON);
+        level.setBlockAndUpdate(pos.offset(ORDER_FURNACE), Blocks.FURNACE.defaultBlockState());
+        layLine(level, warehouse.east(), Direction.EAST, ORDER_PORT.getX() - ORDER_WAREHOUSE.getX() - 1, ModBlocks.SIMPLE_BELT.get());
+        BlockPos port = pos.offset(ORDER_PORT);
+        placePort(level, port, Direction.WEST, false);
+        order(level, port, 0, Items.RAW_IRON, 16);
+        order(level, port, 1, Items.COAL, 8);
+    }
+
+    /** Offsets of the warehouse of {@code on_demand_far} and the chest at its end. */
+    public static final BlockPos FAR_WAREHOUSE = new BlockPos(1, 0, 1);
+    private static final int FAR_WIDTH = 16;
+    private static final int FAR_ROWS = 3;
+    public static final BlockPos FAR_CHEST = FAR_WAREHOUSE.south(2 * FAR_ROWS);
+
+    /** A belt in long rows between the warehouse and a chest that a hopper empties without a break. */
+    private static void placeOnDemandFar(ServerLevel level, BlockPos pos) {
+        BlockPos warehouse = pos.offset(FAR_WAREHOUSE);
+        BlockPos chest = pos.offset(FAR_CHEST);
+        level.setBlockAndUpdate(warehouse, ModBlocks.CARGO_WAREHOUSE.get().defaultBlockState());
+        fill(level, warehouse, Items.IRON_INGOT, 20_000);
+        BlockPos at = warehouse.east();
+        for (int row = 0; row < FAR_ROWS; row++) {
+            Direction way = row % 2 == 0 ? Direction.EAST : Direction.WEST;
+            int length = row == 0 ? FAR_WIDTH - 1 : FAR_WIDTH;
+            layLine(level, at, way, length, ModBlocks.SIMPLE_BELT.get());
+            layLine(level, at.relative(way, length), Direction.SOUTH, 2, ModBlocks.SIMPLE_BELT.get());
+            at = at.relative(way, length).south(2);
+        }
+        layLine(level, at, Direction.WEST, FAR_WIDTH - 1, ModBlocks.SIMPLE_BELT.get());
+        placeUser(level, chest);
+        placePort(level, chest.east(), Direction.EAST, false);
+        order(level, chest.east(), 0, Items.IRON_INGOT, 64);
+    }
+
+    /** A chest that a hopper empties, about 2.5 items a second. */
+    private static void placeUser(ServerLevel level, BlockPos chest) {
+        placeChest(level, chest, List.of());
+        level.setBlockAndUpdate(chest.below(), Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.WEST));
+        level.setBlockAndUpdate(chest.below().west(), CreativeBlocks.VOID.get().defaultBlockState());
+    }
+
+    /** Offsets of the warehouse of {@code warehouse_mixed}, the furnace and the two chests that are used up, and the chest for cobblestone. */
+    public static final BlockPos MIXED_WAREHOUSE = new BlockPos(1, 0, 4);
+    public static final BlockPos MIXED_FURNACE = MIXED_WAREHOUSE.offset(6, 0, -3);
+    public static final BlockPos MIXED_IRON = MIXED_WAREHOUSE.offset(6, 0, 3);
+    public static final BlockPos MIXED_COAL = MIXED_WAREHOUSE.offset(9, 0, -3);
+    public static final BlockPos MIXED_COBBLESTONE = MIXED_WAREHOUSE.offset(9, 0, 3);
+
+    /**
+     * Everything on the same belts: iron on its way to the warehouse, cobblestone for whoever takes it, and what a furnace and two other
+     * machines order. What is left at the end comes back to the warehouse.
+     */
+    private static void placeWarehouseMixed(ServerLevel level, BlockPos pos) {
+        BlockPos warehouse = pos.offset(MIXED_WAREHOUSE);
+        level.setBlockAndUpdate(warehouse, ModBlocks.CARGO_WAREHOUSE.get().defaultBlockState());
+        fill(level, warehouse, Items.RAW_IRON, 500);
+        fill(level, warehouse, Items.COAL, 5_000);
+        layLine(level, warehouse.east(), Direction.EAST, 12, ModBlocks.RAPID_BELT.get());
+        layLine(level, warehouse.east(13), Direction.SOUTH, 5, ModBlocks.RAPID_BELT.get());
+        layLine(level, warehouse.offset(13, 0, 5), Direction.WEST, 13, ModBlocks.RAPID_BELT.get());
+        layLine(level, warehouse.south(5), Direction.NORTH, 5, ModBlocks.RAPID_BELT.get());
+        for (int step = 3; step <= 9; step += 3) {
+            level.setBlockAndUpdate(warehouse.east(step), ModBlocks.CARGO_JUNCTION.get().defaultBlockState());
+        }
+        BlockPos producers = warehouse.east(3);
+        for (Direction side : List.of(Direction.NORTH, Direction.SOUTH)) {
+            belt(level, producers.relative(side), side.getOpposite());
+            placeChest(level, producers.relative(side, 3), List.of());
+            placePort(level, producers.relative(side, 2), side.getOpposite(), true);
+        }
+        PortStore.in(level).setToWarehouse(producers.south(2), true);
+        PortStore.in(level).setTake(producers.north(2), 16);
+        placeChest(level, producers.north(3), Collections.nCopies(27, new ItemStack(Items.COBBLESTONE, 64)));
+        placeChest(level, producers.south(3), Collections.nCopies(27, new ItemStack(Items.IRON_INGOT, 64)));
+        level.setBlockAndUpdate(pos.offset(MIXED_FURNACE), Blocks.FURNACE.defaultBlockState());
+        placeUser(level, pos.offset(MIXED_IRON));
+        placeUser(level, pos.offset(MIXED_COAL));
+        placeChest(level, pos.offset(MIXED_COBBLESTONE), List.of());
+        for (int step = 6; step <= 9; step += 3) {
+            for (Direction side : List.of(Direction.NORTH, Direction.SOUTH)) {
+                belt(level, warehouse.offset(step, 0, 0).relative(side), side);
+                placePort(level, warehouse.offset(step, 0, 0).relative(side, 2), side.getOpposite(), false);
+            }
+        }
+        order(level, pos.offset(MIXED_FURNACE).south(), 0, Items.RAW_IRON, 16);
+        order(level, pos.offset(MIXED_FURNACE).south(), 1, Items.COAL, 8);
+        order(level, pos.offset(MIXED_IRON).north(), 0, Items.IRON_INGOT, 64);
+        order(level, pos.offset(MIXED_COAL).south(), 0, Items.COAL, 64);
+    }
+
+    static void fill(ServerLevel level, BlockPos warehouse, Item item, int count) {
+        WarehouseStore.in(level).putBack(warehouse, BeltManager.get(level).items().idOf(ItemKey.of(item)), count);
+    }
+
+    static void order(ServerLevel level, BlockPos port, int slot, Item item, int amount) {
+        PortStore ports = PortStore.in(level);
+        ports.setOnDemand(port, true);
+        ports.setOrder(port, slot, ItemKey.of(item));
+        ports.setOrderAmount(port, slot, amount);
     }
 
     /** Offsets of the belts with a sensor of {@code sensor}, each from a chest in the west to one in the east. */
@@ -595,6 +747,12 @@ public final class TestStructures {
         level.setBlockAndUpdate(pos.east(PORT_LINE_TARGET), CreativeBlocks.VOID.get().defaultBlockState());
     }
 
+    /** The line of {@code creative_blocks}, its output sends parcels. */
+    private static void placeParcels(ServerLevel level, BlockPos pos) {
+        placeCreativeBlocks(level, pos);
+        PortStore.in(level).setWrap(pos.east(), true);
+    }
+
     private static void placeCreativeItemSource(ServerLevel level, BlockPos pos, Item item) {
         level.setBlockAndUpdate(pos, CreativeBlocks.SOURCE.get().defaultBlockState());
         if (level.getBlockEntity(pos) instanceof CreativeItemSourceBlockEntity source) {
@@ -603,8 +761,8 @@ public final class TestStructures {
     }
 
     /**
-     * All variants of the cargo port: alone, output, input, input after a curve, input on a curve, unused, and a chest
-     * with ports on all sides.
+     * All variants of the cargo port: alone, output, input after a curve, output before a curve, unused, and a chest with
+     * ports on all sides.
      */
     private static void placeCargoPorts(ServerLevel level, BlockPos pos) {
         for (int row = 0; row < 5; row++) {
@@ -621,9 +779,9 @@ public final class TestStructures {
         belt(level, in.east().south(), Direction.NORTH);
         belt(level, in.east(), Direction.WEST);
         BlockPos curve = pos.south(9).east();
-        belt(level, curve.south(2), Direction.NORTH);
-        belt(level, curve.south(), Direction.NORTH);
-        placePort(level, curve, Direction.EAST, false);
+        placePort(level, curve, Direction.EAST, true);
+        belt(level, curve.east(), Direction.SOUTH);
+        belt(level, curve.east().south(), Direction.SOUTH);
         BlockPos along = pos.south(12).east();
         level.setBlockAndUpdate(along, portBelt(Direction.NORTH, Direction.WEST));
         belt(level, along.south(), Direction.NORTH);

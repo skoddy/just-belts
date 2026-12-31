@@ -111,7 +111,7 @@ final class GraphSave {
             junction.stow(saved.bufferCargo()[row], junction.side(row < saved.bufferSides().length ? saved.bufferSides()[row] : BeltGraph.NOWHERE));
         }
         for (int row = 0; row < saved.heldCargo().length; row++) {
-            graph.gates.get(saved.heldGates()[row]).hold(saved.heldCargo()[row]);
+            graph.gates.get(saved.heldGates()[row]).hold(saved.heldCargo()[row], graph.ticks);
         }
         for (int row = 0; row < saved.gatePhases().length; row++) {
             Gate gate = graph.gates.get(saved.phaseGates()[row]);

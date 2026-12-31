@@ -4,21 +4,15 @@
     "models": [
       {
         "type": "minecraft:model",
-        "model": "justbelts:block/swift_belt_straight",
-        "tints": [
-          {
-            "type": "minecraft:constant",
-            "value": -9456385
-          }
-        ]
+        "model": "justbelts:block/belt_item_swift"
       },
       {
         "type": "minecraft:model",
-        "model": "justbelts:block/swift_belt_straight_body",
+        "model": "justbelts:block/belt_straight_free_free_body",
         "tints": [
           {
             "type": "minecraft:constant",
-            "value": -9456385
+            "value": -11801114
           }
         ]
       }

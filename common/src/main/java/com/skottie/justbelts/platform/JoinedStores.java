@@ -40,6 +40,29 @@ public final class JoinedStores implements ItemStores.Cache {
         }
 
         @Override
+        public int count(int slot) {
+            int behind = slot - first.slots();
+            return behind < 0 ? first.count(slot) : second.count(behind);
+        }
+
+        @Override
+        public boolean hasSlots() {
+            // the first one holds the items, and only they are put into slots
+            return first.hasSlots();
+        }
+
+        @Override
+        public boolean accepts(ItemKey key) {
+            return first.accepts(key) || second.accepts(key);
+        }
+
+        @Override
+        public int insertInto(int slot, ItemKey key, int most, boolean commit) {
+            int behind = slot - first.slots();
+            return behind < 0 ? first.insertInto(slot, key, most, commit) : second.insertInto(behind, key, most, commit);
+        }
+
+        @Override
         public int insert(ItemKey key, int most, boolean whole, boolean commit) {
             int taken = first.insert(key, most, whole, commit);
             return taken > 0 ? taken : second.insert(key, most, whole, commit);

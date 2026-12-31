@@ -13,6 +13,7 @@ import org.jspecify.annotations.Nullable;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.skottie.justbelts.port.CargoPortBlock;
+import com.skottie.justbelts.registry.ModBlocks;
 import com.skottie.linecore.BeltGraph;
 
 import io.netty.buffer.ByteBuf;
@@ -165,6 +166,11 @@ public final class BeltRoute {
             }
 
             @Override
+            public boolean warehouseAt(long position) {
+                return level.getBlockState(BlockPos.of(position)).is(ModBlocks.CARGO_WAREHOUSE.get());
+            }
+
+            @Override
             public int liftAt(long position) {
                 BlockState state = level.getBlockState(BlockPos.of(position));
                 return state.getBlock() instanceof CargoLiftBlock ? CargoLiftBlock.packed(state) : BeltLinks.NONE;
@@ -250,7 +256,7 @@ public final class BeltRoute {
             int lift = belts.liftAt(beside);
             return belt != BeltLinks.NONE && BeltLinks.facing(belt) == way && BeltLinks.shape(belt) == BeltShape.STRAIGHT
                     || lift != BeltLinks.NONE && LiftLinks.part(lift) == LiftPart.INLET && LiftLinks.way(lift) == way
-                    || BeltLinks.junctionTakesFrom(belts, beside, way.getOpposite()) || belts.voidAt(beside);
+                    || BeltLinks.junctionTakesFrom(belts, beside, way.getOpposite()) || BeltLinks.takesAll(belts, beside);
         });
     }
 
@@ -286,7 +292,7 @@ public final class BeltRoute {
                 return new Anchor(behind, Optional.of(facing));
             }
         }
-        boolean merges = face.getAxis().isHorizontal() && (block instanceof CargoLiftBlock || block instanceof CargoVoidBlock
+        boolean merges = face.getAxis().isHorizontal() && (block instanceof CargoLiftBlock || BeltLinks.takesAll(belts, clicked.asLong())
                 || block instanceof BeltBlock && BeltLinks.takesNewFrom(belts, clicked.asLong(), face));
         BlockPos spot = spot(level, clicked, face);
         Direction spotPort = lonePortAt(level, spot);
@@ -407,14 +413,14 @@ public final class BeltRoute {
             BlockPos at = ground[i].atY(y);
             BeltShape shape = shape(kind, ins[i], outs[i]);
             boolean room = freeFor(states.computeIfAbsent(at.asLong(), key -> level.getBlockState(at)))
-                    || fitsPort(level, at, ins[i], outs[i], shape);
+                    || fitsPort(level, at, outs[i], shape);
             return !room || turnsBack(ins[i], outs[i]);
         });
         List<Step> steps = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             BlockPos at = ground[i].atY(profile.heights()[i]);
             BeltShape shape = shape(profile.kinds()[i], ins[i], outs[i]);
-            boolean room = freeFor(level.getBlockState(at)) || fitsPort(level, at, ins[i], outs[i], shape);
+            boolean room = freeFor(level.getBlockState(at)) || fitsPort(level, at, outs[i], shape);
             steps.add(new Step(at, outs[i], shape, room && !turnsBack(ins[i], outs[i])));
         }
         return new Route(keepLines(level, steps), complete, profile.reaches(), bend);
@@ -432,13 +438,15 @@ public final class BeltRoute {
         return in != null && out == in.getOpposite();
     }
 
-    /**
-     * Whether a belt with these directions fits into the port's block: level, and going into or out of its store.
-     * {@code in} is null at the start of a route.
-     */
-    private static boolean fitsPort(BlockGetter level, BlockPos pos, @Nullable Direction in, Direction out, BeltShape shape) {
+    /** Whether a belt fits into the port's block: level, and straight into or out of its store. */
+    private static boolean fitsPort(BlockGetter level, BlockPos pos, Direction out, BeltShape shape) {
         Direction gate = lonePortAt(level, pos);
-        return gate != null && !shape.isRamp() && (out == gate.getOpposite() || in == gate || in == null && out == gate);
+        return gate != null && shape == BeltShape.STRAIGHT && out.getAxis() == gate.getAxis();
+    }
+
+    /** Whether the route would turn in a port's block. */
+    public static boolean curvesAtPort(BlockGetter level, Route route) {
+        return route.steps().stream().anyMatch(step -> step.shape().isCurve() && lonePortAt(level, step.pos()) != null);
     }
 
     /** Marks steps as blocked if they would redirect an existing belt ({@link BeltLinks#takesOver}). */
@@ -473,6 +481,11 @@ public final class BeltRoute {
             @Override
             public boolean voidAt(long position) {
                 return !(replaces && laid.containsKey(position)) && world.voidAt(position);
+            }
+
+            @Override
+            public boolean warehouseAt(long position) {
+                return !(replaces && laid.containsKey(position)) && world.warehouseAt(position);
             }
 
             @Override

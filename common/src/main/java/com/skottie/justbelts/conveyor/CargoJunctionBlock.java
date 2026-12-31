@@ -64,7 +64,10 @@ public class CargoJunctionBlock extends Block implements StateChangeAware, Junct
         }
     }
 
-    /** What a side does. The second ones let another side of their kind go first. */
+    /**
+     * What a side does. The second ones let another side of their kind go first. Where all four sides do the same, nothing goes
+     * first, and the second one is the side that was connected last, see {@link #wrong}.
+     */
     public enum Side implements StringRepresentable {
         NONE(JunctionLinks.FREE, false),
         IN(JunctionLinks.IN, false),
@@ -119,10 +122,16 @@ public class CargoJunctionBlock extends Block implements StateChangeAware, Junct
         SIDES.values().forEach(builder::add);
     }
 
-    /** The sign on this side's curtain, null at a free side. */
+    /** Whether this side was connected last to a junction whose four sides now all lead in or all lead away. */
+    public static boolean wrong(BlockState state, Direction side) {
+        Side value = state.getValue(SIDES.get(side));
+        return value.second && Direction.Plane.HORIZONTAL.stream().allMatch(other -> state.getValue(SIDES.get(other)).way == value.way);
+    }
+
+    /** The sign on this side's curtain, null at a free side and at a {@link #wrong} one. */
     public static @Nullable Sign sign(BlockState state, Direction side) {
         Side way = state.getValue(SIDES.get(side));
-        if (way == Side.NONE) {
+        if (way == Side.NONE || wrong(state, side)) {
             return null;
         }
         return switch (state.getValue(RULE)) {
@@ -192,13 +201,29 @@ public class CargoJunctionBlock extends Block implements StateChangeAware, Junct
     static BlockState shown(BlockState state, BeltLinks.Lookup belts, long pos) {
         int junction = belts.junctionAt(pos);
         JunctionRule rule = JunctionLinks.rule(junction);
+        Direction wrong = JunctionLinks.oneWay(junction) ? last(state, junction) : null;
         BlockState shown = state.setValue(RULE, Rule.of(rule));
         for (Direction side : Direction.Plane.HORIZONTAL) {
             int way = JunctionLinks.side(junction, side);
-            boolean second = way != JunctionLinks.FREE && rule == JunctionRule.PRIORITY && JunctionLinks.number(belts, pos, side) == 2;
+            boolean second = wrong != null ? side == wrong
+                    : way != JunctionLinks.FREE && rule == JunctionRule.PRIORITY && JunctionLinks.number(belts, pos, side) == 2;
             shown = shown.setValue(SIDES.get(side), Side.of(way, second));
         }
         return shown;
+    }
+
+    /** The side that does not do yet {@code before} what it does now. If all are as before, the one that was {@link #wrong}. */
+    private static Direction last(BlockState before, int junction) {
+        Direction last = Direction.NORTH;
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            if (wrong(before, side)) {
+                return side;
+            }
+            if (before.getValue(SIDES.get(side)).way != JunctionLinks.side(junction, side)) {
+                last = side;
+            }
+        }
+        return last;
     }
 
     /**

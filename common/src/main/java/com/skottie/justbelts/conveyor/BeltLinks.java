@@ -36,6 +36,11 @@ public final class BeltLinks {
             return false;
         }
 
+        /** Whether there is a cargo warehouse. */
+        default boolean warehouseAt(long pos) {
+            return false;
+        }
+
         /** The other end of the lift that has an end at {@code pos}. */
         default long otherLiftEnd(long pos) {
             return pos;
@@ -175,9 +180,14 @@ public final class BeltLinks {
         return from == giver || from == BlockPos.offset(giver, Direction.UP);
     }
 
-    /** Also a cargo void, which takes packages at every side. */
+    /** Whether this block takes packages at every side and gives none to belts by itself. */
+    static boolean takesAll(Lookup belts, long pos) {
+        return belts.voidAt(pos) || belts.warehouseAt(pos);
+    }
+
+    /** Also a cargo void or warehouse, which take packages at every side. */
     private static boolean entersJunction(Lookup belts, long pos, Direction facing) {
-        return junctionTakesFrom(belts, pos, facing.getOpposite()) || belts.voidAt(pos);
+        return junctionTakesFrom(belts, pos, facing.getOpposite()) || takesAll(belts, pos);
     }
 
     private static boolean entersLift(Lookup belts, long pos, Direction facing) {
@@ -196,10 +206,13 @@ public final class BeltLinks {
         };
     }
 
-    /** Same, but only if a junction there has an output on this side. A cargo void never gives anything. */
+    /**
+     * Same, but only if a junction there has an output on this side. A cargo void never gives anything, and what
+     * a cargo warehouse gives comes from its content and not through it.
+     */
     public static long from(Lookup belts, long pos, int belt) {
         long from = from(pos, belt);
-        if (belts.voidAt(from)) {
+        if (takesAll(belts, from)) {
             return BeltGraph.NOWHERE;
         }
         if (junctionAt(belts, from)) {
@@ -275,20 +288,22 @@ public final class BeltLinks {
         return belts.junctionAt(pos) != NONE;
     }
 
-    /** A junction or a cargo void. Packages that belts lead there disappear inside the block. */
+    /** A junction, a cargo void or a cargo warehouse. Packages that belts lead there disappear inside the block. */
     public static boolean entranceAt(Lookup belts, long pos) {
-        return junctionAt(belts, pos) || belts.voidAt(pos);
+        return junctionAt(belts, pos) || takesAll(belts, pos);
     }
 
     /**
      * Shape of a level belt based on what feeds it. A curve stays a curve while its side is still fed, so placing
      * another belt never breaks a running line. Otherwise it only curves if nothing comes from behind and exactly one
-     * side feeds it. Ports keep an existing curve but never create one.
-     * <p>A belt that starts at a cargo junction keeps its shape. So does a curve with a cargo junction behind it: turned straight
+     * side feeds it. A belt with a port never becomes a curve, there is no
+     * room for one, but a curve that is there stays.
+     * <p>A belt that starts at a cargo junction or warehouse keeps its shape. So does a curve with a cargo junction behind it: turned straight
      * it would suddenly start there.
      */
     public static BeltShape levelShape(Lookup belts, long pos, Direction facing, BeltShape now) {
-        if (belts.junctionAt(from(pos, pack(facing, now))) != NONE) {
+        long start = from(pos, pack(facing, now));
+        if (belts.junctionAt(start) != NONE || belts.warehouseAt(start)) {
             return now;
         }
         boolean left = feeds(belts, pos, facing.getCounterClockWise());
@@ -301,7 +316,7 @@ public final class BeltLinks {
         if (gives(belts, pos, facing.getOpposite())) {
             return BeltShape.STRAIGHT;
         }
-        if (left == right) {
+        if (left == right || hasPort(belts, pos)) {
             return now.isCurve() && belts.junctionAt(behind) != NONE ? now : BeltShape.STRAIGHT;
         }
         return left ? BeltShape.CURVE_LEFT : BeltShape.CURVE_RIGHT;
@@ -313,13 +328,13 @@ public final class BeltLinks {
      */
     public static boolean takesNewFrom(Lookup belts, long pos, Direction side) {
         int belt = belts.beltAt(pos);
-        if (belt == NONE || shape(belt) != BeltShape.STRAIGHT || side.getAxis() == facing(belt).getAxis()) {
+        if (belt == NONE || shape(belt) != BeltShape.STRAIGHT || side.getAxis() == facing(belt).getAxis() || hasPort(belts, pos)) {
             return false;
         }
         Direction facing = facing(belt);
         long behind = BlockPos.offset(pos, facing.getOpposite());
         return !feeds(belts, pos, facing.getOpposite()) && !feeds(belts, pos, facing.getCounterClockWise()) && !feeds(belts, pos, facing.getClockWise())
-                && !junctionAt(belts, behind);
+                && !junctionAt(belts, behind) && !belts.warehouseAt(behind);
     }
 
     /** Shape of the input end. Ports always count as connected. */
@@ -388,9 +403,12 @@ public final class BeltLinks {
         return next == BeltGraph.NOWHERE && !belts.portAt(pos, facing) ? BeltEnd.CAP : BeltEnd.PLAIN;
     }
 
-    /** Whether a junction output or lift outlet is directly behind this belt. */
+    /** Whether a junction output, a warehouse or a lift outlet is directly behind this belt. */
     private static boolean entranceGives(Lookup belts, long pos, int belt) {
         long from = from(pos, belt);
+        if (belts.warehouseAt(from)) {
+            return true;
+        }
         if (junctionAt(belts, from)) {
             return from(belts, pos, belt) != BeltGraph.NOWHERE;
         }
@@ -402,6 +420,15 @@ public final class BeltLinks {
     private static boolean sharesArc(long pos, int level, long ramp) {
         long from = from(pos, level);
         return BlockPos.getX(from) == BlockPos.getX(ramp) && BlockPos.getZ(from) == BlockPos.getZ(ramp);
+    }
+
+    private static boolean hasPort(Lookup belts, long pos) {
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            if (belts.portAt(pos, side)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Whether a belt or port feeds this belt from {@code side}. */
