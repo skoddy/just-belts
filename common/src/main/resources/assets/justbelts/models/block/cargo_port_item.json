@@ -6,13 +6,15 @@
   "shade_quads": true,
   "ambientocclusion": false,
   "textures": {
-    "particle": "justbelts:block/entrance_frame",
-    "chamfer": "justbelts:block/entrance_chamfer",
-    "dark": "justbelts:block/entrance_dark",
-    "frame": "justbelts:block/entrance_frame",
-    "glass_none": "justbelts:block/entrance_glass_none",
-    "hull": "justbelts:block/entrance_hull",
+    "particle": "justbelts:block/entrance_side_plain",
+    "inside": "justbelts:block/entrance_inside",
     "lamp_none": "justbelts:block/entrance_lamp_none",
+    "port_back": "justbelts:block/cargo_port_back",
+    "port_bottom": "justbelts:block/cargo_port_bottom",
+    "port_side": "justbelts:block/cargo_port_side",
+    "port_top": "justbelts:block/cargo_port_top",
+    "side": "justbelts:block/entrance_side",
+    "slot": "justbelts:block/entrance_slot",
     "strip": "justbelts:block/gate_strip"
   },
   "display": {

@@ -3,13 +3,13 @@
   "parent": "minecraft:block/block",
   "model": "justbelts:models/block/cargo_sensor_item.obj",
   "automatic_culling": true,
-  "shade_quads": true,
+  "shade_quads": false,
   "ambientocclusion": false,
   "textures": {
-    "particle": "justbelts:block/entrance_hull",
-    "chamfer": "justbelts:block/entrance_chamfer",
-    "frame": "justbelts:block/entrance_frame",
-    "hull": "justbelts:block/entrance_hull"
+    "particle": "justbelts:block/belt_rail_end",
+    "end": "justbelts:block/belt_rail_end",
+    "sensor_side": "justbelts:block/belt_rail_slim_sensor",
+    "sensor_top": "justbelts:block/belt_rail_top_sensor"
   },
   "display": {
     "gui": {
@@ -41,15 +41,15 @@
         0
       ],
       "scale": [
-        0.4,
-        0.4,
-        0.4
+        0.6,
+        0.6,
+        0.6
       ]
     },
     "fixed": {
       "rotation": [
         0,
-        0,
+        90,
         0
       ],
       "translation": [
@@ -58,9 +58,9 @@
         0
       ],
       "scale": [
-        0.8,
-        0.8,
-        0.8
+        1.2,
+        1.2,
+        1.2
       ]
     }
   }

@@ -4,7 +4,7 @@
     "models": [
       {
         "type": "minecraft:model",
-        "model": "justbelts:block/entrance_body"
+        "model": "justbelts:block/void_body"
       },
       {
         "type": "minecraft:model",

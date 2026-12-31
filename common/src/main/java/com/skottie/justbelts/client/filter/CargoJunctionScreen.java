@@ -51,7 +51,8 @@ public class CargoJunctionScreen extends FilterWindowScreen<CargoJunctionMenu> {
 
     private static final int WHITE = 0xFFFFFFFF;
     private static final int PALE = 0xFFD8D8D8;
-    private static final int LINES = 0xFF2B323C;
+    /** Light, the lid under them is dark. */
+    private static final int LINES = 0xFFB5BCC2;
     private static final int CROSSED_OUT = 0xFF1C1C1C;
     private static final int SIGN = 0xFF24272B;
     private static final Identifier BUTTON = Identifier.withDefaultNamespace("widget/button");
@@ -157,10 +158,10 @@ public class CargoJunctionScreen extends FilterWindowScreen<CargoJunctionMenu> {
                     PixelIcons.drawAround(graphics, x, y, arrow(side, JunctionLinks.OUT), WHITE);
                     PixelIcons.drawAround(graphics, x, y, PixelIcons.CROSSED_OUT, CROSSED_OUT);
                 } else {
-                    PixelIcons.drawAround(graphics, x, y, arrow(side, way), color(way));
+                    PixelIcons.drawAround(graphics, x, y, arrow(side, way), color(side));
                 }
             } else if (way != JunctionLinks.FREE) {
-                PixelIcons.drawAround(graphics, middleX(side, ARROW), middleY(side, ARROW), arrow(side, way), color(way));
+                PixelIcons.drawAround(graphics, middleX(side, ARROW), middleY(side, ARROW), arrow(side, way), color(side));
             }
             if (menu.number(side) > 0) {
                 extractNumber(graphics, side, mouseX, mouseY);
@@ -170,8 +171,8 @@ public class CargoJunctionScreen extends FilterWindowScreen<CargoJunctionMenu> {
         extractRules(graphics, mouseX, mouseY);
     }
 
-    private static int color(int way) {
-        return way == JunctionLinks.IN ? ColorLanguage.ITEMS_IN : ColorLanguage.ITEMS_OUT;
+    private int color(Direction side) {
+        return menu.wrong(side) ? ColorLanguage.WRONG : menu.way(side) == JunctionLinks.IN ? ColorLanguage.ITEMS_IN : ColorLanguage.ITEMS_OUT;
     }
 
     private String[] arrow(Direction side, int way) {

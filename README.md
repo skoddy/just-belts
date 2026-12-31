@@ -12,7 +12,8 @@ inventory. For NeoForge and Fabric.
 - **Cargo Lifts** move packages up or down.
 - **Cargo Junctions** split, sort, join, balance and cross belts. Lay the belts, and the block knows what is in and what
   is out.
-- **Cargo Sensors** sit on a belt. A comparator reads each package, redstone stops the belt there.
+- **Cargo Warehouses** hold 1,024 stacks each. With On Demand, a Cargo Port orders from them what its machine needs.
+- **Cargo Sensors** are belts with redstone dust. A comparator reads each package, redstone stops the belt there.
 - **Cargo Voids** destroy what is too much. Redstone stops them.
 - Belts keep moving in unloaded chunks.
 

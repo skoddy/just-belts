@@ -1,6 +1,7 @@
 package com.skottie.justbelts.platform;
 
 import java.util.function.Function;
+import java.util.stream.IntStream;
 
 import org.jspecify.annotations.Nullable;
 
@@ -8,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -62,15 +64,30 @@ public final class NeoForgeItemStores implements ItemStores {
         }
 
         Cache cache(ServerLevel level, BlockPos pos, Direction side) {
-            BlockCapabilityCache<ResourceHandler<R>, @Nullable Direction> found = BlockCapabilityCache.create(capability, level, pos, side);
             return new Cache() {
+                private BlockCapabilityCache<ResourceHandler<R>, @Nullable Direction> found = BlockCapabilityCache.create(capability, level, pos, side);
+                /** The other half of a large chest, as the lookup knows it. */
+                private @Nullable BlockEntity half;
                 private @Nullable ResourceHandler<R> handler;
                 private @Nullable ItemStore store;
 
-                /** Reuses the wrapper while the handler stays the same. */
+                /**
+                 * Reuses the wrapper while the handler stays the same. Checks that the store is loaded first, because the
+                 * lookup keeps its answer until the chunk leaves the memory, and changes in between are not saved. It hears
+                 * nothing of the other half of a large chest, so it starts over when another one stands there.
+                 */
                 @Override
                 public @Nullable ItemStore get() {
-                    ResourceHandler<R> now = found.getCapability();
+                    ResourceHandler<R> now = null;
+                    if (ItemStores.loaded(level, pos)) {
+                        BlockPos other = ItemStores.otherHalf(level, pos);
+                        BlockEntity there = other == null ? null : level.getBlockEntity(other);
+                        if (there != half) {
+                            half = there;
+                            found = BlockCapabilityCache.create(capability, level, pos, side);
+                        }
+                        now = found.getCapability();
+                    }
                     if (now != handler) {
                         handler = now;
                         store = now == null ? null : new Store<>(Kind.this, now);
@@ -92,6 +109,28 @@ public final class NeoForgeItemStores implements ItemStores {
         public ItemKey at(int slot) {
             R resource = handler.getResource(slot);
             return resource.isEmpty() ? ItemKey.EMPTY : kind.key().apply(resource);
+        }
+
+        @Override
+        public int count(int slot) {
+            return handler.getAmountAsInt(slot) / kind.unit();
+        }
+
+        @Override
+        public boolean hasSlots() {
+            return true;
+        }
+
+        @Override
+        public boolean accepts(ItemKey key) {
+            R resource = kind.resource().apply(key);
+            return resource != null && IntStream.range(0, handler.size()).anyMatch(slot -> handler.isValid(slot, resource));
+        }
+
+        @Override
+        public int insertInto(int slot, ItemKey key, int most, boolean commit) {
+            R resource = kind.resource().apply(key);
+            return resource == null ? 0 : move(most, false, commit, (amount, transaction) -> handler.insert(slot, resource, amount, transaction));
         }
 
         @Override

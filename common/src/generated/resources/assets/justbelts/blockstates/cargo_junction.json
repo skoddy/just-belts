@@ -20,18 +20,50 @@
     },
     {
       "apply": {
-        "model": "justbelts:block/entrance_lamp_in"
+        "model": "justbelts:block/entrance_lamp_none"
       },
       "when": {
-        "north": "in|in_second"
+        "north": "none"
       }
     },
     {
       "apply": {
-        "model": "justbelts:block/entrance_glass_in"
+        "model": "justbelts:block/entrance_lamp_in"
       },
       "when": {
-        "north": "in|in_second"
+        "north": "in"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in"
+      },
+      "when": {
+        "OR": [
+          {
+            "north": "in_second",
+            "south": "!in"
+          },
+          {
+            "north": "in_second",
+            "west": "!in"
+          },
+          {
+            "east": "!in",
+            "north": "in_second"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_wrong"
+      },
+      "when": {
+        "east": "in",
+        "north": "in_second",
+        "south": "in",
+        "west": "in"
       }
     },
     {
@@ -39,15 +71,39 @@
         "model": "justbelts:block/entrance_lamp_out"
       },
       "when": {
-        "north": "out|out_second"
+        "north": "out"
       }
     },
     {
       "apply": {
-        "model": "justbelts:block/entrance_glass_out"
+        "model": "justbelts:block/entrance_lamp_out"
       },
       "when": {
-        "north": "out|out_second"
+        "OR": [
+          {
+            "north": "out_second",
+            "south": "!out"
+          },
+          {
+            "north": "out_second",
+            "west": "!out"
+          },
+          {
+            "east": "!out",
+            "north": "out_second"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_wrong"
+      },
+      "when": {
+        "east": "out",
+        "north": "out_second",
+        "south": "out",
+        "west": "out"
       }
     },
     {
@@ -75,20 +131,54 @@
     },
     {
       "apply": {
-        "model": "justbelts:block/entrance_lamp_in",
+        "model": "justbelts:block/entrance_lamp_none",
         "y": 180
       },
       "when": {
-        "south": "in|in_second"
+        "south": "none"
       }
     },
     {
       "apply": {
-        "model": "justbelts:block/entrance_glass_in",
+        "model": "justbelts:block/entrance_lamp_in",
         "y": 180
       },
       "when": {
-        "south": "in|in_second"
+        "south": "in"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in",
+        "y": 180
+      },
+      "when": {
+        "OR": [
+          {
+            "north": "!in",
+            "south": "in_second"
+          },
+          {
+            "south": "in_second",
+            "west": "!in"
+          },
+          {
+            "east": "!in",
+            "south": "in_second"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_wrong",
+        "y": 180
+      },
+      "when": {
+        "east": "in",
+        "north": "in",
+        "south": "in_second",
+        "west": "in"
       }
     },
     {
@@ -97,16 +187,41 @@
         "y": 180
       },
       "when": {
-        "south": "out|out_second"
+        "south": "out"
       }
     },
     {
       "apply": {
-        "model": "justbelts:block/entrance_glass_out",
+        "model": "justbelts:block/entrance_lamp_out",
         "y": 180
       },
       "when": {
-        "south": "out|out_second"
+        "OR": [
+          {
+            "north": "!out",
+            "south": "out_second"
+          },
+          {
+            "south": "out_second",
+            "west": "!out"
+          },
+          {
+            "east": "!out",
+            "south": "out_second"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_wrong",
+        "y": 180
+      },
+      "when": {
+        "east": "out",
+        "north": "out",
+        "south": "out_second",
+        "west": "out"
       }
     },
     {
@@ -134,20 +249,54 @@
     },
     {
       "apply": {
-        "model": "justbelts:block/entrance_lamp_in",
+        "model": "justbelts:block/entrance_lamp_none",
         "y": 270
       },
       "when": {
-        "west": "in|in_second"
+        "west": "none"
       }
     },
     {
       "apply": {
-        "model": "justbelts:block/entrance_glass_in",
+        "model": "justbelts:block/entrance_lamp_in",
         "y": 270
       },
       "when": {
-        "west": "in|in_second"
+        "west": "in"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in",
+        "y": 270
+      },
+      "when": {
+        "OR": [
+          {
+            "north": "!in",
+            "west": "in_second"
+          },
+          {
+            "south": "!in",
+            "west": "in_second"
+          },
+          {
+            "east": "!in",
+            "west": "in_second"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_wrong",
+        "y": 270
+      },
+      "when": {
+        "east": "in",
+        "north": "in",
+        "south": "in",
+        "west": "in_second"
       }
     },
     {
@@ -156,16 +305,41 @@
         "y": 270
       },
       "when": {
-        "west": "out|out_second"
+        "west": "out"
       }
     },
     {
       "apply": {
-        "model": "justbelts:block/entrance_glass_out",
+        "model": "justbelts:block/entrance_lamp_out",
         "y": 270
       },
       "when": {
-        "west": "out|out_second"
+        "OR": [
+          {
+            "north": "!out",
+            "west": "out_second"
+          },
+          {
+            "south": "!out",
+            "west": "out_second"
+          },
+          {
+            "east": "!out",
+            "west": "out_second"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_wrong",
+        "y": 270
+      },
+      "when": {
+        "east": "out",
+        "north": "out",
+        "south": "out",
+        "west": "out_second"
       }
     },
     {
@@ -193,20 +367,54 @@
     },
     {
       "apply": {
-        "model": "justbelts:block/entrance_lamp_in",
+        "model": "justbelts:block/entrance_lamp_none",
         "y": 90
       },
       "when": {
-        "east": "in|in_second"
+        "east": "none"
       }
     },
     {
       "apply": {
-        "model": "justbelts:block/entrance_glass_in",
+        "model": "justbelts:block/entrance_lamp_in",
         "y": 90
       },
       "when": {
-        "east": "in|in_second"
+        "east": "in"
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_in",
+        "y": 90
+      },
+      "when": {
+        "OR": [
+          {
+            "east": "in_second",
+            "north": "!in"
+          },
+          {
+            "east": "in_second",
+            "south": "!in"
+          },
+          {
+            "east": "in_second",
+            "west": "!in"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_wrong",
+        "y": 90
+      },
+      "when": {
+        "east": "in_second",
+        "north": "in",
+        "south": "in",
+        "west": "in"
       }
     },
     {
@@ -215,16 +423,41 @@
         "y": 90
       },
       "when": {
-        "east": "out|out_second"
+        "east": "out"
       }
     },
     {
       "apply": {
-        "model": "justbelts:block/entrance_glass_out",
+        "model": "justbelts:block/entrance_lamp_out",
         "y": 90
       },
       "when": {
-        "east": "out|out_second"
+        "OR": [
+          {
+            "east": "out_second",
+            "north": "!out"
+          },
+          {
+            "east": "out_second",
+            "south": "!out"
+          },
+          {
+            "east": "out_second",
+            "west": "!out"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "justbelts:block/entrance_lamp_wrong",
+        "y": 90
+      },
+      "when": {
+        "east": "out_second",
+        "north": "out",
+        "south": "out",
+        "west": "out"
       }
     },
     {

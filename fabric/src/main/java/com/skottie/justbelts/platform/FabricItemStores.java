@@ -3,6 +3,7 @@ package com.skottie.justbelts.platform;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
+import java.util.stream.IntStream;
 
 import org.jspecify.annotations.Nullable;
 
@@ -81,11 +82,11 @@ public final class FabricItemStores implements ItemStores {
 
                 /**
                  * Reuses the wrapper while the storage stays the same. Storages without slots are read again each time.
-                 * Checks that the chunk is loaded first, because the lookup would load it.
+                 * Checks that the store is loaded first, because the lookup would load it.
                  */
                 @Override
                 public @Nullable ItemStore get() {
-                    Storage<V> now = level.isLoaded(found.getPos()) ? found.find(side) : null;
+                    Storage<V> now = ItemStores.loaded(level, found.getPos()) ? found.find(side) : null;
                     if (now == null) {
                         storage = null;
                         store = null;
@@ -116,6 +117,18 @@ public final class FabricItemStores implements ItemStores {
         }
 
         @Override
+        public int insertInto(int slot, ItemKey key, int most, boolean commit) {
+            V variant = kind.variant().apply(key);
+            return variant == null ? 0 : move(most, false, commit, (amount, transaction) -> slot(slot).insert(variant, amount, transaction));
+        }
+
+        /** The transfer API can only tell whether there is room now, so what is inside counts too. */
+        @Override
+        public boolean accepts(ItemKey key) {
+            return insert(key, 1, false, false) > 0 || IntStream.range(0, slots()).anyMatch(slot -> key.equals(at(slot)));
+        }
+
+        @Override
         public int extract(int slot, ItemKey key, int most, boolean commit) {
             V variant = kind.variant().apply(key);
             Storage<V> from = slot == ANY_SLOT ? storage : slot(slot);
@@ -141,6 +154,16 @@ public final class FabricItemStores implements ItemStores {
                 }
             }
             return 0;
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof Store<?> store && storage.equals(store.storage);
+        }
+
+        @Override
+        public int hashCode() {
+            return storage.hashCode();
         }
 
         /** Storage that {@link #extract} uses for a slot. */
@@ -169,6 +192,16 @@ public final class FabricItemStores implements ItemStores {
         public ItemKey at(int slot) {
             StorageView<V> view = storage.getSlot(slot);
             return view.getAmount() == 0 || view.isResourceBlank() ? ItemKey.EMPTY : kind.key().apply(view.getResource());
+        }
+
+        @Override
+        public int count(int slot) {
+            return (int) Math.min(Integer.MAX_VALUE, storage.getSlot(slot).getAmount() / kind.unit());
+        }
+
+        @Override
+        public boolean hasSlots() {
+            return true;
         }
 
         @Override
@@ -210,6 +243,21 @@ public final class FabricItemStores implements ItemStores {
         @Override
         public ItemKey at(int slot) {
             return kind.key().apply(kinds().get(slot));
+        }
+
+        @Override
+        public int count(int slot) {
+            V wanted = kinds().get(slot);
+            long all = 0;
+            for (StorageView<V> view : storage.nonEmptyViews()) {
+                all += view.getResource().equals(wanted) ? view.getAmount() : 0;
+            }
+            return (int) Math.min(Integer.MAX_VALUE, all / kind.unit());
+        }
+
+        @Override
+        public boolean hasSlots() {
+            return false;
         }
 
         @Override

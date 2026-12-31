@@ -1,15 +1,6 @@
 {
   "model": {
-    "type": "minecraft:composite",
-    "models": [
-      {
-        "type": "minecraft:model",
-        "model": "justbelts:block/cargo_sensor_item"
-      },
-      {
-        "type": "minecraft:model",
-        "model": "justbelts:block/cargo_sensor_item_lamps"
-      }
-    ]
+    "type": "minecraft:model",
+    "model": "justbelts:block/cargo_sensor_item"
   }
 }

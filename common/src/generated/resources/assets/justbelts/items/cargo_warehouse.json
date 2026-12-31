@@ -1,0 +1,15 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "justbelts:block/warehouse_body"
+      },
+      {
+        "type": "minecraft:model",
+        "model": "justbelts:block/warehouse_item"
+      }
+    ]
+  }
+}

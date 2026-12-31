@@ -2,10 +2,12 @@ package com.skottie.justbelts.client;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import com.mojang.datafixers.util.Either;
 import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.client.conveyor.BeltBendControl;
+import com.skottie.justbelts.client.filter.ItemCounts;
 import com.skottie.justbelts.client.filter.PixelIcons;
 import com.skottie.justbelts.client.tooltip.Pictograms;
 import com.skottie.justbelts.client.tooltip.TooltipParts;
@@ -14,6 +16,7 @@ import com.skottie.justbelts.client.tooltip.TooltipParts.Gap;
 import com.skottie.justbelts.client.tooltip.TooltipParts.KeyHint;
 import com.skottie.justbelts.client.tooltip.TooltipParts.Plain;
 import com.skottie.justbelts.client.tooltip.TooltipParts.Pips;
+import com.skottie.justbelts.client.tooltip.TooltipParts.Sentence;
 import com.skottie.justbelts.client.tooltip.TooltipParts.Spec;
 import com.skottie.justbelts.common.ColorLanguage;
 import com.skottie.justbelts.common.TooltipKeys;
@@ -23,8 +26,11 @@ import com.skottie.justbelts.conveyor.BeltBlock;
 import com.skottie.justbelts.conveyor.BeltItem;
 import com.skottie.justbelts.filter.FilterKeys;
 import com.skottie.justbelts.platform.Platform;
+import com.skottie.justbelts.platform.WarehouseContent;
 import com.skottie.justbelts.registry.ModCreativeTabs;
+import com.skottie.justbelts.registry.ModDataComponents;
 import com.skottie.justbelts.registry.ModItems;
+import com.skottie.linecore.Stock;
 import com.skottie.linecore.TransportLine;
 
 import net.minecraft.ChatFormatting;
@@ -45,8 +51,10 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class ItemTooltips {
     private static final int TICKS_PER_MINUTE = 20 * 60;
-    /** The signs' color on the curtains. */
-    private static final int SIGN = 0xFFBCC8D4;
+    /** Items of a cargo warehouse. */
+    private static final int LISTED = 5;
+    /** Lighter than the signs on the curtains, to be read on a tooltip. */
+    private static final int SIGN = 0xFFA0ABB6;
     /** Mods that already add the mod name to tooltips. */
     private static final String[] MOD_NAME_ADDERS = {"jade", "jei", "emi", "rei"};
 
@@ -59,9 +67,26 @@ public final class ItemTooltips {
             // plain text, so the search finds the block by what it can be
             lines.add(1, functions());
         }
+        WarehouseContent content = stack.get(ModDataComponents.WAREHOUSE_CONTENT.get());
+        if (content != null && !lines.isEmpty()) {
+            lines.addAll(1, contentLines(content.entries()));
+        }
         if (BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals(JustBelts.MODID) && !modNameAdded() && !inCreativeInventory()) {
             lines.add(Component.translatable(ModCreativeTabs.MAIN_TITLE_KEY).withStyle(ChatFormatting.BLUE, ChatFormatting.ITALIC));
         }
+    }
+
+    /** As on a shulker box. */
+    private static List<Component> contentLines(List<WarehouseContent.Entry> entries) {
+        List<Component> lines = new ArrayList<>();
+        for (WarehouseContent.Entry entry : entries.subList(0, Math.min(LISTED, entries.size()))) {
+            lines.add(Component.translatable("item.container.item_count", entry.item().toStack(1).getHoverName(), String.format(Locale.ROOT, "%,d", entry.count()))
+                    .withStyle(ChatFormatting.GRAY));
+        }
+        if (entries.size() > LISTED) {
+            lines.add(Component.translatable("item.container.more_items", entries.size() - LISTED).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+        }
+        return lines;
     }
 
     private static Component functions() {
@@ -119,7 +144,8 @@ public final class ItemTooltips {
             BeltTier tier = ((BeltBlock) belt.getBlock()).tier();
             int perMinute = TICKS_PER_MINUTE * tier.speed() / TransportLine.ITEM_SPACING;
             return List.of(new Pips(tier.ordinal() + 1, BeltTier.values().length, tier.color(), Component.translatable(TooltipKeys.PER_MINUTE, perMinute)),
-                    new KeyHint(BeltBendControl.BEND, Component.translatable(TooltipKeys.BEND)));
+                    new KeyHint(BeltBendControl.BEND.getTranslatedKeyMessage(), Component.translatable(TooltipKeys.BEND)),
+                    withShift(Component.translatable(ModItems.CARGO_SENSOR.get().getDescriptionId()), TooltipKeys.MAKES_SENSOR));
         }
         if (item == ModItems.CARGO_LIFT.get()) {
             return List.of(new Spec(Pictograms.LIFT, TooltipParts.GRAY,
@@ -132,6 +158,10 @@ public final class ItemTooltips {
             return List.of(new Plain(Component.translatable(TooltipKeys.VOIDS).withStyle(ChatFormatting.ITALIC)),
                     new Plain(Component.translatable(TooltipKeys.REDSTONE_LOCK)));
         }
+        if (item == ModItems.CARGO_WAREHOUSE.get()) {
+            return List.of(new Plain(Component.translatable(TooltipKeys.STACKS, ItemCounts.exact(Stock.STACKS))),
+                    withShift(Component.translatable(TooltipKeys.ON_DEMAND), TooltipKeys.ABOUT_ON_DEMAND));
+        }
         if (item == ModItems.CARGO_SENSOR.get()) {
             return List.of(new Plain(Component.translatable(TooltipKeys.COMPARATOR)), new Plain(Component.translatable(TooltipKeys.REDSTONE_LOCK)));
         }
@@ -140,6 +170,12 @@ public final class ItemTooltips {
                     new Spec(Pictograms.OUT, ColorLanguage.ITEMS_OUT, Component.translatable(TooltipKeys.OUTPUT)));
         }
         return List.of();
+    }
+
+    /** What Shift explains, and the explanation while it is held. */
+    private static ClientTooltipComponent withShift(Component about, String explanation) {
+        return Minecraft.getInstance().hasShiftDown() ? new Sentence(Component.translatable(explanation))
+                : new KeyHint(Component.translatable(TooltipKeys.SHIFT), about);
     }
 
     /** A rule of the cargo junction with its sign. */

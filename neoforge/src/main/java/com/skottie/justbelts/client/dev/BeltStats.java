@@ -8,6 +8,7 @@ import java.util.Locale;
 import com.skottie.justbelts.client.conveyor.ClientBelts;
 import com.skottie.justbelts.conveyor.BeltBundlePayload;
 import com.skottie.justbelts.dev.DevEnvironment;
+import com.skottie.linecore.BeltPlayback;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -73,7 +74,7 @@ public final class BeltStats {
     }
 
     static String summary() {
-        return String.format("%d ticks behind, held %d, hurried %d, desyncs %d, %d bytes/s", ClientBelts.queued(), ClientBelts.held(), ClientBelts.hurried(), ClientBelts.desyncs(), bytesPerSecond);
+        return String.format("%d ticks behind, held %d, hurried %d, desyncs %d, %d bytes/s", ClientBelts.playback().queued(), ClientBelts.playback().held(), ClientBelts.playback().hurried(), ClientBelts.desyncs(), bytesPerSecond);
     }
 
     private static String rate(long bytes) {
@@ -89,16 +90,16 @@ public final class BeltStats {
     }
 
     private static List<Row> rows() {
-        int behind = ClientBelts.queued();
-        boolean behindRight = behind >= ClientBelts.FEWEST_QUEUED && behind <= ClientBelts.MOST_QUEUED;
-        Row delay = ClientBelts.running()
-                ? new Row("Delay", behind + " ticks", String.format("behind the server, %d to %d is right", ClientBelts.FEWEST_QUEUED, ClientBelts.MOST_QUEUED),
+        int behind = ClientBelts.playback().queued();
+        boolean behindRight = behind >= BeltPlayback.FEWEST_QUEUED && behind <= BeltPlayback.MOST_QUEUED;
+        Row delay = ClientBelts.playback().running()
+                ? new Row("Delay", behind + " ticks", String.format("behind the server, %d to %d is right", BeltPlayback.FEWEST_QUEUED, BeltPlayback.MOST_QUEUED),
                         behindRight ? TEXT : WATCH)
                 : new Row("Delay", "paused", "no belts in this level, nothing to follow", TEXT);
         return List.of(
                 delay,
-                new Row("Waited", ClientBelts.held() + " ticks", "for data that came late, since the game started", TEXT),
-                new Row("Caught up", ClientBelts.hurried() + " ticks", "at double speed after falling behind, since the game started", TEXT),
+                new Row("Waited", ClientBelts.playback().held() + " ticks", "for data that came late, since the game started", TEXT),
+                new Row("Caught up", ClientBelts.playback().hurried() + " ticks", "at double speed or at once after falling behind, since the game started", TEXT),
                 new Row("Out of sync", ClientBelts.desyncs() + " segments", "client and server disagreed, must stay 0", ClientBelts.desyncs() == 0 ? TEXT : PROBLEM),
                 new Row("Network", rate(bytesPerSecond), "belt data from the server, fine below 100 KB/s",
                         bytesPerSecond < RATE_HIGH ? TEXT : bytesPerSecond < RATE_TOO_HIGH ? WATCH : PROBLEM),

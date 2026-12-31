@@ -10,5 +10,8 @@
         "time": 8
       }
     ]
+  },
+  "texture": {
+    "mipmap_strategy": "mean"
   }
 }

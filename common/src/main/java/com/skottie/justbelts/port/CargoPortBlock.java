@@ -33,7 +33,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public class CargoPortBlock extends HorizontalDirectionalBlock {
     /** In pixels. */
-    public static final int DEPTH = 3;
+    public static final int DEPTH = 4;
     /** By store side. */
     public static final Map<Direction, VoxelShape> SLABS = Shapes.rotateHorizontal(Block.box(0, 0, 0, 16, 16, DEPTH));
 

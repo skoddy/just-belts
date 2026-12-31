@@ -2,11 +2,13 @@ package com.skottie.justbelts.port;
 
 import java.util.List;
 
+import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.common.PlayerPlacement;
 import com.skottie.justbelts.conveyor.BeltBlock;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
@@ -17,8 +19,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Places cargo ports on inventories. If there already is a level belt in that block, the port is added to it. */
+/** Places cargo ports on inventories. If there already is a straight, level belt in that block, the port is added to it. */
 public class CargoPortItem extends BlockItem {
+    public static final String NO_CURVE = "message." + JustBelts.MODID + ".port.no_curve";
+
     public CargoPortItem(Block block, Properties properties) {
         super(block, properties);
     }
@@ -36,6 +40,12 @@ public class CargoPortItem extends BlockItem {
             return super.useOn(context);
         }
         if (!PortStore.hasInventory(level, context.getClickedPos())) {
+            return InteractionResult.FAIL;
+        }
+        if (belt.getValue(BeltBlock.SHAPE).isCurve()) {
+            if (level instanceof ServerLevel) {
+                player.sendOverlayMessage(Component.translatable(NO_CURVE));
+            }
             return InteractionResult.FAIL;
         }
         if (level instanceof ServerLevel server) {

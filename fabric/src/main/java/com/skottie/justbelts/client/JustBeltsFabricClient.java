@@ -5,11 +5,13 @@ import java.util.List;
 import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.client.conveyor.BeltBendControl;
 import com.skottie.justbelts.client.conveyor.BeltTint;
+import com.skottie.justbelts.client.conveyor.BeltItems;
 import com.skottie.justbelts.client.conveyor.BeltRenderer;
 import com.skottie.justbelts.client.conveyor.JamLamps;
 import com.skottie.justbelts.client.filter.CargoPortModels;
 import com.skottie.justbelts.client.filter.CargoJunctionScreen;
 import com.skottie.justbelts.client.filter.CargoPortScreen;
+import com.skottie.justbelts.client.warehouse.WarehouseScreen;
 import com.skottie.justbelts.client.filter.StoreBlockRenderer;
 import com.skottie.justbelts.client.model.FabricBeltModel;
 import com.skottie.justbelts.client.model.NeoForgeModels;
@@ -65,6 +67,7 @@ public final class JustBeltsFabricClient implements ClientModInitializer {
         ConfigScreenFactoryRegistry.INSTANCE.register(JustBelts.MODID, ConfigurationScreen::new);
         screen(ModMenuTypes.CARGO_JUNCTION.get(), CargoJunctionScreen::new);
         screen(ModMenuTypes.CARGO_PORT.get(), CargoPortScreen::new);
+        screen(ModMenuTypes.CARGO_WAREHOUSE.get(), WarehouseScreen::new);
         ClientPayloads.ALL.forEach(JustBeltsFabricClient::receive);
         // The store view's pipeline is compiled when first drawn: Fabric API has no way to add it to the game's precompiled ones
         PictureInPictureRendererRegistry.register(context -> new StoreBlockRenderer());
@@ -72,7 +75,7 @@ public final class JustBeltsFabricClient implements ClientModInitializer {
         FabricBeltModel.register();
         // standalone models for the store view, the jam lamps and the lift's trays
         ModelLoadingPlugin.register(plugin -> {
-            for (List<Identifier> models : List.of(CargoPortModels.MODELS, JamLamps.MODELS, List.of(BeltRenderer.TRAY))) {
+            for (List<Identifier> models : List.of(CargoPortModels.MODELS, JamLamps.MODELS, BeltItems.MODELS, List.of(BeltRenderer.TRAY))) {
                 for (Identifier model : models) {
                     plugin.addModel(FabricClientPlatform.standaloneKey(model), new SimpleUnbakedExtraModel<>(model, (resolved, baker) ->
                             VanillaQuads.of(SimpleModelWrapper.bake(baker, model, BlockModelRotation.IDENTITY), baker)));

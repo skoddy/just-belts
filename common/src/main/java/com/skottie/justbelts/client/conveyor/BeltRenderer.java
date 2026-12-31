@@ -19,6 +19,7 @@ import com.skottie.justbelts.conveyor.BeltRoute;
 import com.skottie.justbelts.conveyor.BeltShape;
 import com.skottie.justbelts.conveyor.BeltBlock;
 import com.skottie.justbelts.conveyor.CargoJunctionBlock;
+import com.skottie.justbelts.conveyor.CargoLiftBlock;
 import com.skottie.justbelts.conveyor.JunctionSides;
 import com.skottie.justbelts.conveyor.LiftEndChanges;
 import com.skottie.justbelts.conveyor.LiftLinks;
@@ -59,13 +60,13 @@ public final class BeltRenderer {
     private static final RenderKey<List<Parcel>> PARCELS = ClientPlatform.INSTANCE.renderKey(JustBelts.id("belt_parcels"));
     private static final RenderKey<List<Tray>> TRAYS = ClientPlatform.INSTANCE.renderKey(JustBelts.id("lift_trays"));
     private static final RenderKey<LiftCurtains.Ports> PORTS = ClientPlatform.INSTANCE.renderKey(JustBelts.id("lift_ports"));
-    /** Standalone model of a tray in a lift open to the north, its top at height 0. Registered by the client entry point. */
+    /** Standalone model of a lift's tray, its top at height 0. Registered by the client entry point. */
     public static final Identifier TRAY = JustBelts.id("block/lift_tray");
     /** Where a package turns inside the lift housing. Hidden between the curtain and the flaps. */
     private static final float HOUSING_TURN_START = 0.47F;
     private static final float HOUSING_TURN = 0.18F;
     /** How far a package may reach into a port before it touches the back plate. */
-    private static final float PORT_COVER = 0.75F / 16F;
+    private static final float PORT_COVER = 0.25F / 16F;
     static final float HALF_WIDTH = 5 / 16F;
     static final float HEIGHT = 3 / 16F;
     private static final double DRAW_DISTANCE = 48;
@@ -78,8 +79,14 @@ public final class BeltRenderer {
     public record Parcel(float x, float y, float z, float yaw, float pitch, int cargo, int light) {
     }
 
-    /** @param front the lift's open side */
-    public record Tray(float x, float y, float z, Direction front, int light, CardinalLighting lighting) {
+    /** Carries one package. */
+    public record Tray(float x, float y, float z, int light, CardinalLighting lighting) {
+    }
+
+    /** Draws a package {@code left} units before the end of the block at {@code pos}. */
+    @FunctionalInterface
+    private interface Placing {
+        void at(long pos, float left, int cargo);
     }
 
     private static @Nullable BeltProbe probe;
@@ -124,19 +131,14 @@ public final class BeltRenderer {
                 ends.remove();
             } else if (pos.distToCenterSqr(camera) <= DRAW_DISTANCE * DRAW_DISTANCE) {
                 ports.add(new LiftCurtains.Port(pos, lift));
-                // the trays move with the client belts
-                if (LiftLinks.part(lift) == LiftPart.INLET && BeltSearch.knows(pos.asLong())) {
-                    trays(pos, lift, partial, camera, level, belts, trays);
-                }
             }
         }
-        BeltReplica.CargoVisitor draw = (pos, distance, cargo, way) -> {
+        Placing place = (pos, left, cargo) -> {
             BlockPos block = BlockPos.of(pos);
             if (block.distToCenterSqr(camera) > DRAW_DISTANCE * DRAW_DISTANCE) {
                 return;
             }
-            // interpolate between the last tick and this one
-            int shown = distance + Math.round(way * (1 - partial));
+            float shown = left;
             long at = pos;
             int lift = belts.liftAt(at);
             if (lift != BeltLinks.NONE && LiftLinks.part(lift) != LiftPart.INLET && shown > TransportLine.UNITS_PER_BLOCK) {
@@ -150,7 +152,7 @@ public final class BeltRenderer {
                 }
             }
             if (lift != BeltLinks.NONE && insideLift(LiftLinks.part(lift), shown)) {
-                lifted(BlockPos.of(at), lift, shown / (float) TransportLine.UNITS_PER_BLOCK, cargo, camera, level, parcels);
+                lifted(BlockPos.of(at), lift, shown / TransportLine.UNITS_PER_BLOCK, cargo, camera, level, parcels, trays);
                 return;
             }
             int belt = beltOrPort(belts, at);
@@ -166,7 +168,7 @@ public final class BeltRenderer {
                     shown = 0;
                 } else if (BeltLinks.entranceAt(belts, next)) {
                     // inside the block after the belt, which hides it
-                    float along = Math.min(0.5F, -shown / (float) TransportLine.UNITS_PER_BLOCK);
+                    float along = Math.min(0.5F, -shown / TransportLine.UNITS_PER_BLOCK);
                     parcels.add(parcel(BlockPos.of(next), BeltLinks.pack(BeltLinks.facing(belt), BeltShape.STRAIGHT), 1 - along, cargo,
                             camera, level, belts));
                     return;
@@ -193,7 +195,7 @@ public final class BeltRenderer {
                     shown -= length;
                     length = BeltLinks.length(belt);
                 } else if (out != null && BeltLinks.junctionAt(belts, from)) {
-                    float along = 1 - Math.min(0.5F, (shown - length) / (float) TransportLine.UNITS_PER_BLOCK);
+                    float along = 1 - Math.min(0.5F, (shown - length) / TransportLine.UNITS_PER_BLOCK);
                     parcels.add(parcel(BlockPos.of(from), BeltLinks.pack(out, BeltShape.STRAIGHT), 1 - along, cargo, camera, level,
                             belts));
                     return;
@@ -201,9 +203,10 @@ public final class BeltRenderer {
                     shown = length;
                 }
             }
-            parcels.add(parcel(BlockPos.of(at), belt, Math.clamp(shown, 0, length) / (float) length, cargo, camera, level, belts));
+            parcels.add(parcel(BlockPos.of(at), belt, Math.clamp(shown, 0, length) / length, cargo, camera, level, belts));
         };
-        ClientBelts.replica().forEachCargo(draw);
+        // Between the last tick and this one. Not rounded to units: seen from close by, a unit is several pixels
+        ClientBelts.replica().forEachCargo((pos, distance, cargo, way) -> place.at(pos, distance + way * (1 - partial), cargo));
         // Packages that left their line in the last tick. Nothing else draws the last bit of their way into a port or
         // junction, so they would disappear early.
         ClientBelts.replica().forEachLeft((pos, distance, cargo, way, speed) -> {
@@ -216,9 +219,9 @@ public final class BeltRenderer {
             if (!intoEntrance && !(distance == 0 && intoPort(level, BlockPos.of(pos), belt))) {
                 return;
             }
-            int toGo = way - Math.round(speed * partial);
+            float toGo = way - speed * partial;
             if (toGo > 0) {
-                draw.visit(pos, distance + toGo, cargo, 0);
+                place.at(pos, distance + toGo, cargo);
             }
         });
         if (probe != null) {
@@ -251,7 +254,7 @@ public final class BeltRenderer {
         if (store == null) {
             return null;
         }
-        return new LiftCurtains.Hood(pos, store, BeltBlock.portRole(state) == PortRole.OUTPUT, pos, LiftCurtains.PORT_WALL, null);
+        return new LiftCurtains.Hood(pos, store, BeltBlock.portRole(state) == PortRole.OUTPUT, pos, LiftCurtains.PORT_PLANE, LiftCurtains.PORT_WALL, null);
     }
 
     /** Curtains of the sides in use. The other sides have theirs in the block model. */
@@ -263,12 +266,12 @@ public final class BeltRenderer {
         for (Direction side : Direction.Plane.HORIZONTAL) {
             if (junction.inUse(state, side)) {
                 hoods.add(new LiftCurtains.Hood(pos, side, junction.takesFrom(state, side), pos.relative(side),
-                        LiftCurtains.ENTRANCE_WALL, junction instanceof CargoJunctionBlock ? CargoJunctionBlock.sign(state, side) : null));
+                        LiftCurtains.ENTRANCE_PLANE, LiftCurtains.ENTRANCE_WALL, junction instanceof CargoJunctionBlock ? CargoJunctionBlock.sign(state, side) : null));
             }
         }
     }
 
-    private static boolean insideLift(LiftPart part, int shown) {
+    private static boolean insideLift(LiftPart part, float shown) {
         return switch (part) {
             case INLET -> shown <= TransportLine.UNITS_PER_BLOCK;
             case OUTLET -> shown >= 0;
@@ -286,10 +289,13 @@ public final class BeltRenderer {
     }
 
     /**
-     * Position of a package inside a lift block. Every lift block counts as one block of travel: half level and half
-     * vertical at the ends, all vertical in the shaft.
+     * Position of a package inside a lift block, with the tray under it while it goes up or down. Every lift block counts as
+     * one block of travel: half level and half vertical at the ends, all vertical in the shaft. Nothing shows in a closed shaft.
      */
-    private static void lifted(BlockPos pos, int lift, float left, int cargo, Vec3 camera, ClientLevel level, List<Parcel> parcels) {
+    private static void lifted(BlockPos pos, int lift, float left, int cargo, Vec3 camera, ClientLevel level, List<Parcel> parcels, List<Tray> trays) {
+        if (CargoLiftBlock.closedShaft(level.getBlockState(pos))) {
+            return;
+        }
         float along = Math.clamp(1 - left, 0, 1);
         LiftPart part = LiftLinks.part(lift);
         // relative to the block center
@@ -304,8 +310,12 @@ public final class BeltRenderer {
         float x = 0.5F + port.getStepX() * 0.5F * toPort;
         float z = 0.5F + port.getStepZ() * 0.5F * toPort;
         float y = BeltBlock.SURFACE + (LiftLinks.down(lift) ? -rise : rise);
-        parcels.add(new Parcel((float) (pos.getX() + x - camera.x), (float) (pos.getY() + y - camera.y), (float) (pos.getZ() + z - camera.z),
-                liftedYaw(lift, along), 0, cargo, LightCoordsUtil.getLightCoords(level, pos)));
+        Parcel parcel = new Parcel((float) (pos.getX() + x - camera.x), (float) (pos.getY() + y - camera.y), (float) (pos.getZ() + z - camera.z),
+                liftedYaw(lift, along), 0, cargo, LightCoordsUtil.getLightCoords(level, pos));
+        parcels.add(parcel);
+        if (toPort == 0) {
+            trays.add(new Tray(parcel.x(), parcel.y(), parcel.z(), parcel.light(), level.cardinalLighting()));
+        }
     }
 
     /**
@@ -322,32 +332,6 @@ public final class BeltRenderer {
             default -> 0;
         };
         return onTray + Mth.wrapDegrees(throughPort - onTray) * turned;
-    }
-
-    /**
-     * Trays of one lift, evenly spaced along the shaft. The inlet only releases a package when a tray is at the gate,
-     * so packages and trays line up without being linked.
-     */
-    private static void trays(BlockPos pos, int inlet, float partial, Vec3 camera, ClientLevel level, BeltLinks.Lookup belts, List<Tray> trays) {
-        int blocks = 1;
-        long at = pos.asLong();
-        int lift = inlet;
-        while (lift != BeltLinks.NONE && LiftLinks.part(lift) != LiftPart.OUTLET) {
-            at = LiftLinks.ahead(at, lift);
-            lift = belts.liftAt(at);
-            blocks++;
-        }
-        Direction front = LiftLinks.front(inlet);
-        Direction along = LiftLinks.down(inlet) ? Direction.DOWN : Direction.UP;
-        float x = (float) (pos.getX() + 0.5 - camera.x);
-        float z = (float) (pos.getZ() + 0.5 - camera.z);
-        BeltReplica.Chain chain = ClientBelts.replica().chainAt(LiftLinks.ahead(pos.asLong(), inlet));
-        float drawn = chain == null ? 0 : chain.travelled() - chain.step() * (1 - partial);
-        float past = (drawn % TransportLine.ITEM_SPACING + TransportLine.ITEM_SPACING) % TransportLine.ITEM_SPACING / TransportLine.ITEM_SPACING;
-        for (int tray = 0; tray + past < blocks - 1; tray++) {
-            float y = (float) (pos.getY() + BeltBlock.SURFACE + along.getStepY() * (tray + past) - camera.y);
-            trays.add(new Tray(x, y, z, front, LightCoordsUtil.getLightCoords(level, pos.relative(along, Math.round(tray + past))), level.cardinalLighting()));
-        }
     }
 
     /** {@code left} is the remaining way through the block, from 0 to 1. Ramps use the length of the slope. */
@@ -520,7 +504,6 @@ public final class BeltRenderer {
             }
             poses.pushPose();
             poses.translate(tray.x(), tray.y(), tray.z());
-            poses.mulPose(rotation.rotationY((float) Math.toRadians(180 - tray.front().toYRot())));
             poses.translate(-0.5F, 0, -0.5F);
             collector.submitCustomGeometry(poses, RenderTypes.solidMovingBlock(), (pose, buffer) -> {
                 QuadInstance instance = new QuadInstance();
@@ -528,9 +511,7 @@ public final class BeltRenderer {
                 instance.setOverlayCoords(OverlayTexture.NO_OVERLAY);
                 for (BakedQuad quad : trayModel.getQuads(null)) {
                     // shaded like the shaft in the chunk
-                    Direction side = quad.direction();
-                    Direction turned = side.getAxis().isVertical() ? side : Direction.fromYRot(side.toYRot() + tray.front().toYRot() + 180);
-                    instance.setColor(ARGB.gray(tray.lighting().byFace(turned)));
+                    instance.setColor(ARGB.gray(tray.lighting().byFace(quad.direction())));
                     buffer.putBakedQuad(pose, quad, instance);
                 }
             });

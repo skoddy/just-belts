@@ -43,8 +43,8 @@ public final class BeltOutline {
     /** Rail edges, measured from the block side in pixels. */
     private static final double RAIL_OUT = 3;
     private static final double RAIL_IN = 4;
-    private static final double RAIL_BOTTOM = 2.3;
-    private static final double RAIL_TOP = 4.5;
+    private static final double RAIL_BOTTOM = 2.4;
+    private static final double RAIL_TOP = 4.6;
     /** Same as in the mesh. */
     private static final int ARC_SEGMENTS = 16;
     private static final float[] CURVE_LEFT = curve(false);

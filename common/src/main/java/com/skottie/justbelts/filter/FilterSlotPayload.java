@@ -59,7 +59,8 @@ public record FilterSlotPayload(int containerId, int filter, int slot, ItemKey k
         ItemFilter before = holder.stored(level, filter);
         int into = slot < 0 && !key.isEmpty() && !before.matches(key) ? before.firstFree() : slot;
         ItemFilter after = before.with(into, key);
-        if (!after.equals(before) && !holder.setFilter(player, filter, after)) {
+        // an empty one is set in any case, because a filter that lost every item looks the same
+        if ((after.isNone() || !after.equals(before)) && !holder.setFilter(player, filter, after)) {
             return;
         }
         holder.show(filter, after);

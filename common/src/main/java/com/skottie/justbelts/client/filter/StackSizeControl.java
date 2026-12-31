@@ -1,7 +1,9 @@
 package com.skottie.justbelts.client.filter;
 
+import org.jspecify.annotations.Nullable;
+
 import com.mojang.blaze3d.platform.InputConstants;
-import com.skottie.justbelts.common.Parcel;
+import com.skottie.justbelts.port.AmountStep;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -9,7 +11,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /**
- * Stack size selector (1 to 64). Clicks step by 1, with Shift by 8, with Ctrl to the limit. Also reacts to the mouse
+ * Selector for a stack size or another amount. Clicks step by 1, with Shift by 8 or a stack, with Ctrl to the limit. Also reacts to the mouse
  * wheel. Coordinates are relative to the window.
  */
 final class StackSizeControl {
@@ -17,7 +19,6 @@ final class StackSizeControl {
     private static final int VALUE_OFFSET = 20;
     private static final int VALUE_WIDTH = 40;
     private static final int PLUS_OFFSET = 62;
-    private static final int STEP = 8;
     private static final int WHITE = 0xFFFFFFFF;
     private static final int BLACK = 0xFF000000;
 
@@ -31,47 +32,35 @@ final class StackSizeControl {
         this.y = y;
     }
 
-    /** Next multiple of 8, starting from 1. */
-    private static int stepUp(int value) {
-        return value < STEP ? STEP : (value / STEP + 1) * STEP;
-    }
-
-    private static int stepDown(int value) {
-        return value <= STEP ? 1 : ((value + STEP - 1) / STEP - 1) * STEP;
-    }
-
-    static int plus(int now, boolean shift, boolean control) {
-        return Math.clamp(control ? Parcel.MAX_COUNT : shift ? stepUp(now) : now + 1, 1, Parcel.MAX_COUNT);
-    }
-
-    static int minus(int now, boolean shift, boolean control) {
-        return Math.clamp(control ? 1 : shift ? stepDown(now) : now - 1, 1, Parcel.MAX_COUNT);
+    /** Whether the number between the buttons was hit. */
+    boolean overValue(int left, int top, double mouseX, double mouseY) {
+        return FilterWindowScreen.in(mouseX, mouseY, left + x + VALUE_OFFSET, top + y, VALUE_WIDTH, BUTTON);
     }
 
     boolean over(int left, int top, double mouseX, double mouseY) {
         return FilterWindowScreen.in(mouseX, mouseY, left + x, top + y, WIDTH, BUTTON);
     }
 
-    /** New stack size, or -1 if nothing was hit. */
-    int click(int left, int top, MouseButtonEvent event, int now) {
+    /** Null if nothing was hit. */
+    @Nullable AmountStep click(int left, int top, MouseButtonEvent event) {
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
-            return -1;
+            return null;
         }
         if (FilterWindowScreen.in(event.x(), event.y(), left + x, top + y, BUTTON, BUTTON)) {
-            return minus(now, event.hasShiftDown(), event.hasControlDown());
+            return event.hasControlDown() ? AmountStep.LEAST : event.hasShiftDown() ? AmountStep.STACK_LESS : AmountStep.LESS;
         }
         if (FilterWindowScreen.in(event.x(), event.y(), left + x + PLUS_OFFSET, top + y, BUTTON, BUTTON)) {
-            return plus(now, event.hasShiftDown(), event.hasControlDown());
+            return event.hasControlDown() ? AmountStep.MOST : event.hasShiftDown() ? AmountStep.STACK_MORE : AmountStep.MORE;
         }
-        return -1;
+        return null;
     }
 
-    /** New stack size, or -1 if nothing was hit. */
-    int scroll(int left, int top, double mouseX, double mouseY, double scrollY, int now) {
+    /** Null if nothing was hit. */
+    @Nullable AmountStep scroll(int left, int top, double mouseX, double mouseY, double scrollY) {
         if (scrollY == 0 || !over(left, top, mouseX, mouseY)) {
-            return -1;
+            return null;
         }
-        return Math.clamp(now + (scrollY > 0 ? 1 : -1), 1, Parcel.MAX_COUNT);
+        return scrollY > 0 ? AmountStep.MORE : AmountStep.LESS;
     }
 
     void extract(GuiGraphicsExtractor graphics, Font font, int left, int top, int mouseX, int mouseY, int now) {

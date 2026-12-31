@@ -1,17 +1,74 @@
-newmtl hull
-map_Kd #hull
+newmtl side
+map_Kd #side
 Kd 1 1 1
-newmtl frame
-map_Kd #frame
+newmtl plain
+map_Kd #plain
 Kd 1 1 1
-newmtl chamfer
-map_Kd #chamfer
+newmtl slot
+map_Kd #slot
 Kd 1 1 1
-newmtl dark
-map_Kd #dark
+newmtl inside
+map_Kd #inside
+Kd 1 1 1
+newmtl lid
+map_Kd #lid
+Kd 1 1 1
+newmtl lid_hatch
+map_Kd #lid_hatch
+Kd 1 1 1
+newmtl junction_top
+map_Kd #junction_top
+Kd 1 1 1
+newmtl void_side
+map_Kd #void_side
+Kd 1 1 1
+newmtl void_slot
+map_Kd #void_slot
+Kd 1 1 1
+newmtl void_lid
+map_Kd #void_lid
+Kd 1 1 1
+newmtl void_top
+map_Kd #void_top
+Kd 1 1 1
+newmtl warehouse_side
+map_Kd #warehouse_side
+Kd 1 1 1
+newmtl warehouse_slot
+map_Kd #warehouse_slot
+Kd 1 1 1
+newmtl warehouse_lid
+map_Kd #warehouse_lid
+Kd 1 1 1
+newmtl warehouse_top
+map_Kd #warehouse_top
+Kd 1 1 1
+newmtl port_side
+map_Kd #port_side
+Kd 1 1 1
+newmtl port_top
+map_Kd #port_top
+Kd 1 1 1
+newmtl port_bottom
+map_Kd #port_bottom
+Kd 1 1 1
+newmtl port_back
+map_Kd #port_back
 Kd 1 1 1
 newmtl strip
 map_Kd #strip
+Kd 1 1 1
+newmtl strip_equal
+map_Kd #strip_equal
+Kd 1 1 1
+newmtl strip_one
+map_Kd #strip_one
+Kd 1 1 1
+newmtl strip_two
+map_Kd #strip_two
+Kd 1 1 1
+newmtl strip_cross
+map_Kd #strip_cross
 Kd 1 1 1
 newmtl flap
 map_Kd #flap
@@ -54,7 +111,6 @@ Ka 1 1 1
 newmtl lamp_none
 map_Kd #lamp_none
 Kd 1 1 1
-Ka 1 1 1
 newmtl lamp_void
 map_Kd #lamp_void
 Kd 1 1 1
@@ -67,33 +123,6 @@ newmtl lamp_stopped
 map_Kd #lamp_stopped
 Kd 1 1 1
 Ka 1 1 1
-newmtl glass_in
-map_Kd #glass_in
-Kd 1 1 1
-newmtl glass_out
-map_Kd #glass_out
-Kd 1 1 1
-newmtl glass_wrong
-map_Kd #glass_wrong
-Kd 1 1 1
-newmtl glass_in_dim
-map_Kd #glass_in_dim
-Kd 1 1 1
-newmtl glass_out_dim
-map_Kd #glass_out_dim
-Kd 1 1 1
-newmtl glass_none
-map_Kd #glass_none
-Kd 1 1 1
-newmtl glass_void
-map_Kd #glass_void
-Kd 1 1 1
-newmtl glass_void_dim
-map_Kd #glass_void_dim
-Kd 1 1 1
-newmtl glass_stopped
-map_Kd #glass_stopped
-Kd 1 1 1
 newmtl lamp_jam
 map_Kd #lamp_jam
 Kd 1 1 1
@@ -104,13 +133,6 @@ Kd 1 1 1
 Ka 1 1 1
 newmtl void_gate_belt
 map_Kd #void_gate_belt
-Kd 1 1 1
-Ka 1 1 1
-newmtl sensor_off
-map_Kd #sensor_off
-Kd 1 1 1
-newmtl sensor_stopped
-map_Kd #sensor_stopped
 Kd 1 1 1
 Ka 1 1 1
 newmtl marks_0

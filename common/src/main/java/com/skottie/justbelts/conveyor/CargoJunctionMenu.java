@@ -129,6 +129,11 @@ public class CargoJunctionMenu extends FilterMenu {
         return JunctionLinks.side(junction(), side);
     }
 
+    /** See {@link CargoJunctionBlock#wrong}. */
+    public boolean wrong(Direction side) {
+        return CargoJunctionBlock.wrong(state(), side);
+    }
+
     /** Up in the screen. */
     public Direction view() {
         return view;

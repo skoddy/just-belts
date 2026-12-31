@@ -55,9 +55,15 @@ public final class ModGameTests {
             EntranceRouteTests.register();
             JunctionTests.register();
             CargoJunctionTests.register();
+            JunctionOneWayTests.register();
             JunctionRuleTests.register();
             JunctionScreenTests.register();
             VoidTests.register();
+            WarehouseTests.register();
+            OnDemandTests.register();
+            ToWarehouseTests.register();
+            WarehouseNetworkTests.register();
+            TwoPlayerTests.register();
             SensorTests.register();
             CreativeTests.register();
             RecipeTests.register();

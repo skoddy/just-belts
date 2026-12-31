@@ -4,7 +4,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Small icons defined as pixel rows, where {@code #} is a drawn pixel. Stays sharp at any GUI scale. */
 public final class PixelIcons {
-    /** Signs of the rules, as on the curtains. */
+    /** Signs of the rules. The curtains show the same ones. */
     public static final String[] BALANCE = {
             "######",
             "######",
@@ -21,14 +21,61 @@ public final class PixelIcons {
             "..##..",
             "..##..",
             "..##.."};
+    /** A bridge: one line passes under the other. */
     public static final String[] CROSSING = {
-            "##..##",
-            "##..##",
-            ".####.",
-            "..##..",
-            ".####.",
-            "##..##",
-            "##..##"};
+            "...##...",
+            "...##...",
+            "##.##.##",
+            "##.##.##",
+            "...##...",
+            "...##..."};
+
+    /** A box with a strip of tape. */
+    static final String[] PARCEL = {
+            "############",
+            "#....##....#",
+            "#....##....#",
+            "############",
+            "#..........#",
+            "#..........#",
+            "#..........#",
+            "#..........#",
+            "############"};
+
+    /** An arrow down into a box. */
+    static final String[] INTO_BOX = {
+            ".....##.....",
+            ".....##.....",
+            "...######...",
+            "....####....",
+            "##...##...##",
+            "#..........#",
+            "#..........#",
+            "#..........#",
+            "############"};
+
+    /** Two sheets. */
+    static final String[] COPY = {
+            "#######...",
+            "#.....#...",
+            "#..#######",
+            "#..#.....#",
+            "#..#.....#",
+            "#..#.....#",
+            "####.....#",
+            "...#.....#",
+            "...#######"};
+
+    /** A sheet and an arrow into it. */
+    static final String[] PASTE = {
+            "....##....",
+            "....##....",
+            "..######..",
+            "...####...",
+            "....##....",
+            "#........#",
+            "#........#",
+            "##########"};
 
     static final String[] ARROW_UP = {
             "...##...",

@@ -19,6 +19,7 @@ import com.skottie.justbelts.platform.Tanks;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.components.inventory.SlotGroup;
 import net.minecraft.client.gui.components.inventory.SlotWidget;
@@ -42,8 +43,8 @@ import net.minecraft.world.item.ItemStack;
  */
 public abstract class FilterWindowScreen<M extends FilterMenu> extends AbstractContainerScreen<M> {
     public static final int WIDTH = 176;
-    static final Identifier PANEL = JustBelts.id("filterkit/panel");
-    static final Identifier SLOT_SPRITE = JustBelts.id("filterkit/slot");
+    public static final Identifier PANEL = JustBelts.id("filterkit/panel");
+    public static final Identifier SLOT_SPRITE = JustBelts.id("filterkit/slot");
     protected static final int LABEL = 0xFF404040;
     private static final int WHITE = 0xFFFFFFFF;
     private static final int DARK = 0xFF373737;
@@ -116,6 +117,17 @@ public abstract class FilterWindowScreen<M extends FilterMenu> extends AbstractC
         }
     }
 
+    @Override
+    protected void updateSlotWidgets() {
+        setSlotWidgets(menu.slots.stream().map(slot -> new SlotWidget(slot, minecraft, imageWidth, leftPos, topPos,
+                (hovered, stack) -> Tooltip.createForItem(slotLines(hovered, stack), stack))).toList());
+    }
+
+    /** Tooltip of an item in a slot. Can be changed. */
+    protected List<Component> slotLines(Slot slot, ItemStack stack) {
+        return new ArrayList<>(getTooltipFromItem(minecraft, stack));
+    }
+
     public ItemFilter filter(int filter) {
         return menu.shown(filter);
     }
@@ -131,6 +143,11 @@ public abstract class FilterWindowScreen<M extends FilterMenu> extends AbstractC
         if (filter >= 0) {
             put(filter, -1, key);
         }
+    }
+
+    /** Shift-click on an item of the inventory. */
+    protected void putFree(ItemStack stack, boolean left) {
+        put(meant(stack, left));
     }
 
     /** What a click with this item sets. */
@@ -207,7 +224,7 @@ public abstract class FilterWindowScreen<M extends FilterMenu> extends AbstractC
     protected void slotClicked(@Nullable SlotWidget slotWidget, int slotId, int buttonNum, ContainerInput containerInput) {
         if (filtering() && slotWidget != null && slotWidget.slot().hasItem() && containerInput == ContainerInput.QUICK_MOVE) {
             // not InputConstants: container clicks count the left button as 0
-            put(meant(slotWidget.slot().getItem(), buttonNum == 0));
+            putFree(slotWidget.slot().getItem(), buttonNum == 0);
             return;
         }
         super.slotClicked(slotWidget, slotId, buttonNum, containerInput);
@@ -244,7 +261,9 @@ public abstract class FilterWindowScreen<M extends FilterMenu> extends AbstractC
                 }
             }
             for (Slot slot : menu.slots) {
-                graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE, leftPos + slot.x - 1, topPos + slot.y - 1, SLOT, SLOT);
+                if (slot.isActive()) {
+                    graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE, leftPos + slot.x - 1, topPos + slot.y - 1, SLOT, SLOT);
+                }
             }
         }
     }

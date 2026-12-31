@@ -4,21 +4,15 @@
     "models": [
       {
         "type": "minecraft:model",
-        "model": "justbelts:block/lightspeed_belt_straight",
-        "tints": [
-          {
-            "type": "minecraft:constant",
-            "value": -32768
-          }
-        ]
+        "model": "justbelts:block/belt_item_lightspeed"
       },
       {
         "type": "minecraft:model",
-        "model": "justbelts:block/lightspeed_belt_straight_body",
+        "model": "justbelts:block/belt_straight_free_free_body",
         "tints": [
           {
             "type": "minecraft:constant",
-            "value": -32768
+            "value": -1606570
           }
         ]
       }

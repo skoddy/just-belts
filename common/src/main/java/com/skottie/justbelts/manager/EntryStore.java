@@ -1,6 +1,7 @@
 package com.skottie.justbelts.manager;
 
 import java.util.Arrays;
+import java.util.Map;
 
 import com.skottie.linecore.IdPool;
 
@@ -9,6 +10,7 @@ import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Entries of one type stored in parallel arrays, indexed by id. Ids are reused ({@link IdPool}) and change when saving
@@ -47,7 +49,18 @@ public abstract class EntryStore {
     protected void tick(ServerLevel level) {
     }
 
-    /** A chunk was loaded and all stores have been checked against it ({@link #reconcile}). */
+    /** Whether blocks like this one have an entry here. */
+    protected abstract boolean owns(BlockState state);
+
+    /**
+     * Adds an entry for every block that has none or a different one. After a crash a chunk can be newer than the save of the
+     * belts. Nothing is linked before {@link #chunkBack}, when all stores have done this.
+     * @param blocks those in loaded chunks that any store owns
+     */
+    protected void adopt(Map<BlockPos, BlockState> blocks) {
+    }
+
+    /** A chunk was loaded, and the entries of all stores match its blocks ({@link #reconcile}, {@link #adopt}). */
     protected void chunkBack(ServerLevel level, long chunk) {
     }
 
@@ -110,7 +123,7 @@ public abstract class EntryStore {
     }
 
     /** Removes entries in {@code chunk} whose block is gone. */
-    public final void reconcile(ServerLevel level, long chunk) {
+    protected void reconcile(ServerLevel level, long chunk) {
         for (int id : chunks.in(chunk)) {
             if (!standsAt(level, BlockPos.of(pos[id]))) {
                 remove(id);

@@ -18,11 +18,14 @@ import net.minecraft.data.AtlasIds;
 
 /**
  * Scrolls the belt textures. Vanilla animations advance once per tick, which looks choppy, so belt sprites are excluded
- * there (see {@code SpriteAnimationMixin}) and updated once per frame here. One atlas update covers all belts.
+ * there (see {@code SpriteAnimationMixin}) and updated once per frame here, blended between two of its frames: seen from close
+ * by, a frame's step is several pixels. One atlas update covers all belts.
  */
 public final class BeltSurface {
-    /** A quarter pixel per frame. */
+    /** A quarter texel per frame. */
     private static final int FRAMES = 64;
+    /** Steps of the blend from one frame to the next, the frame time in the textures' {@code .mcmeta}. */
+    static final int BLENDS = 32;
     private static final int ROUND = TransportLine.UNITS_PER_BLOCK;
     private static final BeltTier[] TIERS = BeltTier.values();
 
@@ -34,6 +37,7 @@ public final class BeltSurface {
         private final double speed;
         private double way;
         private int frame;
+        private int blend;
 
         private Glide(double speed) {
             this.speed = speed;
@@ -58,7 +62,8 @@ public final class BeltSurface {
 
         void justbelts$markGlide(Glide glide);
 
-        void justbelts$show(int frame);
+        /** @param blend how far on to the next frame, of {@link #BLENDS} */
+        void justbelts$show(int frame, int blend);
     }
 
     private static Glide add(double speed) {
@@ -98,12 +103,14 @@ public final class BeltSurface {
         }
         float partial = deltaTracker.getGameTimeDeltaPartialTick(false);
         for (Glide glide : GLIDES) {
-            double round = (glide.way + partial * glide.speed) / ROUND;
-            glide.frame = (int) (round * FRAMES) % FRAMES;
+            int step = (int) ((glide.way + partial * glide.speed) / ROUND * FRAMES * BLENDS);
+            glide.frame = step / BLENDS % FRAMES;
+            glide.blend = step % BLENDS;
         }
         BeltProbe probe = BeltRenderer.probe();
         if (probe != null) {
-            probe.mark("B", OF_TIER[BeltTier.SIMPLE.ordinal()].frame);
+            Glide simple = OF_TIER[BeltTier.SIMPLE.ordinal()];
+            probe.mark("B", simple.frame * BLENDS + simple.blend);
         }
         TextureAtlas atlas = minecraft.getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS);
         TextureAtlasAccessor accessor = (TextureAtlasAccessor) atlas;
@@ -111,7 +118,7 @@ public final class BeltSurface {
             Scrolling sprite = (Scrolling) state;
             Glide glide = sprite.justbelts$glide();
             if (glide != null) {
-                sprite.justbelts$show(glide.frame);
+                sprite.justbelts$show(glide.frame, glide.blend);
             }
         }
         accessor.justbelts$uploadAnimationFrames();

@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:obj",
+  "parent": "minecraft:block/block",
+  "model": "justbelts:models/block/void_body.obj",
+  "automatic_culling": true,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "justbelts:block/void_lid",
+    "void_lid": "justbelts:block/void_lid",
+    "void_side": "justbelts:block/void_side",
+    "void_slot": "justbelts:block/void_slot",
+    "void_top": "justbelts:block/void_top"
+  }
+}
