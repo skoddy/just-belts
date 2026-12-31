@@ -24,6 +24,7 @@ import com.skottie.justbelts.port.PortStore;
 import com.skottie.justbelts.conveyor.BeltStore;
 import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.conveyor.BeltBlock;
+import com.skottie.justbelts.dev.creative.CreativeBlocks;
 import com.skottie.justbelts.manager.BeltManager;
 import com.skottie.justbelts.platform.ItemKey;
 import com.skottie.justbelts.registry.ModBlocks;
@@ -31,6 +32,7 @@ import com.skottie.justbelts.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -44,7 +46,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * Benchmark for the server tick time. Compares an empty level with one containing {@code count} belts or ports. Run
  * with {@code /justbelts-dev bench <count> <mix>} or headless with {@code ./gradlew runBench}. Results are written to
  * {@code bench-results.txt}.
- * <p>Each 9x9 tile contains either a belt loop, eight chest-to-chest lines or a loop with splitters and mergers.
+ * <p>Each 9x9 tile contains either a belt loop, eight chest-to-chest lines, a loop with splitters and mergers, or a warehouse with ports
+ * that order from it.
  */
 public final class BeltBench {
     /** {@code <count>:<mix>}, runs only the benchmark on the GameTest server. */
@@ -64,12 +67,14 @@ public final class BeltBench {
     private BeltBench() {
     }
 
-    /** One tile has 24 belts, 16 ports or 27 belts with 6 junctions. */
+    /** One tile has 24 belts, 16 ports, 27 belts with 6 junctions, or 7 ports with four orders each. */
     private enum Kind {
         BELT(24),
         PORT(16),
         /** Counts belts. */
-        JUNCTION(27);
+        JUNCTION(27),
+        /** Counts ports. */
+        ORDERS(7);
 
         private final int perTile;
 
@@ -83,6 +88,7 @@ public final class BeltBench {
     private static final int LOOP_CARGO = 36;
     /** Half full, a full one could stand. */
     private static final int JUNCTION_CARGO = 14;
+    private static final List<Item> ORDERED = List.of(Items.IRON_INGOT, Items.COPPER_INGOT, Items.GOLD_INGOT, Items.COAL);
     private static final int[] LINE_ROWS = {-4, -3, -2, -1, 1, 2, 3, 4};
 
     /** Share of each kind. */
@@ -92,7 +98,8 @@ public final class BeltBench {
         /** Counts ports. */
         PORTS(Map.of(Kind.PORT, 1.0)),
         LOGISTICS(Map.of(Kind.BELT, 0.8, Kind.PORT, 0.2)),
-        JUNCTIONS(Map.of(Kind.JUNCTION, 0.8, Kind.PORT, 0.2));
+        JUNCTIONS(Map.of(Kind.JUNCTION, 0.8, Kind.PORT, 0.2)),
+        WAREHOUSES(Map.of(Kind.BELT, 0.8, Kind.PORT, 0.1, Kind.ORDERS, 0.1));
 
         private final Map<Kind, Double> shares;
 
@@ -245,6 +252,7 @@ public final class BeltBench {
                         case BELT -> placeLoop(center, Math.min(left, Kind.BELT.perTile));
                         case PORT -> placeLines(center, Math.min(left, Kind.PORT.perTile));
                         case JUNCTION -> placeJunctions(center);
+                        case ORDERS -> placeOrders(center);
                     };
                     left -= here;
                 }
@@ -293,6 +301,39 @@ public final class BeltBench {
             junction(center.south(3), TestStructures.merger(Direction.WEST));
             feedLoop(center.offset(-LOOP_RADIUS, 0, -LOOP_RADIUS), JUNCTION_CARGO);
             return Kind.JUNCTION.perTile;
+        }
+
+        /**
+         * A warehouse in the west and three splitters in a row, with a port at each of their outputs and at the end. What comes into the
+         * voids behind them is gone at once, so all of them order without a break.
+         */
+        private int placeOrders(BlockPos center) {
+            BlockPos warehouse = center.west(4);
+            level.setBlockAndUpdate(warehouse, ModBlocks.CARGO_WAREHOUSE.get().defaultBlockState());
+            for (int step = 1; step <= 6; step++) {
+                belt(warehouse.east(step), Direction.EAST);
+            }
+            List<BlockPos> ports = new ArrayList<>();
+            for (int step = 2; step <= 6; step += 2) {
+                BlockPos junction = warehouse.east(step);
+                junction(junction, ModBlocks.CARGO_JUNCTION.get().defaultBlockState());
+                for (Direction side : List.of(Direction.NORTH, Direction.SOUTH)) {
+                    belt(junction.relative(side), side);
+                    ports.add(orderPort(junction.relative(side, 2), side));
+                }
+            }
+            ports.add(orderPort(warehouse.east(7), Direction.EAST));
+            for (Item item : ORDERED) {
+                TestStructures.fill(level, warehouse, item, 10_000);
+                ports.forEach(port -> TestStructures.order(level, port, ORDERED.indexOf(item), item, 64));
+            }
+            return Kind.ORDERS.perTile;
+        }
+
+        private BlockPos orderPort(BlockPos port, Direction way) {
+            level.setBlockAndUpdate(port.relative(way), CreativeBlocks.VOID.get().defaultBlockState());
+            TestStructures.placePort(level, port, way.getOpposite(), false);
+            return port;
         }
 
         private void belt(BlockPos pos, Direction facing) {

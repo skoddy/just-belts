@@ -6,10 +6,11 @@
   "shade_quads": true,
   "ambientocclusion": false,
   "textures": {
-    "particle": "justbelts:block/entrance_hull",
-    "chamfer": "justbelts:block/entrance_chamfer",
-    "dark": "justbelts:block/entrance_dark",
-    "frame": "justbelts:block/entrance_frame",
-    "hull": "justbelts:block/entrance_hull"
+    "particle": "justbelts:block/entrance_side_plain",
+    "inside": "justbelts:block/entrance_inside",
+    "lid": "justbelts:block/entrance_lid",
+    "lid_hatch": "justbelts:block/entrance_lid_hatch",
+    "side": "justbelts:block/entrance_side",
+    "slot": "justbelts:block/entrance_slot"
   }
 }

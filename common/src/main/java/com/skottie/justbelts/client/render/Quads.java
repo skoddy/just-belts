@@ -33,6 +33,28 @@ public final class Quads {
         box(pose, buffer, light, sprite, colors, x0, y0, z0, x1, y1, z1);
     }
 
+    /**
+     * Standing strip of a curtain, without top and bottom. Its narrow sides read one column (0 to 15) of the texture each, so a
+     * picture can go on round the edge.
+     */
+    public static void strip(PoseStack.Pose pose, VertexConsumer buffer, int light, TextureAtlasSprite sprite, float[] shade, float x0, float y0,
+            float z0, float x1, float y1, float z1, int westColumn, int eastColumn) {
+        float bx = Mth.floor(x0);
+        float top = Mth.ceil(y1);
+        float west = (westColumn + 0.5F) / 16;
+        float east = (eastColumn + 0.5F) / 16;
+        litQuad(pose, buffer, light, sprite, ARGB.gray(shade[0]), 0, 0, -1,
+                x1, y0, z0, 1 - (x1 - bx), top - y0, x0, y0, z0, 1 - (x0 - bx), top - y0,
+                x0, y1, z0, 1 - (x0 - bx), top - y1, x1, y1, z0, 1 - (x1 - bx), top - y1);
+        litQuad(pose, buffer, light, sprite, ARGB.gray(shade[1]), 0, 0, 1,
+                x0, y0, z1, x0 - bx, top - y0, x1, y0, z1, x1 - bx, top - y0,
+                x1, y1, z1, x1 - bx, top - y1, x0, y1, z1, x0 - bx, top - y1);
+        litQuad(pose, buffer, light, sprite, ARGB.gray(shade[2]), -1, 0, 0,
+                x0, y0, z0, west, top - y0, x0, y0, z1, west, top - y0, x0, y1, z1, west, top - y1, x0, y1, z0, west, top - y1);
+        litQuad(pose, buffer, light, sprite, ARGB.gray(shade[3]), 1, 0, 0,
+                x1, y0, z1, east, top - y0, x1, y0, z0, east, top - y0, x1, y1, z0, east, top - y1, x1, y1, z1, east, top - y1);
+    }
+
     private static void box(PoseStack.Pose pose, VertexConsumer buffer, int light, TextureAtlasSprite sprite, int[] colors, float x0, float y0,
             float z0, float x1, float y1, float z1) {
         float bx = Mth.floor(x0);

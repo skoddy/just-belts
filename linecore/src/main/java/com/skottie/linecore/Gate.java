@@ -9,6 +9,8 @@ final class Gate {
     Line line;
     boolean holding;
     int cargo;
+    /** Tick in which the package came in. */
+    long since;
     /** Saved chain position, used when the lines are rebuilt or loaded. */
     int phase;
 
@@ -25,12 +27,13 @@ final class Gate {
         phase = phase();
     }
 
-    boolean hold(int held) {
+    boolean hold(int held, long now) {
         if (holding) {
             return false;
         }
         holding = true;
         cargo = held;
+        since = now;
         return true;
     }
 

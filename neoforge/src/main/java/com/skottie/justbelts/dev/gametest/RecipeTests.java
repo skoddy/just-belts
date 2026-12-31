@@ -56,21 +56,27 @@ final class RecipeTests {
         return recipe.map(holder -> holder.value().assemble(input)).orElse(ItemStack.EMPTY);
     }
 
+    /** Eight belts around {@code core} make eight of the next tier. */
+    private static void upgrades(GameTestHelper helper, Item from, Item core, Item to) {
+        ItemStack belt = new ItemStack(from);
+        ItemStack made = craft(helper, 3, 3, List.of(belt, belt, belt, belt, new ItemStack(core), belt, belt, belt, belt));
+        helper.assertTrue(made.is(to) && made.getCount() == 8, "eight of " + to + ", got " + made);
+    }
+
     private static void crafts(GameTestHelper helper) {
         ItemStack iron = new ItemStack(Items.IRON_INGOT);
-        ItemStack belts = craft(helper, 3, 1, List.of(iron, new ItemStack(Items.REDSTONE), iron));
+        ItemStack copper = new ItemStack(Items.COPPER_INGOT);
+        ItemStack belts = craft(helper, 3, 1, List.of(iron, copper, iron));
         helper.assertTrue(belts.is(ModItems.SIMPLE_BELT.get()) && belts.getCount() == 8, "eight belts, got " + belts);
         ItemStack belt = new ItemStack(ModItems.SIMPLE_BELT.get());
-        ItemStack swift = craft(helper, 3, 3, List.of(belt, belt, belt, belt, new ItemStack(Items.GOLD_INGOT), belt, belt, belt, belt));
-        helper.assertTrue(swift.is(ModItems.SWIFT_BELT.get()) && swift.getCount() == 8, "eight Swift Belts, got " + swift);
-        ItemStack copper = new ItemStack(Items.COPPER_INGOT);
+        upgrades(helper, ModItems.SIMPLE_BELT.get(), Items.GOLD_INGOT, ModItems.SWIFT_BELT.get());
+        upgrades(helper, ModItems.SWIFT_BELT.get(), Items.DIAMOND, ModItems.RAPID_BELT.get());
+        upgrades(helper, ModItems.RAPID_BELT.get(), Items.AMETHYST_SHARD, ModItems.LIGHTSPEED_BELT.get());
         ItemStack junction = craft(helper, 3, 2, List.of(ItemStack.EMPTY, belt, ItemStack.EMPTY, iron, copper, iron));
         helper.assertTrue(junction.is(ModItems.CARGO_JUNCTION.get()) && junction.getCount() == 1, "one Cargo Junction, got " + junction);
         ItemStack obsidian = new ItemStack(Items.OBSIDIAN);
         ItemStack cargoVoid = craft(helper, 3, 1, List.of(obsidian, new ItemStack(ModItems.CARGO_JUNCTION.get()), obsidian));
         helper.assertTrue(cargoVoid.is(ModItems.CARGO_VOID.get()) && cargoVoid.getCount() == 1, "one Cargo Void, got " + cargoVoid);
-        ItemStack sensors = craft(helper, 3, 1, List.of(copper, new ItemStack(Items.REDSTONE), copper));
-        helper.assertTrue(sensors.is(ModItems.CARGO_SENSOR.get()) && sensors.getCount() == 2, "two Cargo Sensors, got " + sensors);
         helper.succeed();
     }
 }

@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:obj",
+  "model": "justbelts:models/block/belt_straight_flat_free_body.obj",
+  "automatic_culling": true,
+  "shade_quads": false,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "justbelts:block/belt_rail_end",
+    "bars": "justbelts:block/belt_underside_slim",
+    "end": "justbelts:block/belt_rail_end",
+    "glow": "justbelts:block/belt_rail_glow",
+    "rail": "justbelts:block/belt_rail_slim",
+    "rail_plain": "justbelts:block/belt_rail_slim_plain"
+  }
+}

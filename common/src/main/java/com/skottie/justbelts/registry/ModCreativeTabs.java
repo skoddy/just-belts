@@ -15,7 +15,7 @@ public final class ModCreativeTabs {
     public static final RegistryEntry<CreativeModeTab, CreativeModeTab> MAIN = CREATIVE_MODE_TABS.register("main", id -> Platform.INSTANCE
             .creativeTabBuilder(() -> ModItems.ITEMS.entries().stream().filter(item -> !ModItems.HIDDEN.contains(item)).map(RegistryEntry::get).toList())
             .title(Component.translatable(MAIN_TITLE_KEY))
-            .icon(() -> ModItems.SIMPLE_BELT.get().getDefaultInstance())
+            .icon(() -> ModItems.CARGO_JUNCTION.get().getDefaultInstance())
             .build());
 
     private ModCreativeTabs() {

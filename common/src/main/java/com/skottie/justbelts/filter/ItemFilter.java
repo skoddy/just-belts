@@ -6,8 +6,12 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import com.mojang.datafixers.util.Either;
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.Decoder;
+import com.mojang.serialization.DynamicOps;
+import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.platform.ItemKey;
 import com.skottie.justbelts.platform.TankContent;
 
@@ -34,9 +38,10 @@ public record ItemFilter(List<ItemKey> slots) {
     static final StreamCodec<RegistryFriendlyByteBuf, ItemKey> SLOT_STREAM_CODEC = ByteBufCodecs
             .either(ByteBufCodecs.registry(Registries.ITEM), TankContent.KIND_STREAM_CODEC).map(ItemFilter::joined, ItemFilter::split);
 
-    public static final Codec<ItemFilter> CODEC = SLOT_CODEC.listOf()
+    /** For saves: an item that no longer exists leaves its slot empty, and what cannot be read at all loads as {@link #NONE}. */
+    public static final Codec<ItemFilter> CODEC = orElse(orElse(SLOT_CODEC, ItemKey.EMPTY, "An item of a filter could not be read, its slot is empty now").listOf()
             .comapFlatMap(slots -> slots.size() == SLOTS ? DataResult.success(new ItemFilter(slots))
-                    : DataResult.error(() -> "A filter has " + SLOTS + " slots, not " + slots.size()), ItemFilter::slots);
+                    : DataResult.error(() -> "A filter has " + SLOTS + " slots, not " + slots.size()), ItemFilter::slots), NONE, "A filter could not be read, it lets nothing through");
     public static final StreamCodec<RegistryFriendlyByteBuf, ItemFilter> STREAM_CODEC = SLOT_STREAM_CODEC
             .apply(ByteBufCodecs.list(SLOTS)).map(ItemFilter::of, ItemFilter::slots);
 
@@ -45,6 +50,21 @@ public record ItemFilter(List<ItemKey> slots) {
         if (slots.size() != SLOTS) {
             throw new IllegalArgumentException("A filter has " + SLOTS + " slots, not " + slots.size());
         }
+    }
+
+    /** One broken entry must not invalidate the whole save. {@link Codec#orElse} would hide the error, so this is done by hand. */
+    private static <F> Codec<F> orElse(Codec<F> codec, F fallback, String lost) {
+        return Codec.of(codec, new Decoder<>() {
+            @Override
+            public <T> DataResult<Pair<F, T>> decode(DynamicOps<T> ops, T input) {
+                DataResult<Pair<F, T>> result = codec.decode(ops, input);
+                if (result.isSuccess()) {
+                    return result;
+                }
+                JustBelts.LOGGER.error("{}: {}", lost, result.error().map(DataResult.Error::message).orElse(""));
+                return DataResult.success(Pair.of(fallback, input));
+            }
+        });
     }
 
     private static ItemKey joined(Either<Item, TankContent> slot) {

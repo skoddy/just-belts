@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "justbelts:cargo_warehouse",
+            "state": {
+              "filled": "false"
+            }
+          },
+          "name": "justbelts:cargo_warehouse"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "justbelts:blocks/cargo_warehouse"
+}

@@ -27,9 +27,11 @@ public abstract class SpriteAnimationMixin implements BeltSurface.Scrolling {
 
     @Unique
     private BeltSurface.@Nullable Glide justbelts$glide;
-    /** Frame set by {@link BeltSurface}. */
+    /** Frame set by {@link BeltSurface}, and how far it is blended with the next one. */
     @Unique
     private int justbelts$shown;
+    @Unique
+    private int justbelts$blend;
 
     @Override
     public BeltSurface.@Nullable Glide justbelts$glide() {
@@ -42,11 +44,13 @@ public abstract class SpriteAnimationMixin implements BeltSurface.Scrolling {
     }
 
     @Override
-    public void justbelts$show(int shown) {
+    public void justbelts$show(int shown, int blend) {
+        // only counts for a resource pack without interpolation
         isDirty = shown != frame;
         frame = shown;
-        subFrame = 0;
+        subFrame = blend;
         justbelts$shown = shown;
+        justbelts$blend = blend;
     }
 
     /** Reverts the vanilla step. */
@@ -54,7 +58,7 @@ public abstract class SpriteAnimationMixin implements BeltSurface.Scrolling {
     private void justbelts$keepBeltSurface(CallbackInfo info) {
         if (justbelts$glide != null) {
             frame = justbelts$shown;
-            subFrame = 0;
+            subFrame = justbelts$blend;
             isDirty = false;
         }
     }

@@ -3,7 +3,7 @@
   "parent": "minecraft:block/block",
   "model": "justbelts:models/block/entrance_lamp_none.obj",
   "automatic_culling": true,
-  "shade_quads": false,
+  "shade_quads": true,
   "ambientocclusion": false,
   "textures": {
     "particle": "justbelts:block/entrance_lamp_none",

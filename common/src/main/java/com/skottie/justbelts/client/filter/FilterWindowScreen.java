@@ -39,8 +39,8 @@ import net.minecraft.world.item.ItemStack;
  */
 public abstract class FilterWindowScreen<M extends FilterMenu> extends AbstractContainerScreen<M> {
     public static final int WIDTH = 176;
-    static final Identifier PANEL = JustBelts.id("filterkit/panel");
-    static final Identifier SLOT_SPRITE = JustBelts.id("filterkit/slot");
+    public static final Identifier PANEL = JustBelts.id("filterkit/panel");
+    public static final Identifier SLOT_SPRITE = JustBelts.id("filterkit/slot");
     protected static final int LABEL = 0xFF404040;
     private static final int WHITE = 0xFFFFFFFF;
     private static final int DARK = 0xFF373737;
@@ -119,6 +119,11 @@ public abstract class FilterWindowScreen<M extends FilterMenu> extends AbstractC
         }
     }
 
+    /** Shift-click on an item of the inventory. */
+    protected void putFree(ItemStack stack, boolean left) {
+        put(meant(stack, left));
+    }
+
     /** What a click with this item sets. */
     private static ItemKey meant(ItemStack stack, boolean left) {
         TankContent content = left ? Tanks.INSTANCE.inside(stack) : null;
@@ -193,7 +198,7 @@ public abstract class FilterWindowScreen<M extends FilterMenu> extends AbstractC
     protected void slotClicked(Slot slot, int slotId, int buttonNum, ContainerInput containerInput) {
         if (filtering() && slot != null && slot.hasItem() && containerInput == ContainerInput.QUICK_MOVE) {
             // not InputConstants: container clicks count the left button as 0
-            put(meant(slot.getItem(), buttonNum == 0));
+            putFree(slot.getItem(), buttonNum == 0);
             return;
         }
         super.slotClicked(slot, slotId, buttonNum, containerInput);
@@ -225,7 +230,9 @@ public abstract class FilterWindowScreen<M extends FilterMenu> extends AbstractC
                 }
             }
             for (Slot slot : menu.slots) {
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, leftPos + slot.x - 1, topPos + slot.y - 1, SLOT, SLOT);
+                if (slot.isActive()) {
+                    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, leftPos + slot.x - 1, topPos + slot.y - 1, SLOT, SLOT);
+                }
             }
         }
     }

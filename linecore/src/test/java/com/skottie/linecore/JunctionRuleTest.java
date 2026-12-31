@@ -938,6 +938,47 @@ class JunctionRuleTest {
         }
     }
 
+    /** What came from the north can't leave, and then its input goes. */
+    @ParameterizedTest
+    @EnumSource(value = JunctionRule.class, names = "CROSSING", mode = EnumSource.Mode.EXCLUDE)
+    void whatIsLeftOfABrokenInputHoldsUpNobody(JunctionRule rule) {
+        World world = new World().rule(rule, 0).in(WEST, 60).in(NORTH, 60).out(EAST, 60).out(SOUTH, 60);
+        world.graph.setFilter(JUNCTION, SOUTH, NORTH);
+        world.graph.setFilter(JUNCTION, EAST, WEST);
+        world.shut(SOUTH, true);
+        world.run(1000);
+        world.graph.removeBelt(NORTH * 100);
+        world.in[NORTH] = false;
+        List<Integer> left = inside(world).stream().filter(one -> one % KINDS == NORTH).toList();
+        assertEquals(2, left.size(), "still inside");
+        world.settled();
+        world.run(RUN);
+        near(full(60), world.since(EAST, WEST), "the other input goes on");
+        assertTrue(inside(world).containsAll(left), "still inside later");
+        world.shut(SOUTH, false);
+        world.run(1000);
+        assertTrue(world.arrived.get(SOUTH).containsAll(left), "it leaves once it can");
+        world.complete();
+    }
+
+    /** Both use the same output, and the input that is still there never pauses. */
+    @ParameterizedTest
+    @EnumSource(value = JunctionRule.class, names = "CROSSING", mode = EnumSource.Mode.EXCLUDE)
+    void whatIsLeftOfABrokenInputGoesFirst(JunctionRule rule) {
+        World world = new World().rule(rule, WEST).in(WEST, 60).in(NORTH, 60).out(EAST, 60);
+        world.shut(EAST, true);
+        world.run(1000);
+        world.graph.removeBelt(NORTH * 100);
+        world.in[NORTH] = false;
+        List<Integer> left = inside(world).stream().filter(one -> one % KINDS == NORTH).toList();
+        assertEquals(2, left.size(), "still inside");
+        int ahead = world.at(EAST) + onBelts(world, EAST);
+        world.shut(EAST, false);
+        world.run(1000);
+        assertEquals(left, world.arrived.get(EAST).subList(ahead, ahead + left.size()), "the next ones to leave");
+        world.complete();
+    }
+
     @Test
     void aReloadKeepsTheSideOfWhatIsInside() {
         for (int first : new int[] {WEST, NORTH}) {

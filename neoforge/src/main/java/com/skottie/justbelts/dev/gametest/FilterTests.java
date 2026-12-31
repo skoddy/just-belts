@@ -5,17 +5,20 @@ import java.util.List;
 import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.common.Parcel;
 import com.skottie.justbelts.conveyor.CargoJunctionMenu;
+import com.skottie.justbelts.dev.TestStructures;
 import com.skottie.justbelts.filter.FilterMenu;
 import com.skottie.justbelts.filter.ItemFilter;
 import com.skottie.justbelts.manager.BeltManager;
 import com.skottie.justbelts.manager.FilterPalette;
 import com.skottie.justbelts.platform.ItemKey;
 import com.skottie.justbelts.port.CargoPortMenu;
+import com.skottie.justbelts.port.PortStore;
 
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -29,6 +32,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.network.connection.ConnectionType;
 
 /**
@@ -46,6 +50,8 @@ final class FilterTests {
         ModGameTests.add("filter_slots_take_an_item_once", AREA, 5, FilterTests::slots);
         ModGameTests.add("filters_are_saved_and_loaded_as_items", AREA, 5, FilterTests::saved);
         ModGameTests.add("a_broken_filter_does_not_lose_the_save", AREA, 5, FilterTests::brokenFilter);
+        ModGameTests.add("an_item_that_is_gone_takes_only_its_slot_from_a_filter", AREA, 5, FilterTests::lostItem);
+        ModGameTests.add("a_port_whose_filter_lost_every_item_sends_nothing", AREA, 5, FilterTests::lostFilter);
         ModGameTests.add("a_filter_menu_opens_with_its_block_and_filters", AREA, 5, FilterTests::opening);
     }
 
@@ -107,7 +113,41 @@ final class FilterTests {
         helper.succeed();
     }
 
-    /** An unreadable filter is loaded as empty and does not affect the others. */
+    private static void rename(CompoundTag tag, int filter, int slot) {
+        tag.getListOrEmpty("item_filters").getListOrEmpty(filter).set(slot, StringTag.valueOf("gone_mod:gone_item"));
+    }
+
+    private static void lostItem(GameTestHelper helper) {
+        BeltManager manager = new BeltManager().boundTo(helper.getLevel());
+        int filter = manager.filters().idOf(ItemFilter.of(Items.IRON_INGOT, Items.GOLD_INGOT));
+        CompoundTag tag = encode(helper, manager);
+        rename(tag, filter, 0);
+        BeltManager loaded = decode(helper, tag);
+        helper.assertValueEqual(loaded.filters().filter(filter), ItemFilter.of(Items.AIR, Items.GOLD_INGOT), "the other slot stays");
+        helper.succeed();
+    }
+
+    /** Also after saving again, when the name of the item is no longer there. */
+    private static void lostFilter(GameTestHelper helper) {
+        BlockPos chest = new BlockPos(4, 1, 4);
+        BlockPos port = helper.absolutePos(chest.west());
+        helper.setBlock(chest, Blocks.CHEST);
+        TestStructures.placePort(helper.getLevel(), port, Direction.WEST, true);
+        BeltManager manager = BeltManager.get(helper.getLevel());
+        int filter = manager.filters().idOf(ItemFilter.of(Items.NETHERITE_HOE));
+        PortStore.of(manager).setFilter(port, filter);
+        CompoundTag tag = encode(helper, manager);
+        rename(tag, filter, 0);
+        BeltManager loaded = decode(helper, tag);
+        for (BeltManager after : List.of(loaded, decode(helper, encode(helper, loaded)))) {
+            int kept = PortStore.of(after).filterAt(port);
+            helper.assertTrue(kept != PortStore.NO_FILTER, "the port still has a filter");
+            helper.assertFalse(after.filters().passes(kept, ItemKey.of(Items.STONE)), "which lets nothing through");
+        }
+        helper.succeed();
+    }
+
+    /** An unreadable filter lets nothing through and does not affect the others. */
     private static void brokenFilter(GameTestHelper helper) {
         BeltManager manager = new BeltManager().boundTo(helper.getLevel());
         int stone = manager.items().idOf(ItemKey.of(Items.STONE));
@@ -118,7 +158,7 @@ final class FilterTests {
         wrong.add(StringTag.valueOf("minecraft:iron_ingot"));
         tag.getListOrEmpty("item_filters").set(broken, wrong);
         BeltManager loaded = decode(helper, tag);
-        helper.assertTrue(!loaded.filters().works(broken), "the broken filter is none");
+        helper.assertTrue(loaded.filters().works(broken) && !loaded.filters().passes(broken, stone), "the broken filter lets nothing through");
         helper.assertValueEqual(loaded.filters().filter(kept), ItemFilter.of(Items.STONE), "the filter after it keeps its id");
         helper.assertTrue(loaded.filters().passes(kept, stone), "and works on the saved items");
         helper.succeed();

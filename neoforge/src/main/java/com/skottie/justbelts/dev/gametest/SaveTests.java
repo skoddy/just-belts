@@ -1,6 +1,7 @@
 package com.skottie.justbelts.dev.gametest;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -11,28 +12,35 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.LongStream;
+import java.util.stream.Stream;
 
 import com.mojang.serialization.Codec;
 import com.skottie.justbelts.JustBelts;
 import com.skottie.justbelts.common.Parcel;
 import com.skottie.justbelts.conveyor.BeltBlock;
+import com.skottie.justbelts.conveyor.BeltNamesPayload;
 import com.skottie.justbelts.conveyor.BeltShape;
 import com.skottie.justbelts.conveyor.BeltStore;
 import com.skottie.justbelts.conveyor.JunctionLinks;
+import com.skottie.justbelts.conveyor.WarehouseStore;
 import com.skottie.justbelts.dev.TestStructures;
 import com.skottie.justbelts.filter.ItemFilter;
 import com.skottie.justbelts.manager.BeltManager;
 import com.skottie.justbelts.manager.ItemPalette;
 import com.skottie.justbelts.platform.ItemKey;
+import com.skottie.justbelts.port.PortRole;
 import com.skottie.justbelts.port.PortStore;
 import com.skottie.justbelts.registry.ModBlocks;
 import com.skottie.linecore.BeltGraph;
 import com.skottie.linecore.JunctionRule;
 
+import io.netty.buffer.Unpooled;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -42,6 +50,7 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
@@ -50,11 +59,16 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 
 /**
@@ -82,6 +96,15 @@ final class SaveTests {
         ModGameTests.add("the_old_world_loads_with_junctions", 5, SaveTests::oldWorldLoads);
         ModGameTests.add("junction_filters_without_a_slot_go_after_loading", AREA, 10, SaveTests::hiddenFilters);
         ModGameTests.add("old_splitters_and_mergers_become_junctions", MEDIUM, 10, SaveTests::oldJunctions);
+        ModGameTests.add("a_part_that_goes_into_a_store_is_saved", AREA, 10, SaveTests::partOfAPackage);
+        ModGameTests.add("items_that_are_gone_from_the_belts_leave_the_saved_list", AREA, 10, SaveTests::unusedItems);
+        ModGameTests.add("destinations_survive_saving", AREA, 5, SaveTests::destinations);
+        ModGameTests.add("a_world_without_destinations_loads", 5, SaveTests::noDestinations);
+        ModGameTests.add("items_anywhere_in_a_save_keep_their_ids", 5, SaveTests::usedItems);
+        ModGameTests.add("a_belt_save_that_cannot_be_read_is_kept", 5, SaveTests::unreadableFile);
+        ModGameTests.add("item_names_fit_into_their_packets", 5, SaveTests::hugeItems);
+        ModGameTests.add("blocks_the_save_does_not_know_work_after_loading", MEDIUM, 600, SaveTests::newerBlocks);
+        ModGameTests.add("on_demand_keeps_going_after_loading", AREA, 10, SaveTests::ordersAfterLoading);
     }
 
     private static RegistryOps<Tag> ops(GameTestHelper helper) {
@@ -246,6 +269,11 @@ final class SaveTests {
         return held;
     }
 
+    /** The level's belts, saved and loaded. */
+    static BeltManager again(GameTestHelper helper) {
+        return load(helper, (CompoundTag) BeltManager.CODEC.encodeStart(ops(helper), BeltManager.get(helper.getLevel())).getOrThrow());
+    }
+
     private static BeltManager load(GameTestHelper helper, CompoundTag saved) {
         return BeltManager.CODEC.parse(ops(helper), saved).getOrThrow().boundTo(helper.getLevel());
     }
@@ -267,13 +295,6 @@ final class SaveTests {
         CompoundTag saved = savedBelts(helper, TEST_WORLD_PROPERTY);
         RegistryOps<Tag> ops = ops(helper);
         BeltManager loaded = BeltManager.CODEC.parse(ops, saved).getOrThrow().boundTo(helper.getLevel());
-        // it was saved while the cargo void was still the cargo shredder
-        CompoundTag belts = belts(saved);
-        helper.assertValueEqual(belts.getLongArray("shredder_cells").orElseThrow().length, 0, "shredders in the test world");
-        belts.remove("shredder_cells");
-        belts.remove("shredders");
-        belts.putLongArray("voids", new long[0]);
-        belts.putLongArray("stopped_voids", new long[0]);
         helper.assertValueEqual(BeltManager.CODEC.encodeStart(ops, loaded).getOrThrow(), saved, "written back");
         helper.succeed();
     }
@@ -326,11 +347,19 @@ final class SaveTests {
 
     /** The belts, lifts and junctions of this test's area, without any packages, ports or other parts. */
     private static CompoundTag onlyHere(GameTestHelper helper, CompoundTag saved) {
-        CompoundTag all = belts(saved);
-        CompoundTag kept = new CompoundTag();
-        for (List<String> table : List.of(List.of("pos", "belts", "ends"), List.of("cells", "next", "from"), List.of("lift_cells", "lifts"),
+        CompoundTag stores = new CompoundTag();
+        stores.put("belts", onlyHere(helper, belts(saved), List.of(List.of("pos", "belts", "ends"), List.of("cells", "next", "from"), List.of("lift_cells", "lifts"),
                 List.of("splitters", "splitter_facings"), List.of("mergers", "merger_facings"), List.of("junction_cells", "junctions"),
-                List.of("filter_splitters", "filter_outputs", "filter_cargo"))) {
+                List.of("filter_splitters", "filter_outputs", "filter_cargo"))));
+        CompoundTag result = saved.copy();
+        result.put("stores", stores);
+        return result;
+    }
+
+    /** The rows of each table whose position, the first column, is in this test's area. */
+    private static CompoundTag onlyHere(GameTestHelper helper, CompoundTag all, List<List<String>> tables) {
+        CompoundTag kept = new CompoundTag();
+        for (List<String> table : tables) {
             long[] positions = all.getLongArray(table.getFirst()).orElse(new long[0]);
             int[] rows = IntStream.range(0, positions.length).filter(row -> helper.getBounds().contains(Vec3.atCenterOf(BlockPos.of(positions[row])))).toArray();
             for (String column : table) {
@@ -345,11 +374,7 @@ final class SaveTests {
                 });
             }
         }
-        CompoundTag stores = new CompoundTag();
-        stores.put("belts", kept);
-        CompoundTag result = saved.copy();
-        result.put("stores", stores);
-        return result;
+        return kept;
     }
 
     /** The saved junctions by position, see {@link JunctionLinks}. */
@@ -488,6 +513,263 @@ final class SaveTests {
         helper.succeed();
     }
 
+    /** The rest of the package stays where it is, so nothing on the belt moves. */
+    private static void partOfAPackage(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos chest = new BlockPos(4, 1, 4);
+        BlockPos last = helper.absolutePos(chest.west());
+        helper.setBlock(chest, Blocks.CHEST);
+        ChestBlockEntity store = helper.getBlockEntity(chest, ChestBlockEntity.class);
+        for (int slot = 0; slot < store.getContainerSize(); slot++) {
+            store.setItem(slot, new ItemStack(Items.STONE, 64));
+        }
+        TestStructures.placePort(level, last, Direction.WEST, false);
+        helper.assertValueEqual(PortStore.in(level).roleAt(last), PortRole.INPUT, "the port gives to the chest");
+        CompoundTag saved = (CompoundTag) BeltManager.CODEC.encodeStart(ops(helper), BeltManager.get(level)).getOrThrow();
+        CompoundTag here = onlyHere(helper, saved);
+        here.getCompoundOrEmpty("stores").put("ports", onlyHere(helper, saved.getCompoundOrEmpty("stores").getCompoundOrEmpty("ports"),
+                List.of(List.of("pos", "gate", "role", "filter", "take", "exact", "wrap", "access"))));
+        // runs beside the level's own belts, so the block goes
+        level.setBlockAndUpdate(last, Blocks.AIR.defaultBlockState());
+        BeltManager manager = load(helper, here);
+        int iron = manager.items().idOf(ItemKey.of(Items.IRON_INGOT));
+        BeltStore.of(manager).graph().putAt(last.asLong(), BeltGraph.HALF_BLOCK, Parcel.of(iron, 16));
+        // after the first part the package still rolls up to the end of the belt
+        store.setItem(0, new ItemStack(Items.IRON_INGOT, 60));
+        for (int tick = 0; tick < 100; tick++) {
+            manager.advance(level);
+        }
+        helper.assertValueEqual(store.countItem(Items.IRON_INGOT), 64, "the first part went in");
+        store.setItem(0, new ItemStack(Items.IRON_INGOT, 60));
+        for (int tick = 0; tick < 20 && store.countItem(Items.IRON_INGOT) == 60; tick++) {
+            manager.setDirty(false);
+            manager.advance(level);
+        }
+        helper.assertValueEqual(store.countItem(Items.IRON_INGOT), 64, "the second part went in");
+        helper.assertTrue(manager.isDirty(), "the smaller package on the belt is saved");
+        helper.succeed();
+    }
+
+    private static ItemKey named(String name) {
+        ItemStack stack = new ItemStack(Items.PAPER);
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
+        return ItemKey.of(stack);
+    }
+
+    /** The others keep their ids, so packages stay what they are. */
+    private static void unusedItems(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos alone = helper.absolutePos(new BlockPos(1, 1, 1));
+        BlockPos junction = helper.absolutePos(new BlockPos(4, 1, 4));
+        BlockState belt = ModBlocks.SIMPLE_BELT.get().defaultBlockState().setValue(BeltBlock.FACING, Direction.EAST);
+        level.setBlockAndUpdate(alone, belt);
+        level.setBlockAndUpdate(junction.west(), belt);
+        level.setBlockAndUpdate(junction, ModBlocks.CARGO_JUNCTION.get().defaultBlockState());
+        CompoundTag here = onlyHere(helper, (CompoundTag) BeltManager.CODEC.encodeStart(ops(helper), BeltManager.get(level)).getOrThrow());
+        // runs beside the level's own belts, so the blocks go
+        for (BlockPos at : List.of(alone, junction.west(), junction)) {
+            level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+        }
+
+        BeltManager before = load(helper, here);
+        BeltGraph graph = BeltStore.of(before).graph();
+        before.items().idOf(named("gone"));
+        graph.putAt(alone.asLong(), BeltGraph.HALF_BLOCK, Parcel.wrapped(Parcel.of(before.items().idOf(named("on a belt")), 3)));
+        before.items().idOf(named("gone as well"));
+        graph.putAt(junction.west().asLong(), BeltGraph.HALF_BLOCK, before.items().idOf(named("in a junction")));
+        before.items().idOf(named("the last one"));
+        for (int tick = 0; tick < 100; tick++) {
+            before.advance(level);
+        }
+        helper.assertValueEqual(graph.buffered(junction.asLong()), 1, "a package waits in the junction");
+
+        BeltManager after = load(helper, (CompoundTag) BeltManager.CODEC.encodeStart(ops(helper), before).getOrThrow());
+        after.advance(level);
+        CompoundTag saved = (CompoundTag) BeltManager.CODEC.encodeStart(ops(helper), after).getOrThrow();
+        List<ItemKey> items = saved.getListOrEmpty("items").stream().map(item -> ItemKey.CODEC.parse(ops(helper), item).getOrThrow()).toList();
+        helper.assertValueEqual(items.stream().filter(item -> !item.isEmpty()).toList(), List.of(named("on a belt"), named("in a junction")), "the saved items");
+        int[] onBelt = BeltStore.of(after).graph().cargoOn(alone.asLong());
+        helper.assertValueEqual(onBelt.length, 1, "packages on the belt");
+        helper.assertValueEqual(items.get(Parcel.kind(onBelt[0])), named("on a belt"), "what is on the belt");
+        helper.assertTrue(Parcel.count(onBelt[0]) == 3 && Parcel.isWrapped(onBelt[0]), "still a parcel of three");
+        List<Held> inside = held(helper, saved, junction);
+        helper.assertValueEqual(inside.size(), 1, "packages in the junction");
+        helper.assertValueEqual(items.get(Parcel.kind(inside.getFirst().cargo())), named("in a junction"), "what is in the junction");
+        int size = after.items().size();
+        helper.assertValueEqual(after.items().key(after.items().idOf(named("new"))), named("new"), "a new item");
+        helper.assertValueEqual(after.items().size(), size, "it takes a free id");
+        helper.succeed();
+    }
+
+    private static void destinations(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
+        long place = helper.absolutePos(new BlockPos(5, 1, 5)).asLong();
+        level.setBlockAndUpdate(at, ModBlocks.SIMPLE_BELT.get().defaultBlockState());
+        CompoundTag here = onlyHere(helper, (CompoundTag) BeltManager.CODEC.encodeStart(ops(helper), BeltManager.get(level)).getOrThrow());
+        // runs beside the level's own belts, so the block goes
+        level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+
+        BeltManager before = load(helper, here);
+        ItemPalette items = before.items();
+        int plain = items.idOf(named("sent"));
+        items.sendTo(plain, place + 1);
+        int sent = items.sendTo(Parcel.of(plain, 7), place);
+        helper.assertValueEqual(items.sendTo(items.sendTo(plain, place + 1), place), sent, "one id for each destination");
+        helper.assertValueEqual(items.sendTo(sent, BeltGraph.NOWHERE), plain, "without a destination again");
+        BeltStore.of(before).graph().putAt(at.asLong(), BeltGraph.HALF_BLOCK, Parcel.wrapped(Parcel.of(sent, 3)));
+
+        BeltManager after = load(helper, (CompoundTag) BeltManager.CODEC.encodeStart(ops(helper), before).getOrThrow());
+        after.advance(level);
+        int cargo = BeltStore.of(after).graph().cargoOn(at.asLong())[0];
+        helper.assertValueEqual(after.items().place(cargo), place, "where it goes");
+        helper.assertValueEqual(after.items().key(cargo), named("sent"), "what it is");
+        helper.assertValueEqual(after.items().idOf(named("sent")), plain, "the item itself has no destination");
+        helper.assertValueEqual(after.items().plain(cargo), plain, "what is left without the destination");
+        helper.assertValueEqual(after.items().sendTo(plain, place), Parcel.kind(cargo), "the same id again");
+        helper.assertValueEqual(((CompoundTag) BeltManager.CODEC.encodeStart(ops(helper), after).getOrThrow()).getListOrEmpty("destinations").size()
+                + ((CompoundTag) BeltManager.CODEC.encodeStart(ops(helper), after).getOrThrow()).getLongArray("destinations").map(all -> all.length).orElse(0), 2,
+                "the destination no package has is gone");
+        helper.succeed();
+    }
+
+    private static void noDestinations(GameTestHelper helper) {
+        CompoundTag saved = savedBelts(helper, OLD_WORLD_PROPERTY);
+        helper.assertTrue(!saved.contains("destinations"), "the old save knows none");
+        BeltManager loaded = load(helper, saved);
+        for (int id = 0; id < loaded.items().size(); id++) {
+            helper.assertValueEqual(loaded.items().place(id), BeltGraph.NOWHERE, "the destination of " + id);
+        }
+        helper.assertTrue(!((CompoundTag) BeltManager.CODEC.encodeStart(ops(helper), loaded).getOrThrow()).contains("destinations"), "nothing new in its save");
+        helper.succeed();
+    }
+
+    /** On belts, inside junctions and before lifts. */
+    private static void usedItems(GameTestHelper helper) {
+        CompoundTag saved = savedBelts(helper, OLD_WORLD_PROPERTY);
+        ListTag items = saved.getListOrEmpty("items");
+        Map<String, Integer> ids = new HashMap<>();
+        for (String column : List.of("cargo", "buffer_cargo", "held_cargo")) {
+            ids.put(column, items.size());
+            int[] cargo = belts(saved).getIntArray(column).orElseThrow();
+            cargo[0] = Parcel.of(items.size(), 2);
+            belts(saved).putIntArray(column, cargo);
+            items.add(ItemKey.CODEC.encodeStart(ops(helper), named(column)).getOrThrow());
+        }
+        items.add(ItemKey.CODEC.encodeStart(ops(helper), named("nowhere")).getOrThrow());
+        ItemPalette loaded = load(helper, saved).items();
+        loaded.forgetUnused();
+        ids.forEach((column, id) -> helper.assertValueEqual(loaded.key(id), named(column), "the item in " + column));
+        helper.assertValueEqual(loaded.known(named("nowhere")), ItemPalette.EMPTY, "an item no package has");
+        helper.succeed();
+    }
+
+    /** The next save would overwrite it. */
+    private static void unreadableFile(GameTestHelper helper) {
+        try {
+            Path folder = Files.createTempDirectory("justbelts");
+            Path file = folder.resolve("belts.dat");
+            BeltManager.keepUnreadable(file);
+            helper.assertValueEqual(contents(folder), List.of(), "files without a save");
+            for (String broken : List.of("first", "second")) {
+                Files.writeString(file, broken);
+                BeltManager.keepUnreadable(file);
+            }
+            helper.assertValueEqual(contents(folder), List.of("first", "second", "second"), "the save and a copy of each broken one");
+            try (Stream<Path> files = Files.list(folder)) {
+                for (Path each : files.toList()) {
+                    Files.delete(each);
+                }
+            }
+            Files.delete(folder);
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+        helper.succeed();
+    }
+
+    private static List<String> contents(Path folder) throws IOException {
+        List<String> contents = new ArrayList<>();
+        try (Stream<Path> files = Files.list(folder)) {
+            for (Path file : files.toList()) {
+                contents.add(Files.readString(file));
+            }
+        }
+        return contents.stream().sorted().toList();
+    }
+
+    /** A player whose client can't read such a packet is thrown out and can't join again. */
+    private static void hugeItems(GameTestHelper helper) {
+        BeltManager manager = new BeltManager().boundTo(helper.getLevel());
+        for (int number = 0; number < 1000; number++) {
+            ItemStack stack = named("Paper " + number).toStack(1);
+            if (number % 50 == 0) {
+                CompoundTag inside = new CompoundTag();
+                inside.putByteArray("big", new byte[100_000]);
+                stack.set(DataComponents.CUSTOM_DATA, CustomData.of(inside));
+            }
+            manager.items().idOf(ItemKey.of(stack));
+        }
+        Map<Integer, ItemStack> pictures = new HashMap<>();
+        for (BeltNamesPayload payload : BeltNamesPayload.all(manager)) {
+            RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess(), ConnectionType.NEOFORGE);
+            BeltNamesPayload.STREAM_CODEC.encode(buffer, payload);
+            helper.assertTrue(buffer.readableBytes() < 1 << 20, "a packet of " + buffer.readableBytes() + " bytes");
+            helper.assertValueEqual(payload.all(), pictures.isEmpty(), "only the first packet replaces the old names");
+            pictures.putAll(BeltNamesPayload.STREAM_CODEC.decode(buffer).pictures());
+        }
+        helper.assertValueEqual(pictures.size(), manager.items().size(), "every item");
+        pictures.forEach((id, picture) -> {
+            helper.assertTrue(picture.is(manager.items().key(id).item()), "the item of " + id);
+            helper.assertTrue(id % 50 == 1 || ItemKey.of(picture).equals(manager.items().key(id)), "a small item is sent as it is: " + id);
+        });
+        helper.succeed();
+    }
+
+    /** After a crash the chunks can be newer than the belts' save. */
+    private static void newerBlocks(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos source = helper.absolutePos(new BlockPos(1, 1, 3));
+        BlockPos lift = source.east(5);
+        BlockPos target = lift.above().east(3);
+        BlockPos rubbish = source.south(4);
+        BlockState belt = ModBlocks.SIMPLE_BELT.get().defaultBlockState().setValue(BeltBlock.FACING, Direction.EAST);
+        for (BlockPos chest : List.of(source, target, rubbish)) {
+            level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+        }
+        BlockPos turned = source.east(2);
+        TestStructures.placePort(level, source.east(), Direction.EAST, true);
+        level.setBlockAndUpdate(turned, belt);
+        level.setBlockAndUpdate(source.east(4), belt);
+        level.setBlockAndUpdate(source.east(3), ModBlocks.CARGO_JUNCTION.get().defaultBlockState());
+        ModBlocks.CARGO_LIFT.get().place(level, lift, Direction.EAST);
+        ModBlocks.CARGO_LIFT.get().place(level, lift.above(), Direction.WEST);
+        level.setBlockAndUpdate(lift.above().east(), belt);
+        TestStructures.placePort(level, target.west(), Direction.WEST, false);
+        TestStructures.placePort(level, rubbish.east(), Direction.EAST, true);
+        level.setBlockAndUpdate(rubbish.east(2), belt);
+        level.setBlockAndUpdate(rubbish.east(3), ModBlocks.CARGO_VOID.get().defaultBlockState());
+        helper.runAfterDelay(5, () -> {
+            Map<BlockPos, BlockState> built = new HashMap<>();
+            BlockPos.betweenClosedStream(helper.getBounds()).map(BlockPos::immutable)
+                    .filter(pos -> BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).getNamespace().equals(JustBelts.MODID))
+                    .forEach(pos -> built.put(pos, level.getBlockState(pos)));
+            helper.assertValueEqual(built.size(), 11, "blocks of the mod");
+            built.keySet().forEach(pos -> level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+            // one that the save still knows another way
+            level.setBlockAndUpdate(turned, belt.setValue(BeltBlock.FACING, Direction.NORTH));
+            built.forEach((pos, state) -> level.setBlock(pos, state, Block.UPDATE_SKIP_ALL_SIDEEFFECTS));
+            helper.assertValueEqual(BeltStore.in(level).idAt(source.east()), -1, "a belt the save does not know");
+            ((ChestBlockEntity) level.getBlockEntity(source)).setItem(0, new ItemStack(Items.IRON_INGOT, 16));
+            ((ChestBlockEntity) level.getBlockEntity(rubbish)).setItem(0, new ItemStack(Items.COBBLESTONE, 16));
+            built.keySet().stream().map(ChunkPos::containing).distinct().forEach(chunk -> BeltManager.onChunkLoad(level, chunk));
+            helper.succeedWhen(() -> {
+                helper.assertValueEqual(TestStructures.count(level, target), 16, "iron that went through the junction and the lift");
+                helper.assertValueEqual(TestStructures.count(level, rubbish), 0, "cobblestone left before the void");
+            });
+        });
+    }
+
     /** Index in the saved item list, -1 if it is not in there. */
     private static int idOf(CompoundTag saved, String item) {
         ListTag items = saved.getListOrEmpty("items");
@@ -497,5 +779,54 @@ final class SaveTests {
             }
         }
         return -1;
+    }
+
+    /** A machine that uses 6 items a second runs for a minute, then the save of that minute is loaded and goes on. */
+    private static void ordersAfterLoading(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos warehouse = helper.absolutePos(new BlockPos(1, 1, 4));
+        BlockPos chest = warehouse.east(7);
+        BlockPos port = chest.west();
+        level.setBlockAndUpdate(warehouse, ModBlocks.CARGO_WAREHOUSE.get().defaultBlockState());
+        for (int step = 1; step <= 5; step++) {
+            level.setBlockAndUpdate(warehouse.east(step), ModBlocks.SIMPLE_BELT.get().defaultBlockState().setValue(BeltBlock.FACING, Direction.EAST));
+        }
+        level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+        TestStructures.placePort(level, port, Direction.WEST, false);
+        CompoundTag saved = (CompoundTag) BeltManager.CODEC.encodeStart(ops(helper), BeltManager.get(level)).getOrThrow();
+        CompoundTag here = onlyHere(helper, saved);
+        CompoundTag stores = saved.getCompoundOrEmpty("stores");
+        here.getCompoundOrEmpty("stores").getCompoundOrEmpty("belts").putLongArray("warehouses", new long[] {warehouse.asLong()});
+        here.getCompoundOrEmpty("stores").put("ports", onlyHere(helper, stores.getCompoundOrEmpty("ports"),
+                List.of(List.of("pos", "gate", "role", "filter", "take", "exact", "wrap", "access"))));
+        here.getCompoundOrEmpty("stores").put("warehouses", onlyHere(helper, stores.getCompoundOrEmpty("warehouses"), List.of(List.of("pos", "kinds"))));
+        BeltManager manager = load(helper, here);
+        // the first tick forgets the items nothing uses
+        manager.advance(level);
+        PortStore ports = PortStore.of(manager);
+        WarehouseStore.of(manager).putBack(warehouse, manager.items().idOf(ItemKey.of(Items.IRON_INGOT)), 5_000);
+        ports.setOnDemand(port, true);
+        helper.assertTrue(ports.setOrder(port, 0, ItemKey.of(Items.IRON_INGOT)) && ports.setOrderAmount(port, 0, 64), "the order");
+        // runs beside the level's own belts, so the blocks go
+        for (int step = 0; step <= 6; step++) {
+            level.setBlockAndUpdate(warehouse.east(step), Blocks.AIR.defaultBlockState());
+        }
+        ChestBlockEntity store = (ChestBlockEntity) level.getBlockEntity(chest);
+        helper.assertTrue(useUp(level, manager, store, 1200) > 200, "the machine runs");
+        BeltManager loaded = load(helper, (CompoundTag) BeltManager.CODEC.encodeStart(ops(helper), manager).getOrThrow());
+        helper.assertValueEqual(useUp(level, loaded, store, 1200), 360, "items the machine got in a minute after loading");
+        helper.succeed();
+    }
+
+    /** Takes 3 items every 10 ticks, returns how many there were. */
+    private static int useUp(ServerLevel level, BeltManager manager, ChestBlockEntity store, int ticks) {
+        int got = 0;
+        for (int tick = 0; tick < ticks; tick++) {
+            manager.advance(level);
+            if (tick % 10 == 0) {
+                got += store.removeItem(0, 3).getCount();
+            }
+        }
+        return got;
     }
 }

@@ -31,24 +31,26 @@ public final class ModRecipes {
         HolderGetter<Item> items = context.lookup(Registries.ITEM);
         Ingredient iron = Ingredient.of(items.getOrThrow(Tags.Items.INGOTS_IRON));
         Ingredient copper = Ingredient.of(items.getOrThrow(Tags.Items.INGOTS_COPPER));
-        Ingredient redstone = Ingredient.of(items.getOrThrow(Tags.Items.DUSTS_REDSTONE));
         Ingredient hopper = Ingredient.of(Items.HOPPER);
         Ingredient belt = Ingredient.of(ModItems.SIMPLE_BELT.get());
 
-        shaped(context, "simple_belt", ModItems.SIMPLE_BELT.get(), 8, Map.of('I', iron, 'R', redstone),
-                "IRI");
+        shaped(context, "simple_belt", ModItems.SIMPLE_BELT.get(), 8, Map.of('I', iron, 'C', copper),
+                "ICI");
         upgrade(context, "swift_belt", ModItems.SWIFT_BELT.get(), belt, Ingredient.of(items.getOrThrow(Tags.Items.INGOTS_GOLD)));
         upgrade(context, "rapid_belt", ModItems.RAPID_BELT.get(), Ingredient.of(ModItems.SWIFT_BELT.get()),
                 Ingredient.of(items.getOrThrow(Tags.Items.GEMS_DIAMOND)));
         upgrade(context, "lightspeed_belt", ModItems.LIGHTSPEED_BELT.get(), Ingredient.of(ModItems.RAPID_BELT.get()),
-                Ingredient.of(items.getOrThrow(Tags.Items.ENDER_PEARLS)));
+                Ingredient.of(items.getOrThrow(Tags.Items.GEMS_AMETHYST)));
         shaped(context, "cargo_junction", ModItems.CARGO_JUNCTION.get(), 1, Map.of('B', belt, 'I', iron, 'C', copper),
                 " B ",
                 "ICI");
         shaped(context, "cargo_void", ModItems.CARGO_VOID.get(), 1, Map.of('O', Ingredient.of(Items.OBSIDIAN), 'J', Ingredient.of(ModItems.CARGO_JUNCTION.get())),
                 "OJO");
-        shaped(context, "cargo_sensor", ModItems.CARGO_SENSOR.get(), 2, Map.of('C', copper, 'R', redstone),
-                "CRC");
+        shaped(context, "cargo_warehouse", ModItems.CARGO_WAREHOUSE.get(), 1, Map.of(
+                'C', copper, 'B', Ingredient.of(Items.BARREL), 'J', Ingredient.of(ModItems.CARGO_JUNCTION.get())),
+                "CBC",
+                "BJB",
+                "CBC");
         shaped(context, "cargo_lift", ModItems.CARGO_LIFT.get(), 2, Map.of(
                 'I', iron, 'B', belt, 'P', Ingredient.of(Items.PISTON)),
                 "IBI",

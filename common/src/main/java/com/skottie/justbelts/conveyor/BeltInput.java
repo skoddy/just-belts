@@ -42,7 +42,7 @@ public record BeltInput(BlockPos pos, Direction side, boolean port) {
         }
         long next = BeltLinks.next(belts, at, belt);
         // or it ends at a lift that is stopped or runs at a different speed
-        return next != BeltGraph.NOWHERE && (BeltLinks.junctionAt(belts, next) || belts.liftAt(next) != BeltLinks.NONE)
+        return next != BeltGraph.NOWHERE && (BeltLinks.junctionAt(belts, next) || belts.warehouseAt(next) || belts.liftAt(next) != BeltLinks.NONE)
                 ? new BeltInput(BlockPos.of(next), facing.getOpposite(), false) : null;
     }
 }

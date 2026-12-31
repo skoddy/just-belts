@@ -29,15 +29,6 @@
     },
     {
       "apply": {
-        "model": "justbelts:block/cargo_port_glass_none",
-        "y": 180
-      },
-      "when": {
-        "facing": "north"
-      }
-    },
-    {
-      "apply": {
         "model": "justbelts:block/cargo_port"
       },
       "when": {
@@ -62,14 +53,6 @@
     },
     {
       "apply": {
-        "model": "justbelts:block/cargo_port_glass_none"
-      },
-      "when": {
-        "facing": "south"
-      }
-    },
-    {
-      "apply": {
         "model": "justbelts:block/cargo_port",
         "y": 90
       },
@@ -97,15 +80,6 @@
     },
     {
       "apply": {
-        "model": "justbelts:block/cargo_port_glass_none",
-        "y": 90
-      },
-      "when": {
-        "facing": "west"
-      }
-    },
-    {
-      "apply": {
         "model": "justbelts:block/cargo_port",
         "y": 270
       },
@@ -125,15 +99,6 @@
     {
       "apply": {
         "model": "justbelts:block/cargo_port_lamp_none",
-        "y": 270
-      },
-      "when": {
-        "facing": "east"
-      }
-    },
-    {
-      "apply": {
-        "model": "justbelts:block/cargo_port_glass_none",
         "y": 270
       },
       "when": {

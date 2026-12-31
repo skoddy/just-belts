@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:obj",
+  "parent": "minecraft:block/block",
+  "model": "justbelts:models/block/warehouse_body.obj",
+  "automatic_culling": true,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "justbelts:block/warehouse_lid",
+    "warehouse_lid": "justbelts:block/warehouse_lid",
+    "warehouse_side": "justbelts:block/warehouse_side",
+    "warehouse_slot": "justbelts:block/warehouse_slot",
+    "warehouse_top": "justbelts:block/warehouse_top"
+  }
+}

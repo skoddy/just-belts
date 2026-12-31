@@ -20,10 +20,6 @@
       },
       {
         "type": "minecraft:model",
-        "model": "justbelts:block/entrance_glass_none"
-      },
-      {
-        "type": "minecraft:model",
         "model": "justbelts:block/entrance_curtain"
       },
       {

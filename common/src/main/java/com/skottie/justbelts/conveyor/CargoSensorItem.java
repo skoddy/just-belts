@@ -9,6 +9,7 @@ import com.skottie.justbelts.common.PlayerPlacement;
 import com.skottie.justbelts.port.CargoPortSide;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -16,11 +17,15 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Puts a cargo sensor on a straight, level belt. It has no block of its own. */
+/**
+ * Puts a cargo sensor on a straight, level belt, as redstone dust does ({@link BeltBlock}). Only worlds from before still have
+ * this item.
+ */
 public class CargoSensorItem extends Item {
     public static final String ONLY_ON_A_STRAIGHT_BELT = "message." + JustBelts.MODID + ".sensor.only_on_a_straight_belt";
     public static final String NOT_ON_A_CARGO_PORT = "message." + JustBelts.MODID + ".sensor.not_on_a_cargo_port";
@@ -39,11 +44,14 @@ public class CargoSensorItem extends Item {
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
-        Level level = context.getLevel();
-        BlockPos pos = context.getClickedPos();
-        BlockState clicked = level.getBlockState(pos);
         Player player = context.getPlayer();
-        if (player == null || BeltBlock.hasSensor(clicked)) {
+        return player == null ? InteractionResult.PASS : put(context.getLevel(), context.getClickedPos(), player, context.getItemInHand(), context.getClickedFace());
+    }
+
+    /** Uses up one of {@code stack}. Passes if the belt has a sensor already, fails with a message where none fits. */
+    static InteractionResult put(Level level, BlockPos pos, Player player, ItemStack stack, Direction face) {
+        BlockState clicked = level.getBlockState(pos);
+        if (BeltBlock.hasSensor(clicked)) {
             return InteractionResult.PASS;
         }
         String refusal = refusal(clicked);
@@ -55,11 +63,11 @@ public class CargoSensorItem extends Item {
         }
         if (level instanceof ServerLevel server) {
             BlockState withSensor = clicked.setValue(BeltBlock.PORT, CargoPortSide.SENSOR);
-            if (!PlayerPlacement.place(server, player, List.of(new PlayerPlacement.Spot(pos, withSensor)), context.getClickedFace())) {
+            if (!PlayerPlacement.place(server, player, List.of(new PlayerPlacement.Spot(pos, withSensor)), face)) {
                 return InteractionResult.FAIL;
             }
             level.playSound(null, pos, SoundEvents.METAL_PLACE, SoundSource.BLOCKS, 1, 1);
-            context.getItemInHand().consume(1, player);
+            stack.consume(1, player);
         }
         return InteractionResult.SUCCESS;
     }

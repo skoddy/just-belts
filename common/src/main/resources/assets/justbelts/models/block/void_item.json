@@ -6,9 +6,7 @@
   "shade_quads": true,
   "ambientocclusion": false,
   "textures": {
-    "particle": "justbelts:block/entrance_hull",
-    "chamfer": "justbelts:block/entrance_chamfer",
-    "glass_void": "justbelts:block/entrance_glass_void",
-    "hull": "justbelts:block/entrance_hull"
+    "particle": "justbelts:block/void_lid",
+    "void_side": "justbelts:block/void_side"
   }
 }

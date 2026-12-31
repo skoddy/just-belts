@@ -1,6 +1,8 @@
 package com.skottie.justbelts.conveyor;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
@@ -14,7 +16,6 @@ import com.skottie.justbelts.port.CargoPortMenu;
 import com.skottie.justbelts.port.PortRole;
 import com.skottie.justbelts.port.PortStore;
 import com.skottie.justbelts.registry.ModBlocks;
-import com.skottie.justbelts.registry.ModItems;
 import com.skottie.linecore.TransportLine;
 
 import net.minecraft.core.BlockPos;
@@ -25,7 +26,9 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.BlockGetter;
@@ -41,6 +44,8 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -64,20 +69,22 @@ public class BeltBlock extends HorizontalDirectionalBlock implements BreakAware,
     /** Belt surface height in blocks. */
     public static final float SURFACE = 4 / 16F;
     /** Matches the rails of the model, facing north. The belt floats, so the box starts above the ground. */
-    private static final VoxelShape THROUGH = Block.box(3, 2.3, 0, 13, 4.5, 16);
+    private static final VoxelShape THROUGH = Block.box(3, 2.4, 0, 13, 4.6, 16);
     /** Boxes approximating the outer rail of a left curve: from, to, and extent to the east. */
     private static final double[][] CURVE_STRIPS = {{0, 3, 13}, {3, 6, 12.7}, {6, 9, 11.6}, {9, 11, 9.4}, {11, 13, 7}};
     private static final Map<Direction, VoxelShape> STRAIGHTS = Shapes.rotateHorizontal(THROUGH);
     private static final Map<Direction, VoxelShape> CURVES_LEFT = curve(false);
     private static final Map<Direction, VoxelShape> CURVES_RIGHT = curve(true);
-    /** Collision ignores the rails and a sensor's heads. */
+    /** Collision ignores the rails. */
     private static final VoxelShape WALKWAY = Block.box(0, 0, 0, 16, 4, 16);
     /** Stepped so it can be walked on. */
     private static final Map<Direction, VoxelShape> RAMPS = Shapes.rotateHorizontal(Shapes.or(
             Block.box(0, 0, 12, 16, 8, 16), Block.box(0, 0, 8, 16, 12, 12), Block.box(0, 0, 4, 16, 16, 8), Block.box(0, 0, 0, 16, 16, 4)));
-    /** Heads of a sensor on a belt facing north, same measures as the model. */
-    private static final VoxelShape HEADS = Shapes.or(Block.box(1, 2, 5, 3, 8, 11), Block.box(13, 2, 5, 15, 8, 11));
-    private static final Map<Direction, VoxelShape> SENSORS = Shapes.rotateHorizontal(HEADS);
+    /** Around the marks of a sensor in both rails, for a belt facing north. Larger than the marks, so they are easy to hit. */
+    private static final Map<Direction, VoxelShape> SENSORS = Shapes.rotateHorizontal(
+            Shapes.or(Block.box(2.5, 2, 5, 4.5, 5, 11), Block.box(11.5, 2, 5, 13.5, 5, 11)));
+    /** Makes a cargo sensor of a belt and comes back when it goes. */
+    static final Item SENSOR_ITEM = Items.REDSTONE;
     private final BeltTier tier;
     /** Speed added per tick. Ground friction keeps 0.546 of it, so entities settle at belt speed. */
     private final double ridePush;
@@ -132,7 +139,7 @@ public class BeltBlock extends HorizontalDirectionalBlock implements BreakAware,
             double[] strip = CURVE_STRIPS[index];
             // the first strip starts at the inner rail
             double west = index == 0 ? 3 : 0;
-            strips[index] = right ? Block.box(16 - strip[2], 2.3, strip[0], 16 - west, 4.5, strip[1]) : Block.box(west, 2.3, strip[0], strip[2], 4.5, strip[1]);
+            strips[index] = right ? Block.box(16 - strip[2], 2.4, strip[0], 16 - west, 4.6, strip[1]) : Block.box(west, 2.4, strip[0], strip[2], 4.6, strip[1]);
         }
         return Shapes.rotateHorizontal(Shapes.or(strips[0], Arrays.copyOfRange(strips, 1, strips.length)));
     }
@@ -157,15 +164,22 @@ public class BeltBlock extends HorizontalDirectionalBlock implements BreakAware,
     }
 
     /**
-     * Only an empty hand picks up cargo. Otherwise vanilla would continue with {@link #useWithoutItem} and placing a
-     * junction on a loaded belt would take its cargo instead.
+     * Redstone dust turns the belt into a cargo sensor. Only an empty hand picks up cargo. Otherwise vanilla would continue with
+     * {@link #useWithoutItem} and placing a junction on a loaded belt would take its cargo instead.
      */
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
             BlockHitResult hit) {
         Direction store = state.getValue(PORT).store();
-        return stack.isEmpty() || store != null && onPort(pos, store, hit) ? super.useItemOn(stack, state, level, pos, player, hand, hit)
-                : InteractionResult.PASS;
+        if (stack.isEmpty() || store != null && onPort(pos, store, hit)) {
+            return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        }
+        if (stack.is(SENSOR_ITEM) && player.mayBuild()) {
+            InteractionResult put = CargoSensorItem.put(level, pos, player, stack, hit.getDirection());
+            // never lets the dust fall through to the ground beside the belt, sneaking does that
+            return put.consumesAction() ? put : InteractionResult.CONSUME;
+        }
+        return InteractionResult.PASS;
     }
 
     /** Picks up a package from this block, or drops it if the inventory is full. */
@@ -221,13 +235,13 @@ public class BeltBlock extends HorizontalDirectionalBlock implements BreakAware,
     /** For items that take the place of a sensor, once it is certain that they may. */
     public static void dropSensor(BlockState before, ServerLevel level, BlockPos pos, Player player) {
         if (hasSensor(before) && !player.hasInfiniteMaterials()) {
-            Block.popResource(level, pos, new ItemStack(ModItems.CARGO_SENSOR.get()));
+            Block.popResource(level, pos, new ItemStack(SENSOR_ITEM));
         }
     }
 
     public static boolean hitsSensor(BlockState state, BlockPos pos, BlockHitResult hit) {
         Vec3 at = hit.getLocation().subtract(Vec3.atLowerCornerOf(pos));
-        return hasSensor(state) && SENSORS.get(state.getValue(FACING)).toAabbs().stream().anyMatch(head -> head.inflate(1e-4).contains(at));
+        return hasSensor(state) && SENSORS.get(state.getValue(FACING)).toAabbs().stream().anyMatch(mark -> mark.inflate(1e-4).contains(at));
     }
 
     private static boolean onPort(BlockPos pos, Direction store, BlockHitResult hit) {
@@ -324,6 +338,24 @@ public class BeltBlock extends HorizontalDirectionalBlock implements BreakAware,
         }
     }
 
+    /** With the port, unless a player broke the belt off it ({@link #onDestroyedByPlayer}). */
+    @Override
+    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        List<ItemStack> drops = super.getDrops(state, params);
+        Direction store = state.getValue(PORT).store();
+        BlockPos pos = BlockPos.containing(params.getParameter(LootContextParams.ORIGIN));
+        if (store == null || params.getLevel().getBlockState(pos).getBlock() instanceof CargoPortBlock) {
+            return drops;
+        }
+        List<ItemStack> both = new ArrayList<>(drops);
+        both.addAll(portAlone(store).getDrops(params));
+        return both;
+    }
+
+    private static BlockState portAlone(Direction store) {
+        return ModBlocks.CARGO_PORT.get().defaultBlockState().setValue(CargoPortBlock.FACING, store.getOpposite());
+    }
+
     /**
      * Breaks either the port or the belt, depending on where the player is looking. The other one stays. A sensor breaks alone
      * as well, but goes with the belt.
@@ -334,7 +366,7 @@ public class BeltBlock extends HorizontalDirectionalBlock implements BreakAware,
         Direction store = state.getValue(PORT).store();
         if (aimsAtSensor(state, pos, player)) {
             if (willHarvest && level instanceof ServerLevel server) {
-                Block.popResource(server, pos, new ItemStack(ModItems.CARGO_SENSOR.get()));
+                Block.popResource(server, pos, new ItemStack(SENSOR_ITEM));
             }
             level.setBlock(pos, state.setValue(PORT, CargoPortSide.NONE).setValue(UNLINKED, false),
                     level.isClientSide() ? Block.UPDATE_ALL_IMMEDIATE : Block.UPDATE_ALL);
@@ -343,7 +375,7 @@ public class BeltBlock extends HorizontalDirectionalBlock implements BreakAware,
         if (store == null) {
             return BreakAware.removeAsGame(level, pos, fluid);
         }
-        BlockState port = ModBlocks.CARGO_PORT.get().defaultBlockState().setValue(CargoPortBlock.FACING, store.getOpposite());
+        BlockState port = portAlone(store);
         int flags = level.isClientSide() ? Block.UPDATE_ALL_IMMEDIATE : Block.UPDATE_ALL;
         if (!aimsAtPort(state, pos, player)) {
             return level.setBlock(pos, port, flags);
@@ -359,8 +391,7 @@ public class BeltBlock extends HorizontalDirectionalBlock implements BreakAware,
     @Override
     public void spawnDestroyByEntityParticles(Level level, @Nullable Entity entity, BlockPos pos, BlockState state) {
         Direction store = state.getValue(PORT).store();
-        super.spawnDestroyByEntityParticles(level, entity, pos, store != null && aimsAtPort(state, pos, entity)
-                ? ModBlocks.CARGO_PORT.get().defaultBlockState().setValue(CargoPortBlock.FACING, store.getOpposite()) : state);
+        super.spawnDestroyByEntityParticles(level, entity, pos, store != null && aimsAtPort(state, pos, entity) ? portAlone(store) : state);
     }
 
     private static boolean aimsAtPort(BlockState state, BlockPos pos, @Nullable Entity entity) {

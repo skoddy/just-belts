@@ -1,5 +1,7 @@
 package com.skottie.justbelts.dev.gametest;
 
+import java.util.List;
+
 import com.skottie.justbelts.common.Parcel;
 import com.skottie.justbelts.conveyor.BeltStore;
 import com.skottie.justbelts.JustBelts;
@@ -20,6 +22,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 
@@ -34,6 +37,7 @@ final class JadeTests {
         ModGameTests.add("jade_junction_says_what_it_is", AREA, 5, JadeTests::junction);
         ModGameTests.add("jade_belt_shows_what_lies_on_it", AREA, 5, JadeTests::belt);
         ModGameTests.add("jade_sensor_shows_what_a_comparator_reads", AREA, 60, JadeTests::sensor);
+        ModGameTests.add("jade_warehouse_shows_what_it_has_most_of", AREA, 5, JadeTests::warehouse);
     }
 
     private static int iron(GameTestHelper helper) {
@@ -98,6 +102,24 @@ final class JadeTests {
         helper.assertValueEqual(data.cargo().size(), 1, "one kind");
         helper.assertTrue(data.cargo().getFirst().is(Items.IRON_INGOT) && data.cargo().getFirst().getCount() == 2, "two irons");
         helper.assertTrue(JadeData.belt(helper.getLevel(), helper.absolutePos(new BlockPos(1, 1, 4))).cargo().isEmpty(), "nothing on the first");
+        helper.succeed();
+    }
+
+    /** The block beside it does not count, and only the five items it has most of are listed. */
+    private static void warehouse(GameTestHelper helper) {
+        BlockPos at = new BlockPos(4, 1, 4);
+        WarehouseTests.warehouse(helper, at);
+        WarehouseTests.warehouse(helper, at.east());
+        List<Item> items = List.of(Items.IRON_INGOT, Items.COAL, Items.STONE, Items.DIRT, Items.SAND, Items.GLASS, Items.GOLD_INGOT);
+        for (int index = 0; index < items.size(); index++) {
+            WarehouseTests.put(helper, at, items.get(index), 64L * (index + 1));
+        }
+        WarehouseTests.put(helper, at.east(), Items.DIAMOND, 6400);
+        JadeData.Warehouse data = JadeData.warehouse(helper.getLevel(), helper.absolutePos(at));
+        helper.assertValueEqual(data.used(), 28L, "stacks in it");
+        helper.assertValueEqual(data.more(), 2, "items not listed");
+        helper.assertValueEqual(data.most().stream().map(goods -> goods.item().getItem()).toList(), items.reversed().subList(0, 5), "listed items");
+        helper.assertValueEqual(data.most().getFirst().count(), 64L * 7, "how many there are of the first");
         helper.succeed();
     }
 }

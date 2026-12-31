@@ -9,6 +9,8 @@ public final class TooltipKeys {
     public static final String PER_MINUTE = PREFIX + "per_minute";
     /** {@code %s} blocks. */
     public static final String BLOCKS = PREFIX + "blocks";
+    /** {@code %s} stacks. */
+    public static final String STACKS = PREFIX + "stacks";
     public static final String INPUT = PREFIX + "input";
     public static final String OUTPUT = PREFIX + "output";
     public static final String VOIDS = PREFIX + "voids";
@@ -16,6 +18,12 @@ public final class TooltipKeys {
     public static final String COMPARATOR = PREFIX + "comparator";
     public static final String REDSTONE_LOCK = PREFIX + "redstone_lock";
     public static final String BEND = PREFIX + "control.bend";
+    public static final String SHIFT = PREFIX + "control.shift";
+    /** How a belt becomes a cargo sensor. */
+    public static final String MAKES_SENSOR = PREFIX + "control.makes_sensor";
+    public static final String ON_DEMAND = PREFIX + "on_demand";
+    /** What a warehouse is for. */
+    public static final String ABOUT_ON_DEMAND = PREFIX + "about_on_demand";
     /** What the cargo junction can be. */
     public static final String FUNCTIONS = PREFIX + "functions";
     /** Action bar message with the length and the limit. */

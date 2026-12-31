@@ -4,6 +4,7 @@ import com.skottie.justbelts.config.ServerConfig;
 import com.skottie.justbelts.conveyor.BeltNamesPayload;
 import com.skottie.justbelts.conveyor.BeltStore;
 import com.skottie.justbelts.conveyor.ConveyorInteraction;
+import com.skottie.justbelts.conveyor.WarehouseStore;
 import com.skottie.justbelts.manager.BeltManager;
 import com.skottie.justbelts.port.PortStore;
 import com.skottie.justbelts.registry.ModRegistries;
@@ -32,8 +33,8 @@ public class JustBeltsNeoForge {
         NeoForgeRegistrar.attach(modEventBus);
         modContainer.registerConfig(ModConfig.Type.SYNCED, ServerConfig.SPEC);
         modEventBus.addListener(NeoForgePayloads::register);
-        // belts first, ports depend on them
-        BeltManager.stores(BeltStore.KEY, PortStore.KEY);
+        // belts first, the others depend on them
+        BeltManager.stores(BeltStore.KEY, PortStore.KEY, WarehouseStore.KEY);
         NeoForge.EVENT_BUS.addListener(JustBeltsNeoForge::onLevelTick);
         NeoForge.EVENT_BUS.addListener(JustBeltsNeoForge::onChunkLoad);
         NeoForge.EVENT_BUS.addListener(JustBeltsNeoForge::onLevelUnload);

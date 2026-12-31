@@ -54,6 +54,8 @@ final class ConveyorTests {
     /** Lifts are tall, and {@code belt_lift} extends 15 blocks to the east. */
     private static final Identifier LIFT_AREA = JustBelts.id(ModGameTests.emptyName(21));
     private static final BlockPos START = new BlockPos(1, 1, 4);
+    /** The solid shaft pushes what a lift drops out to its sides, from where it falls and slides. */
+    private static final double DROPS_AROUND = 6;
     private static final int TICKS_PER_BLOCK = TransportLine.UNITS_PER_BLOCK / BeltTier.SIMPLE.speed();
 
     private ConveyorTests() {
@@ -111,8 +113,10 @@ final class ConveyorTests {
         ModGameTests.add("lift_follows_the_belt_at_its_inlet", LIFT_AREA, 200, ConveyorTests::liftFollowsItsBelt);
         ModGameTests.add("lift_keeps_its_beat_through_a_faster_belt", LIFT_AREA, 300, ConveyorTests::liftKeepsItsBeat);
         ModGameTests.add("lift_runs_with_its_belt_only", LIFT_AREA, 200, ConveyorTests::liftRunsWithItsBelt);
+        ModGameTests.add("lift_starts_down_beside_a_belt_that_runs_past", LIFT_AREA, 200, ConveyorTests::liftStartsDown);
         ModGameTests.add("lift_turns_with_the_belt_that_feeds_it", LIFT_AREA, 200, ConveyorTests::liftTurns);
         ModGameTests.add("lift_lamps_light_with_a_linked_belt", LIFT_AREA, 5, ConveyorTests::liftLamps);
+        ModGameTests.add("lift_shaft_shows_its_speed", LIFT_AREA, 200, ConveyorTests::liftShaftSpeed);
         ModGameTests.add("lift_takes_its_way_from_the_first_link", LIFT_AREA, 100, ConveyorTests::liftWayFromFirstLink);
         ModGameTests.add("lift_lamps_with_junctions", LIFT_AREA, 100, ConveyorTests::liftLampsWithJunctions);
         ModGameTests.add("lift_rejoined_starts_anew", LIFT_AREA, 300, ConveyorTests::liftRejoins);
@@ -164,6 +168,59 @@ final class ConveyorTests {
         assertLink(helper, bottom, GateLink.NONE, "without its belt the inlet goes dim");
         assertLink(helper, top, GateLink.LINKED, "the outlet keeps its belt");
         helper.succeed();
+    }
+
+    /** The belt at the bottom only bends towards the port once the lift leads down. */
+    private static void liftStartsDown(GameTestHelper helper) {
+        BlockPos bottom = START.east();
+        BlockPos top = bottom.above(2);
+        column(helper, bottom, Direction.UP, 3);
+        helper.setBlock(START, belt(Direction.NORTH, BeltShape.STRAIGHT));
+        helper.setBlock(START.north(), belt(Direction.NORTH, BeltShape.STRAIGHT));
+        helper.runAfterDelay(20, () -> {
+            for (int step = 3; step > 0; step--) {
+                helper.setBlock(top.east(step), belt(Direction.WEST, BeltShape.STRAIGHT));
+            }
+        });
+        helper.runAfterDelay(100, () -> {
+            assertLift(helper, bottom, LiftPart.OUTLET, true, "the bottom leads out");
+            helper.assertValueEqual(speedAt(helper, top), BeltTier.SIMPLE.speed(), "and the lift runs down");
+            helper.succeed();
+        });
+    }
+
+    /** The light of the shaft has the color of the lift's own speed and is off while the lift stands. */
+    private static void liftShaftSpeed(GameTestHelper helper) {
+        BlockPos bottom = START.east();
+        BlockPos top = bottom.above(3);
+        column(helper, bottom, Direction.UP, 4);
+        assertShaft(helper, bottom, GateLink.NONE, "standing");
+        helper.setBlock(START, belt(Direction.EAST, BeltShape.STRAIGHT));
+        helper.setBlock(top.east(), belt(Direction.EAST, BeltShape.STRAIGHT));
+        int beat = TransportLine.ITEM_SPACING / BeltTier.SIMPLE.speed();
+        helper.runAfterDelay(beat + 2, () -> {
+            assertShaft(helper, bottom, GateLink.SIMPLE, "running");
+            BlockState fast = ModBlocks.LIGHTSPEED_BELT.get().defaultBlockState().setValue(BeltBlock.FACING, Direction.EAST);
+            helper.setBlock(START, fast);
+        });
+        helper.runAfterDelay(2 * beat + 4, () -> {
+            assertShaft(helper, bottom, GateLink.LIGHTSPEED, "with a faster belt at the inlet");
+            assertLink(helper, bottom, GateLink.LINKED, "the ends keep their lamps");
+            helper.setBlock(START, Blocks.AIR);
+        });
+        helper.runAfterDelay(3 * beat + 6, () -> {
+            assertShaft(helper, bottom, GateLink.NONE, "without its belt");
+            // the block over the gap becomes an end
+            helper.setBlock(bottom.above(), Blocks.AIR);
+            assertLift(helper, bottom.above(2), LiftPart.INLET, false, "a shaft that became an end");
+            assertLink(helper, bottom.above(2), GateLink.NONE, "with nothing at its port");
+            helper.succeed();
+        });
+    }
+
+    private static void assertShaft(GameTestHelper helper, BlockPos bottom, GateLink speed, String message) {
+        assertLink(helper, bottom.above(), speed, message);
+        assertLink(helper, bottom.above(2), speed, message);
     }
 
     /**
@@ -470,7 +527,7 @@ final class ConveyorTests {
         });
         helper.runAfterDelay(3 * beat + 4, () -> {
             helper.assertValueEqual(speedAt(helper, inlet.above()), 0, "without the belt at the outlet it stands again");
-            helper.assertItemEntityPresent(Items.IRON_INGOT, inlet.above(), 3);
+            helper.assertItemEntityPresent(Items.IRON_INGOT, inlet.above(), DROPS_AROUND);
             helper.assertValueEqual(packages(graph, cells), 0, "nothing on it");
             helper.setBlock(outlet.east(), belt(Direction.EAST, BeltShape.STRAIGHT));
             helper.setBlock(START, Blocks.AIR);
@@ -498,7 +555,7 @@ final class ConveyorTests {
         });
         helper.runAfterDelay(2 * beat + 2, () -> {
             helper.assertValueEqual(speedAt(helper, top), 0, "fed at both ends it stands");
-            helper.assertItemEntityPresent(Items.IRON_INGOT, bottom.above(), 3);
+            helper.assertItemEntityPresent(Items.IRON_INGOT, bottom.above(), DROPS_AROUND);
             helper.setBlock(top.east(), belt(Direction.EAST, BeltShape.STRAIGHT));
         });
         helper.runAfterDelay(3 * beat + 3, () -> {
@@ -536,7 +593,7 @@ final class ConveyorTests {
             lift(helper, middle, Direction.EAST);
         });
         helper.runAfterDelay(8 * TICKS_PER_BLOCK + 2, () -> {
-            helper.assertItemEntityPresent(Items.IRON_INGOT, middle.below(), 3);
+            helper.assertItemEntityPresent(Items.IRON_INGOT, middle.below(), DROPS_AROUND);
             helper.assertValueEqual(packages(graph, cells), 0, "nothing left on it");
             for (int height = 0; height < 5; height++) {
                 helper.assertValueEqual(speedAt(helper, START.east(2).above(height)), BeltTier.SIMPLE.speed(), "block " + height + " runs on as one lift");
@@ -571,7 +628,7 @@ final class ConveyorTests {
             helper.setBlock(below, Blocks.AIR);
         });
         helper.runAfterDelay(5 * TICKS_PER_BLOCK + 2, () -> {
-            helper.assertItemEntityPresent(Items.IRON_INGOT, inlet, 3);
+            helper.assertItemEntityPresent(Items.IRON_INGOT, inlet, DROPS_AROUND);
             helper.assertValueEqual(packages(graph, cells), 0, "nothing on it after the block went");
             lift(helper, below, Direction.EAST);
         });

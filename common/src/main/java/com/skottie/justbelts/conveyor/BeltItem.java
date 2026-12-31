@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.skottie.justbelts.common.PlayerPlacement;
 import com.skottie.justbelts.common.TooltipKeys;
+import com.skottie.justbelts.port.CargoPortItem;
 import com.skottie.justbelts.port.CargoPortSide;
 import com.skottie.justbelts.registry.ModDataComponents;
 
@@ -170,7 +171,7 @@ public class BeltItem extends BlockItem {
             return InteractionResult.SUCCESS;
         }
         BeltRoute.Route route = route(level, player, start, aim);
-        Component refused = refusal(route);
+        Component refused = refusal(level, route);
         if (refused != null) {
             player.sendOverlayMessage(refused);
             return InteractionResult.FAIL;
@@ -202,12 +203,15 @@ public class BeltItem extends BlockItem {
         return (int) route.steps().stream().limit(BeltRoute.MAX_LENGTH).filter(step -> !level.getBlockState(step.pos()).is(getBlock())).count();
     }
 
-    /** Message for routes that are too long or too steep, otherwise null. */
-    public static @Nullable Component refusal(BeltRoute.Route route) {
+    /** Message for routes that are too long, too steep or turn at a port, otherwise null. */
+    public static @Nullable Component refusal(Level level, BeltRoute.Route route) {
         if (route.tooLong()) {
             return Component.translatable(TooltipKeys.ROUTE_TOO_LONG, route.length(), BeltRoute.MAX_LENGTH);
         }
-        return route.tooSteep() ? Component.translatable(TooltipKeys.ROUTE_TOO_STEEP) : null;
+        if (route.tooSteep()) {
+            return Component.translatable(TooltipKeys.ROUTE_TOO_STEEP);
+        }
+        return BeltRoute.curvesAtPort(level, route) ? Component.translatable(CargoPortItem.NO_CURVE) : null;
     }
 
     public boolean hasBelts(Player player, int count) {

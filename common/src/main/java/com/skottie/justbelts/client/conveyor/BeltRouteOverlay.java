@@ -92,7 +92,7 @@ public final class BeltRouteOverlay {
         BeltItem.Aim aim = BeltItem.aim(player, 1, start);
         BeltRoute.Route route = item.route(level, player, start, aim);
         BeltBendControl.shown(route.bend());
-        Component refused = BeltItem.refusal(route);
+        Component refused = BeltItem.refusal(level, route);
         if (refused != null) {
             minecraft.gui.hud.setOverlayMessage(refused, false);
         }

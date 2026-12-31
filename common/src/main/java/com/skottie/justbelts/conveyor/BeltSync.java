@@ -50,8 +50,6 @@ final class BeltSync {
     private final Int2IntOpenHashMap watching = new Int2IntOpenHashMap();
     private final Long2ObjectOpenHashMap<IntArrayList> byChunk = new Long2ObjectOpenHashMap<>();
     private boolean indexStale = true;
-    /** Number of item ids already sent to the players. Not saved. */
-    private int namesSent;
 
     BeltSync(BeltManager manager) {
         this.manager = manager;
@@ -80,12 +78,13 @@ final class BeltSync {
             }
         }
         forgetWhoLeft(players);
+        // who joins later gets all of them
+        int[] newItems = manager.items().takeNew();
         if (players.isEmpty()) {
             return;
         }
-        if (namesSent < manager.items().size()) {
-            BeltNamesPayload.sendNew(players, manager, namesSent);
-            namesSent = manager.items().size();
+        for (BeltNamesPayload names : BeltNamesPayload.of(manager, newItems, false)) {
+            players.forEach(player -> Network.INSTANCE.send(player, names));
         }
         boolean belts = graph.belts() > 0;
         for (ServerPlayer player : players) {

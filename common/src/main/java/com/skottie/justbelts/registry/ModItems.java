@@ -9,6 +9,7 @@ import com.skottie.justbelts.conveyor.CargoLiftItem;
 import com.skottie.justbelts.conveyor.CargoSensorItem;
 import com.skottie.justbelts.platform.TankPackageItem;
 import com.skottie.justbelts.port.CargoPortItem;
+import com.skottie.justbelts.warehouse.CargoWarehouseItem;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -37,10 +38,13 @@ public final class ModItems {
     public static final RegistryEntry<Item, CargoPortItem> CARGO_PORT = registerItem("cargo_port",
             properties -> new CargoPortItem(ModBlocks.CARGO_PORT.get(), properties.useBlockDescriptionPrefix()));
 
+    public static final RegistryEntry<Item, CargoWarehouseItem> CARGO_WAREHOUSE = registerItem("cargo_warehouse",
+            properties -> new CargoWarehouseItem(ModBlocks.CARGO_WAREHOUSE.get(), properties.useBlockDescriptionPrefix()));
+
     public static final RegistryEntry<Item, TankPackageItem> TANK_PACKAGE = registerItem("tank_package", TankPackageItem::new);
 
-    /** No recipe and not in the creative tab, only commands give them. The tank package only exists on belts. */
-    public static final List<RegistryEntry<Item, ? extends Item>> HIDDEN = List.of(TANK_PACKAGE);
+    /** No recipe and not in the creative tab, only commands give them. The tank package only exists on belts, the sensor in worlds from before. */
+    public static final List<RegistryEntry<Item, ? extends Item>> HIDDEN = List.of(TANK_PACKAGE, CARGO_SENSOR);
 
     static {
         ModBlocks.OLD_JUNCTIONS.forEach(name -> ITEMS.alias(name, CARGO_JUNCTION));
